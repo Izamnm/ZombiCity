@@ -44,5 +44,7 @@
   "zombicity.shop.pay_red_diamond": "Abrir por 1 diamante rojo",
   "zombicity.shop.not_enough": "No te alcanza.",
   "zombicity.shop.coming_soon": "Próximamente...",
-  "zombicity.shop.shards": "Pedazos de grieta: %s"
+  "zombicity.shop.shards": "Pedazos de grieta: %s",
+  "zombicity.tower.joined": "Te unes a tu equipo en el piso %s.",
+  "zombicity.tower.empowered": "¡Un zombi potenciado acecha en este piso!"
 }

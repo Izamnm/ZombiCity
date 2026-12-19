@@ -44,5 +44,7 @@
   "zombicity.shop.pay_red_diamond": "Open for 1 red diamond",
   "zombicity.shop.not_enough": "You can't afford it.",
   "zombicity.shop.coming_soon": "Coming soon...",
-  "zombicity.shop.shards": "Rift shards: %s"
+  "zombicity.shop.shards": "Rift shards: %s",
+  "zombicity.tower.joined": "You join your team on floor %s.",
+  "zombicity.tower.empowered": "An empowered zombie lurks on this floor!"
 }

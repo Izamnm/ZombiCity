@@ -23,8 +23,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3f;
 
 /**
- * Sello de escalera. Es solido para todos, excepto para el jugador que ya despejo el piso
- * de abajo y todavia esta en el: asi solo se puede subir con el piso limpio, y una vez arriba
+ * Sello de escalera. Es solido para todos, excepto para los jugadores cuando el equipo ya despejo
+ * el piso de abajo y todavia esta en el: asi solo se puede subir con el piso limpio, y una vez arriba
  * el sello vuelve a cerrarse detras (no se puede bajar).
  */
 public class GrietaSealBlock extends Block {
@@ -41,7 +41,7 @@ public class GrietaSealBlock extends Block {
             return ClientGrietaState.openStairFloor() == stairFloor;
         }
         if (player instanceof ServerPlayer sp) {
-            return GrietaProgress.get(sp.server).run(sp.getUUID()).canClimbFrom(stairFloor);
+            return GrietaProgress.get(sp.server).canClimbFrom(stairFloor);
         }
         return false;
     }

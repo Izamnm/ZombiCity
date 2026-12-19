@@ -38,14 +38,20 @@ Todo esto se puede desactivar en `config/zombicity-common.toml`.
 
 ## Paso 2: la subida, zombis nuevos y tiendas (hecho)
 
-### Cómo se sube
+### Cómo se sube (en equipo)
+- Todos los jugadores que están en La Grieta suben **juntos, como un equipo**.
 - Cada escalera está tapada por un **Sello de la Grieta** (membrana roja).
-- Los zombis de un piso **aparecen cuando llegas** a ese piso, nunca antes.
-- Cuando matas a todos (lo ves en la barra roja de arriba) el sello **te deja pasar a ti**.
-- Al subir, el sello de abajo se vuelve a cerrar: **no puedes volver a bajar**.
-- Si mueres o sales por una puerta, la subida se reinicia, pero lo desbloqueado se queda:
-  en los pisos que ya superaste salen solo **1 a 3 zombis**.
+- Los zombis de un piso **aparecen cuando el equipo llega** a ese piso, nunca antes, y son
+  **los del piso × número de jugadores** (piso 1: 4 con uno, 8 con dos…).
+- Cuando matan a todos (barra roja de arriba) el sello se abre para el equipo.
+- Cuando alguien sube, los que se quedaron abajo aparecen arriba. **No se puede volver a bajar.**
+- Si alguien muere o sale, el equipo sigue; si vuelve a entrar, aparece en el piso del equipo.
+- Cuando no queda nadie dentro, la subida se reinicia pero lo desbloqueado se queda:
+  en los pisos ya superados salen **1 a 3 zombis por jugador**.
 - Los zombis son más fuertes cuanto más alto (+4 % de vida y +2 % de daño por piso).
+- **Zombis potenciados:** por piso, como máximo **uno por jugador** (de cualquier tipo, al azar) sale con
+  **1 a 3 efectos al azar**: resistencia, resistencia al fuego, regeneración, velocidad, fuerza, salto o absorción.
+  La probabilidad sube con la altura (25 % en el piso 1, segura desde el piso 50).
 
 ### Zombis
 | Pisos | Qué sale |
@@ -54,7 +60,9 @@ Todo esto se puede desactivar en `config/zombicity-common.toml`.
 | 6+ | + **Zombi Nevado**: deja nieve donde pisa; se derrite en 5 s y te frena un 50 % mientras estás encima |
 | 11+ | + **Zombi con Martillo**: pega 7 (como una espada de diamante), con sonido de yunque y polvo |
 
-En La Grieta los zombis **solo sueltan Pedazos de Grieta** (más cuanto más alto), la moneda de las tiendas.
+En La Grieta los zombis **solo sueltan Pedazos de Grieta**, la moneda de las tiendas, y siempre:
+**1** el zombi normal (y husk, aldeano zombi…), **2** el nevado y **2** el del martillo.
+Los pedazos **parpadean** en el piso (cada vez más rápido) y **se borran a los 10 segundos**: ¡agárralos rápido!
 
 ### Tiendas
 Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotando:
@@ -71,7 +79,8 @@ En el vacío caen rayos de decoración (no queman ni hacen daño).
 
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
-no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo y nieve.
+no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
+zombis potenciados y una partida en equipo con 3 jugadores.
 
 ## Compilar
 Necesitas Java 17.

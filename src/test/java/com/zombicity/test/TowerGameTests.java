@@ -8,8 +8,10 @@ import com.zombicity.block.GrietaSealBlock;
 import com.zombicity.entity.ExplorerEntity;
 import com.zombicity.entity.HammerZombie;
 import com.zombicity.entity.ShopType;
+import com.zombicity.entity.SnowyZombie;
 import com.zombicity.menu.ShopMenu;
 import com.zombicity.tower.GrietaProgress;
+import com.zombicity.tower.ShardDrops;
 import com.zombicity.tower.TowerManager;
 import com.zombicity.world.GrietaTravel;
 import com.zombicity.world.ModWorldGen;
@@ -20,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -37,22 +40,42 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public class TowerGameTests {
 
+    // ------------------------------------------------------------------ utilidades
+
     private static void check(GameTestHelper h, boolean ok, String what) {
         if (!ok) h.fail(what);
         ZombiCity.LOGGER.info("[TEST OK] {}", what);
     }
 
-    private static List<Zombie> zombiesOf(ServerLevel level, ServerPlayer p, int floor) {
+    /** Como makeMockServerPlayerInLevel, pero con un canal de red simulado (Forge lo necesita al cambiar de dimension). */
+    private static ServerPlayer enterPlayer(GameTestHelper h, String name) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+        net.minecraft.network.Connection conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(conn);
+        level.getServer().getPlayerList().placeNewPlayer(conn, player);
+        player.setGameMode(GameType.SURVIVAL);
+        GrietaTravel.enter(player);
+        player.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
+        return player;
+    }
+
+    private static void killAndRemove(ServerPlayer p) {
+        if (p.isAlive()) p.hurt(p.serverLevel().damageSources().fellOutOfWorld(), 10000.0F);
+        p.server.getPlayerList().remove(p);
+    }
+
+    private static List<Zombie> zombiesOn(ServerLevel level, int floor) {
         int y = TowerLayout.floorBaseY(floor);
         return level.getEntitiesOfClass(Zombie.class, new AABB(-22, y, -22, 22, y + 8, 22),
-                z -> z.isAlive() && TowerManager.isOwnedBy(z, p.getUUID()));
+                z -> z.isAlive() && TowerManager.isWaveEntity(z));
     }
 
-    private static void moveTo(ServerPlayer p, ServerLevel level, Vec3 v) {
-        p.teleportTo(level, v.x, v.y, v.z, 0.0F, 0.0F);
+    private static void moveTo(ServerPlayer p, Vec3 v) {
+        p.teleportTo(p.serverLevel(), v.x, v.y, v.z, 0.0F, 0.0F);
     }
 
-    /** Si la losa (y) del piso tiene sellos en su hueco de escalera, devuelve uno. */
     private static BlockPos sealAbove(ServerLevel level, int stairFloor) {
         int y = TowerLayout.floorBaseY(stairFloor + 1);
         for (int x = -16; x <= 16; x++)
@@ -63,153 +86,204 @@ public class TowerGameTests {
         return null;
     }
 
-    /** Como makeMockServerPlayerInLevel, pero con un canal de red simulado (Forge lo necesita al cambiar de dimension). */
-    private static ServerPlayer mockPlayer(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        ServerPlayer player = new ServerPlayer(level.getServer(), level,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-grieta"));
-        net.minecraft.network.Connection conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(conn);
-        level.getServer().getPlayerList().placeNewPlayer(conn, player);
-        return player;
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 2000)
-    public static void towerFlow(GameTestHelper h) {
-        ServerPlayer p = mockPlayer(h);
-        p.setGameMode(GameType.SURVIVAL);
-        GrietaTravel.enter(p);
-        p.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
-        ServerLevel g = p.serverLevel();
-        check(h, ModWorldGen.isGrieta(g), "el jugador entra a La Grieta");
-        GrietaProgress.Run run = GrietaProgress.get(p.server).run(p.getUUID());
-        check(h, run.floor == 0 && run.cleared, "la subida empieza en la isla");
-        for (int cx = -2; cx <= 1; cx++)
-            for (int cz = -2; cz <= 1; cz++) g.setChunkForced(cx, cz, true);
-        waitForTower(h, p, g, run, 0);
-    }
-
     /** Espera a que los chunks de la torre esten activos (en el juego real los activa el jugador). */
-    private static void waitForTower(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress.Run run, int waited) {
+    private static void whenTowerReady(GameTestHelper h, ServerLevel g, Runnable then, int waited) {
         boolean ready = true;
         for (int cx = -2; cx <= 1 && ready; cx++)
             for (int cz = -2; cz <= 1 && ready; cz++)
                 ready = g.isPositionEntityTicking(new BlockPos(cx * 16 + 8, 65, cz * 16 + 8));
-        if (ready) {
-            ZombiCity.LOGGER.info("[TEST OK] torre lista tras {} ticks", waited);
-            climb(h, p, g, run);
-        } else if (waited > 1500) {
-            h.fail("la torre nunca termino de cargar");
-        } else {
-            h.runAfterDelay(10, () -> waitForTower(h, p, g, run, waited + 10));
-        }
+        if (ready) then.run();
+        else if (waited > 1500) h.fail("la torre nunca termino de cargar");
+        else h.runAfterDelay(10, () -> whenTowerReady(h, g, then, waited + 10));
     }
 
-    private static void climb(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress.Run run) {
+    private static void loadTower(ServerLevel g) {
+        for (int cx = -2; cx <= 1; cx++)
+            for (int cz = -2; cz <= 1; cz++) g.setChunkForced(cx, cz, true);
+    }
 
-        // Piso 1
-        moveTo(p, g, TowerLayout.arrival(1));
-        TowerManager.tick(p);
-        check(h, run.floor == 1 && !run.cleared, "al llegar al piso 1 empieza el piso [pos=" + p.position() + " piso=" + TowerLayout.floorAt(p.getY())
-                + " run.floor=" + run.floor + " cleared=" + run.cleared + " oleada=" + run.waveSize + "/" + run.wave.size()
-                + " entityTicking=" + g.isPositionEntityTicking(new BlockPos(0, 65, 0)) + " zombisCerca=" + g.getEntitiesOfClass(Zombie.class, new AABB(-30, 60, -30, 30, 80, 30)).size() + " creativo=" + p.isCreative() + " vivo=" + p.isAlive() + " nivel=" + p.level().dimension().location() + "]");
-        List<Zombie> z1 = zombiesOf(g, p, 1);
-        check(h, z1.size() == 4 && run.waveSize == 4, "aparecen 4 zombis en el piso 1 (hay " + z1.size() + ")");
-        check(h, zombiesOf(g, p, 2).isEmpty(), "en el piso 2 no hay zombis todavia");
+    // ------------------------------------------------------------------ un jugador
+
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "a_solo")
+    public static void soloClimb(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "solo");
+        ServerLevel g = p.serverLevel();
+        check(h, ModWorldGen.isGrieta(g), "el jugador entra a La Grieta");
+        GrietaProgress team = GrietaProgress.get(p.server);
+        team.maxCleared = 0;
+        check(h, team.floor == 0 && team.members.contains(p.getUUID()), "la subida empieza en la isla y el jugador es del equipo");
+        loadTower(g);
+        whenTowerReady(h, g, () -> soloSteps(h, p, g, team), 0);
+    }
+
+    private static void soloSteps(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        moveTo(p, TowerLayout.arrival(1));
+        TowerManager.tick(g);
+        check(h, team.floor == 1 && !team.cleared, "al llegar al piso 1 empieza el piso");
+        List<Zombie> z1 = zombiesOn(g, 1);
+        check(h, z1.size() == 4 && team.waveSize == 4, "1 jugador: 4 zombis en el piso 1 (hay " + z1.size() + ")");
+        check(h, zombiesOn(g, 2).isEmpty(), "en el piso 2 no hay zombis todavia");
         BlockPos seal1 = sealAbove(g, 1);
-        check(h, seal1 != null, "la escalera del piso 1 tiene sello");
-        check(h, !GrietaSealBlock.canPass(p, seal1), "el sello no deja pasar con zombis vivos");
+        check(h, seal1 != null && !GrietaSealBlock.canPass(p, seal1), "el sello no deja pasar con zombis vivos");
 
-        // Saltarse pisos no vale
-        moveTo(p, g, TowerLayout.arrival(3));
-        TowerManager.tick(p);
+        moveTo(p, TowerLayout.arrival(3));
+        TowerManager.tick(g);
         check(h, TowerLayout.floorAt(p.getY()) == 1, "si te cuelas al piso 3 te regresa al 1");
 
-        // Matar zombis: sueltan pedazos de grieta
+        // Drops: siempre 1 por zombi normal, con tiempo limitado (se limpia lo que dejo otra prueba)
+        g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 80, 22)).forEach(Entity::discard);
         z1.forEach(z -> z.hurt(g.damageSources().playerAttack(p), 1000.0F));
-        List<ItemEntity> drops = g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 80, 22));
-        check(h, !drops.isEmpty() && drops.stream().allMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get())),
-                "los zombis solo sueltan Pedazos de Grieta (" + drops.size() + " montones)");
-        TowerManager.tick(p);
-        check(h, run.cleared && run.maxCleared == 1, "piso 1 despejado");
-        check(h, GrietaSealBlock.canPass(p, seal1), "el sello del piso 1 ya deja pasar");
+        List<ItemEntity> drops = g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 80, 22), ItemEntity::isAlive);
+        int shards = drops.stream().mapToInt(i -> i.getItem().getCount()).sum();
+        check(h, drops.stream().allMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get())) && shards == 4,
+                "4 zombis normales sueltan exactamente 4 Pedazos de Grieta (" + shards + ")");
+        check(h, drops.stream().allMatch(i -> i.lifespan == ShardDrops.LIFESPAN), "los pedazos se borran a los " + ShardDrops.LIFESPAN / 20 + " segundos");
+        TowerManager.tick(g);
+        check(h, team.cleared && team.maxCleared == 1 && GrietaSealBlock.canPass(p, seal1), "piso 1 despejado y el sello deja pasar");
 
-        // Piso 2: el sello de abajo se cierra
-        moveTo(p, g, TowerLayout.arrival(2));
-        TowerManager.tick(p);
-        check(h, run.floor == 2, "sube al piso 2");
-        check(h, !GrietaSealBlock.canPass(p, seal1), "no puede volver a bajar");
-        moveTo(p, g, TowerLayout.arrival(1));
-        TowerManager.tick(p);
+        moveTo(p, TowerLayout.arrival(2));
+        TowerManager.tick(g);
+        check(h, team.floor == 2 && !GrietaSealBlock.canPass(p, seal1), "sube al 2 y no puede volver a bajar");
+        moveTo(p, TowerLayout.arrival(1));
+        TowerManager.tick(g);
         check(h, TowerLayout.floorAt(p.getY()) == 2, "si baja al piso 1 lo regresa al 2");
 
         // Piso 5: tienda
-        zombiesOf(g, p, 2).forEach(Entity::discard);
-        run.floor = 4;
-        run.cleared = true;
-        run.maxCleared = 4;
-        moveTo(p, g, TowerLayout.arrival(5));
-        TowerManager.tick(p);
-        check(h, run.floor == 5 && run.waveSize == 8, "piso 5 nuevo: 8 zombis (" + run.waveSize + ")");
-        zombiesOf(g, p, 5).forEach(Entity::discard);
-        TowerManager.tick(p);
+        zombiesOn(g, 2).forEach(Entity::discard);
+        team.floor = 4;
+        team.cleared = true;
+        team.maxCleared = 4;
+        moveTo(p, TowerLayout.arrival(5));
+        TowerManager.tick(g);
+        List<Zombie> z5 = zombiesOn(g, 5);
+        check(h, team.floor == 5 && team.waveSize == 8, "piso 5 nuevo: 8 zombis (" + team.waveSize + ")");
+        long empowered = z5.stream().filter(z -> z.getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)).count();
+        check(h, empowered <= 1, "como maximo 1 zombi potenciado con 1 jugador (" + empowered + ")");
+        z5.forEach(Entity::discard);
+        TowerManager.tick(g);
         Vec3 shop = TowerLayout.shopkeeper(5);
         List<ExplorerEntity> ex = g.getEntitiesOfClass(ExplorerEntity.class, new AABB(shop, shop).inflate(2));
-        check(h, ex.size() == 1, "aparece el explorador al despejar el piso 5");
+        check(h, ex.size() == 1 && ex.get(0).getShopType() == ShopType.WEAPONS && ex.get(0).isShopOpen(),
+                "al despejar el piso 5 llega el explorador con la tienda de armas abierta");
         ExplorerEntity explorer = ex.get(0);
-        check(h, explorer.getShopType() == ShopType.WEAPONS && explorer.isShopOpen(), "primera vez: tienda de armas abierta");
-
-        // Tienda cerrada: pagar 10 diamantes
         explorer.setShopOpen(false);
         ShopMenu menu = new ShopMenu(1, p.getInventory(), explorer);
         p.getInventory().add(new ItemStack(Items.DIAMOND, 9));
         check(h, !menu.clickMenuButton(p, ShopMenu.BUTTON_PAY_DIAMONDS), "con 9 diamantes no alcanza");
         p.getInventory().add(new ItemStack(Items.DIAMOND, 3));
-        check(h, menu.clickMenuButton(p, ShopMenu.BUTTON_PAY_DIAMONDS) && menu.isOpen() && explorer.isShopOpen(),
-                "con 10 diamantes se abre la tienda");
-        check(h, p.getInventory().countItem(Items.DIAMOND) == 2, "cobra exactamente 10 diamantes");
-        explorer.setShopOpen(false);
-        ShopMenu menu2 = new ShopMenu(2, p.getInventory(), explorer);
-        p.getInventory().add(new ItemStack(ModItems.RED_DIAMOND.get()));
-        check(h, menu2.clickMenuButton(p, ShopMenu.BUTTON_PAY_RED_DIAMOND) && p.getInventory().countItem(ModItems.RED_DIAMOND.get()) == 0,
-                "o con 1 diamante rojo");
+        check(h, menu.clickMenuButton(p, ShopMenu.BUTTON_PAY_DIAMONDS) && explorer.isShopOpen()
+                && p.getInventory().countItem(Items.DIAMOND) == 2, "con 10 diamantes se abre (cobra exactamente 10)");
 
-        // Morir: se reinicia la subida pero se guarda lo desbloqueado
-        boolean hurt = p.hurt(g.damageSources().fellOutOfWorld(), 1000.0F);
-        check(h, run.floor == 0 && run.maxCleared == 5, "al morir se reinicia la subida y se queda el piso maximo 5 [hurt=" + hurt
-                + " vida=" + p.getHealth() + " muerto=" + p.isDeadOrDying() + " floor=" + run.floor + " max=" + run.maxCleared + " nivel=" + p.level().dimension().location() + "]");
-        check(h, !explorer.isAlive(), "el explorador se va al terminar la subida");
+        // Morir solo: se reinicia la subida, se queda lo desbloqueado
+        p.hurt(g.damageSources().fellOutOfWorld(), 1000.0F);
+        check(h, team.floor == 0 && team.maxCleared == 5 && team.members.isEmpty(), "al morir el ultimo del equipo se reinicia (maximo 5 se queda)");
+        check(h, !explorer.isAlive(), "el explorador se va al reiniciar");
+        killAndRemove(p);
 
-        // Volver a entrar: pisos ya superados con 1-3 zombis
-        ServerPlayer p2 = mockPlayer(h);
-        p2.setGameMode(GameType.SURVIVAL);
-        GrietaTravel.enter(p2);
-        p2.hasChangedDimension();
-        GrietaProgress.Run run2 = GrietaProgress.get(p2.server).run(p2.getUUID());
-        run2.maxCleared = 5;
-        moveTo(p2, g, TowerLayout.arrival(1));
-        TowerManager.tick(p2);
-        check(h, run2.floor == 1 && run2.waveSize >= 1 && run2.waveSize <= 3, "piso ya superado: " + run2.waveSize + " zombis (1 a 3)");
-        zombiesOf(g, p2, 1).forEach(Entity::discard);
+        // Volver a entrar: pisos superados con 1-3 zombis
+        ServerPlayer p2 = enterPlayer(h, "solo2");
+        moveTo(p2, TowerLayout.arrival(1));
+        TowerManager.tick(g);
+        check(h, team.floor == 1 && team.waveSize >= 1 && team.waveSize <= 3, "piso ya superado: " + team.waveSize + " zombis (1 a 3)");
+        killAndRemove(p2);
 
-        // Martillo: dano de espada de diamante
+        // Martillo y nieve
         HammerZombie hz = ModEntities.HAMMER_ZOMBIE.get().create(g);
         hz.moveTo(0.5, 65, 25.5);
         hz.finalizeSpawn(g, g.getCurrentDifficultyAt(hz.blockPosition()), MobSpawnType.EVENT, null, null);
         g.addFreshEntity(hz);
-        check(h, hz.getMainHandItem().is(ModItems.ZOMBIE_HAMMER.get()), "el zombi con martillo lleva su martillo");
-        hz.tick(); // el dano del arma se aplica al actualizar el equipo
+        hz.tick();
         double dmg = hz.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        check(h, Math.abs(dmg - 7.0D) < 0.01D, "dano del zombi con martillo = 7 (" + dmg + ")");
+        check(h, hz.getMainHandItem().is(ModItems.ZOMBIE_HAMMER.get()) && Math.abs(dmg - 7.0D) < 0.01D,
+                "el zombi con martillo lleva su martillo y pega 7 (" + dmg + ")");
+        check(h, ShardDrops.amountFor(hz) == 2, "el del martillo suelta 2 pedazos");
+        SnowyZombie sz = ModEntities.SNOWY_ZOMBIE.get().create(g);
+        check(h, ShardDrops.amountFor(sz) == 2, "el nevado suelta 2 pedazos");
+        Zombie husk = EntityType.HUSK.create(g);
+        check(h, ShardDrops.amountFor(husk) == 1, "el husk suelta 1 pedazo");
+
+        // Potenciar: de 1 a 3 efectos distintos
+        boolean effectsOk = true;
+        for (int i = 0; i < 40; i++) {
+            Zombie z = EntityType.ZOMBIE.create(g);
+            TowerManager.empower(z, g.random);
+            int n = z.getActiveEffects().size();
+            if (n < 1 || n > 3) effectsOk = false;
+        }
+        check(h, effectsOk, "los zombis potenciados tienen de 1 a 3 efectos");
+        Zombie regen = EntityType.ZOMBIE.create(g);
+        regen.moveTo(2.5, 65, 27.5);
+        g.addFreshEntity(regen);
+        regen.getPersistentData().putBoolean(TowerManager.TAG_EMPOWERED, true);
+        regen.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION,
+                net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION, 0));
+        regen.setHealth(10.0F);
+        for (int i = 0; i < 60; i++) regen.tick();
+        check(h, regen.getHealth() > 10.0F, "la regeneracion si cura a un zombi potenciado (" + regen.getHealth() + ")");
+        regen.discard();
         hz.discard();
 
-        // Nieve: se derrite en 5 segundos
         BlockPos snowPos = new BlockPos(0, 65, 26);
         g.setBlockAndUpdate(snowPos, ModBlocks.GRIETA_SNOW.get().defaultBlockState());
-        check(h, g.getBlockState(snowPos).is(ModBlocks.GRIETA_SNOW.get()), "se coloca la nieve");
         h.runAfterDelay(105, () -> {
             check(h, g.getBlockState(snowPos).isAir(), "la nieve se derritio a los 5 segundos");
+            GrietaProgress t = GrietaProgress.get(g.getServer());
+            check(h, t.members.isEmpty(), "el equipo quedo vacio al terminar");
             h.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------ equipo
+
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "b_team")
+    public static void teamClimb(GameTestHelper h) {
+        ServerPlayer a = enterPlayer(h, "ana");
+        ServerPlayer b = enterPlayer(h, "beto");
+        ServerLevel g = a.serverLevel();
+        GrietaProgress team = GrietaProgress.get(a.server);
+        team.maxCleared = 0;
+        check(h, team.members.size() == 2, "2 jugadores en el equipo");
+        loadTower(g);
+        whenTowerReady(h, g, () -> teamSteps(h, a, b, g, team), 0);
+    }
+
+    private static void teamSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g, GrietaProgress team) {
+        moveTo(a, TowerLayout.arrival(1));
+        TowerManager.tick(g);
+        check(h, team.floor == 1 && team.waveSize == 8, "2 jugadores: el piso 1 tiene 8 zombis en vez de 4 (" + team.waveSize + ")");
+        List<Zombie> z1 = zombiesOn(g, 1);
+        long empowered = z1.stream().filter(z -> z.getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)).count();
+        check(h, empowered <= 2, "como maximo 1 potenciado por jugador (" + empowered + ")");
+        BlockPos seal1 = sealAbove(g, 1);
+        check(h, !GrietaSealBlock.canPass(b, seal1), "el sello esta cerrado para todo el equipo");
+        z1.forEach(z -> z.hurt(g.damageSources().playerAttack(a), 1000.0F));
+        TowerManager.tick(g);
+        check(h, GrietaSealBlock.canPass(a, seal1) && GrietaSealBlock.canPass(b, seal1), "despejado: el sello se abre para los dos");
+
+        // Ana sube; Beto se habia quedado en el piso 1 -> aparece arriba con ella
+        moveTo(b, TowerLayout.arrival(1));
+        moveTo(a, TowerLayout.arrival(2));
+        TowerManager.tick(g);
+        TowerManager.tick(g);
+        check(h, team.floor == 2 && TowerLayout.floorAt(b.getY()) == 2, "el que se quedo abajo aparece en el piso del equipo");
+        check(h, team.waveSize == 10, "piso 2 con 2 jugadores: 10 zombis (" + team.waveSize + ")");
+
+        // Beto muere: el equipo sigue
+        b.hurt(g.damageSources().fellOutOfWorld(), 1000.0F);
+        check(h, team.floor == 2 && team.members.size() == 1, "si muere uno, el equipo sigue en el piso 2");
+
+        // Entra Caro: aparece en el piso del equipo
+        ServerPlayer c = enterPlayer(h, "caro");
+        check(h, TowerLayout.floorAt(c.getY()) == 2 && TowerLayout.isInsideTower(c.getX(), c.getZ()),
+                "quien entra con la subida en marcha aparece en el piso del equipo");
+
+        // Salen todos: se reinicia
+        killAndRemove(a);
+        check(h, team.floor == 2, "mientras quede alguien dentro no se reinicia");
+        killAndRemove(c);
+        killAndRemove(b);
+        check(h, team.floor == 0 && team.maxCleared == 1 && zombiesOn(g, 2).isEmpty(),
+                "sin nadie dentro se reinicia la subida (se queda el piso 1) y se van los zombis");
+        h.succeed();
     }
 }

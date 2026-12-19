@@ -1,8 +1,8 @@
 package com.zombicity.event;
 
-import com.zombicity.ModItems;
 import com.zombicity.ZombiCity;
 import com.zombicity.block.GrietaSnowBlock;
+import com.zombicity.tower.ShardDrops;
 import com.zombicity.tower.TowerManager;
 import com.zombicity.world.ModWorldGen;
 import com.zombicity.world.TowerLayout;
@@ -12,9 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -32,22 +30,19 @@ public final class TowerEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         GrietaSnowBlock.updateSlow(player);
-        if (player.tickCount % 5 == 0 && ModWorldGen.isGrieta(player.level())) {
-            TowerManager.tick(player);
-        }
     }
 
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (event.getTo() == ModWorldGen.LA_GRIETA) TowerManager.startRun(player);
-        else if (event.getFrom() == ModWorldGen.LA_GRIETA) TowerManager.endRun(player);
+        if (event.getTo() == ModWorldGen.LA_GRIETA) TowerManager.join(player);
+        else if (event.getFrom() == ModWorldGen.LA_GRIETA) TowerManager.leave(player);
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && ModWorldGen.isGrieta(player.level())) {
-            TowerManager.endRun(player);
+            TowerManager.leave(player);
         }
     }
 
@@ -61,24 +56,30 @@ public final class TowerEvents {
         if (event.getEntity() instanceof ServerPlayer player) TowerManager.onLogout(player);
     }
 
-    /** En La Grieta los zombis solo sueltan Pedazos de Grieta (mas cuanto mas alto). */
+    /** Los zombis potenciados si aceptan Regeneracion (normalmente los no-muertos la rechazan). */
+    @SubscribeEvent
+    public static void onEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
+        if (event.getEntity().getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)
+                && event.getEffectInstance().getEffect() == net.minecraft.world.effect.MobEffects.REGENERATION) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+        }
+    }
+
+    /** En La Grieta los zombis solo sueltan Pedazos de Grieta: siempre, y parpadean hasta borrarse. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
         if (!(entity instanceof Zombie) || !ModWorldGen.isGrieta(entity.level())) return;
         event.getDrops().clear();
-        int floor = entity.getPersistentData().contains(TowerManager.TAG_FLOOR)
-                ? entity.getPersistentData().getInt(TowerManager.TAG_FLOOR)
-                : Math.max(1, TowerLayout.floorAt(entity.getY()));
-        int count = 1 + entity.getRandom().nextInt(2 + floor / 10);
-        event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(),
-                new ItemStack(ModItems.GRIETA_SHARD.get(), count)));
+        event.getDrops().add(ShardDrops.create(entity));
     }
 
     /** Rayos de decoracion cayendo en el vacio alrededor de los jugadores. */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !ModWorldGen.isGrieta(level)) return;
+        ShardDrops.tick(level);
+        if (level.getGameTime() % 5 == 0) TowerManager.tick(level);
         RandomSource random = level.random;
         for (ServerPlayer player : level.players()) {
             if (random.nextInt(220) != 0) continue;
