@@ -1,0 +1,15 @@
+{
+  "itemGroup.zombicity": "ZombiCity",
+  "item.zombicity.zombie_heart": "Zombie Heart",
+  "item.zombicity.red_diamond": "Red Diamond",
+  "item.zombicity.red_diamond.desc": "Throw it into the lava of an obsidian and netherrack portal...",
+  "block.zombicity.grieta_portal": "Rift Portal",
+  "block.zombicity.grieta_exit_portal": "Rift Exit Door",
+  "zombicity.portal.opened": "The Rift has opened...",
+  "zombicity.grieta.title": "THE RIFT",
+  "zombicity.grieta.subtitle": "The only way out is death... or up",
+  "zombicity.grieta.escaped": "You escaped the Rift.",
+  "zombicity.floor": "Floor %s / %s",
+  "zombicity.floor.roof": "The top of the tower",
+  "zombicity.floor.exit": "There is an exit door on this floor."
+}

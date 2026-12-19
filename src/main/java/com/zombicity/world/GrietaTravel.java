@@ -1,0 +1,92 @@
+package com.zombicity.world;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+
+/** Entrar y salir de La Grieta. */
+public final class GrietaTravel {
+    /** Activo mientras el mod mueve a alguien fuera de La Grieta de forma legitima. */
+    private static boolean allowingExit = false;
+
+    private GrietaTravel() {}
+
+    public static boolean isAllowingExit() {
+        return allowingExit;
+    }
+
+    public static void enter(Entity entity) {
+        if (!(entity.level() instanceof ServerLevel from)) return;
+        MinecraftServer server = from.getServer();
+        ServerLevel grieta = server.getLevel(ModWorldGen.LA_GRIETA);
+        if (grieta == null || from == grieta) return;
+
+        Vec3 target = new Vec3(TowerLayout.SPAWN_X, TowerLayout.SPAWN_Y, TowerLayout.SPAWN_Z);
+        Entity moved = entity.changeDimension(grieta, new GrietaTeleporter(target, TowerLayout.SPAWN_YAW));
+        if (moved instanceof ServerPlayer player) {
+            grieta.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.AMBIENT, 0.6F, 0.6F);
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+            player.connection.send(new ClientboundSetTitleTextPacket(
+                    Component.translatable("zombicity.grieta.title").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(
+                    Component.translatable("zombicity.grieta.subtitle").withStyle(ChatFormatting.RED)));
+        }
+    }
+
+    /** Saca al jugador de La Grieta: a su cama/ancla si tiene, si no al spawn del mundo. */
+    public static void exit(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        ServerLevel dest = server.overworld();
+        Vec3 target = null;
+        float yaw = player.getYRot();
+
+        BlockPos respawn = player.getRespawnPosition();
+        if (respawn != null && player.getRespawnDimension() != ModWorldGen.LA_GRIETA) {
+            ServerLevel respawnLevel = server.getLevel(player.getRespawnDimension());
+            if (respawnLevel != null) {
+                Optional<Vec3> found = Player.findRespawnPositionAndUseSpawnBlock(respawnLevel, respawn,
+                        player.getRespawnAngle(), player.isRespawnForced(), true);
+                if (found.isPresent()) {
+                    dest = respawnLevel;
+                    target = found.get();
+                    yaw = player.getRespawnAngle();
+                }
+            }
+        }
+        if (target == null) {
+            BlockPos spawn = dest.getSharedSpawnPos();
+            BlockPos top = dest.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn);
+            target = Vec3.atBottomCenterOf(top);
+        }
+
+        allowingExit = true;
+        try {
+            Entity moved = player.changeDimension(dest, new GrietaTeleporter(target, yaw));
+            if (moved instanceof ServerPlayer p) {
+                p.level().playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.4F, 1.4F);
+                p.displayClientMessage(Component.translatable("zombicity.grieta.escaped").withStyle(ChatFormatting.GOLD), false);
+            }
+        } finally {
+            allowingExit = false;
+        }
+    }
+
+    public static boolean isGrieta(Level level) {
+        return ModWorldGen.isGrieta(level);
+    }
+}

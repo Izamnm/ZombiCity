@@ -1,0 +1,15 @@
+{
+  "itemGroup.zombicity": "ZombiCity",
+  "item.zombicity.zombie_heart": "Corazón de Zombi",
+  "item.zombicity.red_diamond": "Diamante Rojo",
+  "item.zombicity.red_diamond.desc": "Lánzalo a la lava de un portal de obsidiana y netherrack...",
+  "block.zombicity.grieta_portal": "Portal a La Grieta",
+  "block.zombicity.grieta_exit_portal": "Puerta de Salida de La Grieta",
+  "zombicity.portal.opened": "La Grieta se ha abierto...",
+  "zombicity.grieta.title": "LA GRIETA",
+  "zombicity.grieta.subtitle": "Solo se sale muriendo... o subiendo",
+  "zombicity.grieta.escaped": "Has escapado de La Grieta.",
+  "zombicity.floor": "Piso %s / %s",
+  "zombicity.floor.roof": "La cima de la torre",
+  "zombicity.floor.exit": "En este piso hay una puerta de salida."
+}

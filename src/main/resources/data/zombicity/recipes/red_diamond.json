@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DHD",
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "H": {
+      "item": "zombicity:zombie_heart"
+    }
+  },
+  "result": {
+    "item": "zombicity:red_diamond",
+    "count": 1
+  }
+}

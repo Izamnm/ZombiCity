@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "zombicity:block/grieta_exit_portal"
+    },
+    "axis=z": {
+      "model": "zombicity:block/grieta_exit_portal",
+      "y": 90
+    }
+  }
+}

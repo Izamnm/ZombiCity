@@ -1,0 +1,21 @@
+{
+  "type": "zombicity:add_item",
+  "conditions": [
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "type": "#zombicity:drops_zombie_heart"
+      }
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.01
+    }
+  ],
+  "item": "zombicity:zombie_heart",
+  "count": 1
+}

@@ -1,0 +1,10 @@
+{
+  "type": "zombicity:la_grieta",
+  "generator": {
+    "type": "zombicity:grieta",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "zombicity:grieta_wastes"
+    }
+  }
+}
