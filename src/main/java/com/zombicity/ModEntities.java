@@ -1,0 +1,35 @@
+package com.zombicity;
+
+import com.zombicity.entity.ExplorerEntity;
+import com.zombicity.entity.HammerZombie;
+import com.zombicity.entity.SnowyZombie;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ZombiCity.MODID);
+
+    public static final RegistryObject<EntityType<SnowyZombie>> SNOWY_ZOMBIE = ENTITIES.register("snowy_zombie",
+            () -> EntityType.Builder.<SnowyZombie>of(SnowyZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("snowy_zombie"));
+
+    public static final RegistryObject<EntityType<HammerZombie>> HAMMER_ZOMBIE = ENTITIES.register("hammer_zombie",
+            () -> EntityType.Builder.<HammerZombie>of(HammerZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("hammer_zombie"));
+
+    public static final RegistryObject<EntityType<ExplorerEntity>> EXPLORER = ENTITIES.register("explorer",
+            () -> EntityType.Builder.<ExplorerEntity>of(ExplorerEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F).clientTrackingRange(10).build("explorer"));
+
+    static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(SNOWY_ZOMBIE.get(), SnowyZombie.createAttributes().build());
+        event.put(HAMMER_ZOMBIE.get(), HammerZombie.createAttributes().build());
+        event.put(EXPLORER.get(), ExplorerEntity.createAttributes().build());
+    }
+
+    private ModEntities() {}
+}

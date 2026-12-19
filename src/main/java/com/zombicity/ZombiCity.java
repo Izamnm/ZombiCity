@@ -20,6 +20,11 @@ public class ZombiCity {
 
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
+        ModMenus.MENUS.register(modBus);
+        modBus.addListener(ModEntities::registerAttributes);
+        com.zombicity.network.ModNetwork.register();
         ModCreativeTabs.TABS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModWorldGen.CHUNK_GENERATORS.register(modBus);

@@ -45,6 +45,8 @@ public final class TowerLayout {
     public static final float SPAWN_YAW = 180.0F; // mirando al norte, hacia la torre
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final java.util.function.Supplier<BlockState> SEAL =
+            () -> ModBlocks.GRIETA_SEAL.get().defaultBlockState();
 
     // --- Rocas flotantes -------------------------------------------------------
     public static final int ROCK_COUNT = 48;
@@ -120,6 +122,37 @@ public final class TowerLayout {
         int rel = Mth.floor(y) - BASE_Y - 1;
         if (rel < 0) return 0;
         return Math.min(rel / FLOOR_H + 1, FLOORS + 1);
+    }
+
+    /** Y de la losa (suelo) del piso dado. */
+    public static int floorBaseY(int floor) {
+        return BASE_Y + (floor - 1) * FLOOR_H;
+    }
+
+    /** Piso cuya escalera tapa un sello en la altura y (el sello esta en la losa del piso siguiente). */
+    public static int sealStairFloor(int y) {
+        return (y - BASE_Y) / FLOOR_H;
+    }
+
+    public static boolean isInsideTower(double x, double z) {
+        return x * x + z * z <= (double) (R - WALL) * (R - WALL);
+    }
+
+    /** Donde aparece el jugador al llegar a un piso (al salir de la escalera). */
+    public static net.minecraft.world.phys.Vec3 arrival(int floor) {
+        int y = floorBaseY(floor) + 1;
+        if (floor <= 1) return new net.minecraft.world.phys.Vec3(0.5, y, 15.5);
+        int[] xz = fromLocal(floor - 1, 5, 14);
+        return new net.minecraft.world.phys.Vec3(xz[0] + 0.5, y, xz[1] + 0.5);
+    }
+
+    /** Donde se para el explorador de la tienda. */
+    public static net.minecraft.world.phys.Vec3 shopkeeper(int floor) {
+        return new net.minecraft.world.phys.Vec3(0.5, floorBaseY(floor) + 1, -5.5);
+    }
+
+    public static boolean isShopFloor(int floor) {
+        return floor >= 5 && floor <= FLOORS && floor % 5 == 0;
     }
 
     public static boolean isExitFloor(int floor) {
@@ -214,7 +247,7 @@ public final class TowerLayout {
             if (floor >= 2 && floor - 1 < FLOORS) {
                 int[] uv = toLocal(floor - 1, x, z);
                 if (inStairColumn(uv[1])) {
-                    if (uv[0] >= -2 && uv[0] <= 2) return AIR;                 // hueco de la escalera
+                    if (uv[0] >= -2 && uv[0] <= 2) return SEAL.get();          // hueco de la escalera, sellado
                     if (uv[0] == 3) return stair(t(floor - 1), floor - 1);      // ultimo escalon
                 }
             }
@@ -298,6 +331,15 @@ public final class TowerLayout {
             case 1 -> new int[]{z, x};
             case 2 -> new int[]{-x, z};
             default -> new int[]{-z, -x};
+        };
+    }
+
+    private static int[] fromLocal(int floor, int u, int v) {
+        return switch (floor & 3) {
+            case 0 -> new int[]{u, -v};
+            case 1 -> new int[]{v, u};
+            case 2 -> new int[]{-u, v};
+            default -> new int[]{-v, -u};
         };
     }
 

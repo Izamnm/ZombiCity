@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/snow_height2",
+  "textures": {
+    "particle": "zombicity:block/grieta_snow",
+    "texture": "zombicity:block/grieta_snow"
+  }
+}

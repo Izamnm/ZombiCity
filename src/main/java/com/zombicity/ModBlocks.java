@@ -2,6 +2,8 @@ package com.zombicity;
 
 import com.zombicity.block.GrietaExitPortalBlock;
 import com.zombicity.block.GrietaPortalBlock;
+import com.zombicity.block.GrietaSealBlock;
+import com.zombicity.block.GrietaSnowBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -21,6 +23,32 @@ public final class ModBlocks {
     /** Puerta roja de 2 bloques que saca al jugador de La Grieta. */
     public static final RegistryObject<Block> GRIETA_EXIT_PORTAL = BLOCKS.register("grieta_exit_portal",
             () -> new GrietaExitPortalBlock(portalProps()));
+
+    /** Membrana roja que tapa cada escalera hasta que despejas tu piso. */
+    public static final RegistryObject<Block> GRIETA_SEAL = BLOCKS.register("grieta_seal",
+            () -> new GrietaSealBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED)
+                    .strength(-1.0F, 3600000.0F)
+                    .lightLevel(state -> 7)
+                    .sound(SoundType.HONEY_BLOCK)
+                    .noOcclusion()
+                    .noLootTable()
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** Nieve que deja el zombi nevado; se derrite en 5 segundos y frena al jugador. */
+    public static final RegistryObject<Block> GRIETA_SNOW = BLOCKS.register("grieta_snow",
+            () -> new GrietaSnowBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .noCollission()
+                    .instabreak()
+                    .replaceable()
+                    .sound(SoundType.SNOW)
+                    .noLootTable()
+                    .pushReaction(PushReaction.DESTROY)));
 
     private static BlockBehaviour.Properties portalProps() {
         return BlockBehaviour.Properties.of()

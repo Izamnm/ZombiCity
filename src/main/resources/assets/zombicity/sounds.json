@@ -1,0 +1,26 @@
+{
+  "hammer_smash": {
+    "subtitle": "subtitles.zombicity.hammer_smash",
+    "sounds": [
+      {
+        "name": "minecraft:random/anvil_land",
+        "volume": 0.7,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/zombie/woodbreak",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "floor_cleared": {
+    "subtitle": "subtitles.zombicity.floor_cleared",
+    "sounds": [
+      {
+        "name": "minecraft:random/levelup",
+        "pitch": 0.8
+      }
+    ]
+  }
+}

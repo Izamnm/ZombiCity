@@ -16,6 +16,11 @@ public final class ModCreativeTabs {
             .displayItems((params, output) -> {
                 output.accept(ModItems.ZOMBIE_HEART.get());
                 output.accept(ModItems.RED_DIAMOND.get());
+                output.accept(ModItems.GRIETA_SHARD.get());
+                output.accept(ModItems.ZOMBIE_HAMMER.get());
+                output.accept(ModItems.SNOWY_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.HAMMER_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.EXPLORER_SPAWN_EGG.get());
             })
             .build());
 

@@ -36,6 +36,43 @@ Dentro de La Grieta los jugadores en supervivencia no pueden romper ni poner blo
 las camas explotan y no se puede escapar por portales del Nether ni del End. (Los jugadores en creativo sí pueden.)
 Todo esto se puede desactivar en `config/zombicity-common.toml`.
 
+## Paso 2: la subida, zombis nuevos y tiendas (hecho)
+
+### Cómo se sube
+- Cada escalera está tapada por un **Sello de la Grieta** (membrana roja).
+- Los zombis de un piso **aparecen cuando llegas** a ese piso, nunca antes.
+- Cuando matas a todos (lo ves en la barra roja de arriba) el sello **te deja pasar a ti**.
+- Al subir, el sello de abajo se vuelve a cerrar: **no puedes volver a bajar**.
+- Si mueres o sales por una puerta, la subida se reinicia, pero lo desbloqueado se queda:
+  en los pisos que ya superaste salen solo **1 a 3 zombis**.
+- Los zombis son más fuertes cuanto más alto (+4 % de vida y +2 % de daño por piso).
+
+### Zombis
+| Pisos | Qué sale |
+|---|---|
+| 1–5 | Zombi, husk y aldeano zombi |
+| 6+ | + **Zombi Nevado**: deja nieve donde pisa; se derrite en 5 s y te frena un 50 % mientras estás encima |
+| 11+ | + **Zombi con Martillo**: pega 7 (como una espada de diamante), con sonido de yunque y polvo |
+
+En La Grieta los zombis **solo sueltan Pedazos de Grieta** (más cuanto más alto), la moneda de las tiendas.
+
+### Tiendas
+Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotando:
+5 armas · 10 comida · 15 equipamiento · 20 arcano · 25 pociones · 30 armas…
+- La primera vez que superas ese piso, la tienda está **abierta**.
+- Si ya lo habías superado, está **cerrada**: se abre pagando **10 diamantes** o **1 diamante rojo**.
+- Todavía no venden nada (solo está el diseño de la tienda).
+
+### Rayos
+En el vacío caen rayos de decoración (no queman ni hacen daño).
+
+> Si ya habías entrado a La Grieta con la versión anterior, borra la carpeta
+> `dimensions/zombicity/la_grieta` de tu mundo para que la torre se vuelva a generar con los sellos.
+
+## Pruebas automáticas
+`./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
+no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo y nieve.
+
 ## Compilar
 Necesitas Java 17.
 ```
