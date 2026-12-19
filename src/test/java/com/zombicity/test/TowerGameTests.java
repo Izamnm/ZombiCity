@@ -233,6 +233,32 @@ public class TowerGameTests {
         });
     }
 
+    // ------------------------------------------------------------------ mundo normal
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "c_overworld")
+    public static void overworldDropsUntouched(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        check(h, !ModWorldGen.isGrieta(level), "la prueba corre en el mundo normal");
+        net.minecraft.world.entity.player.Player killer = h.makeMockSurvivalPlayer();
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        AABB area = new AABB(at).inflate(4);
+        for (int i = 0; i < 40; i++) {
+            Zombie z = (i % 2 == 0 ? EntityType.ZOMBIE : EntityType.HUSK).create(level);
+            z.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            level.addFreshEntity(z);
+            z.hurt(level.damageSources().playerAttack(killer), 1000.0F);
+        }
+        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, area, ItemEntity::isAlive);
+        int flesh = drops.stream().filter(i -> i.getItem().is(Items.ROTTEN_FLESH)).mapToInt(i -> i.getItem().getCount()).sum();
+        boolean shards = drops.stream().anyMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get()));
+        boolean timed = drops.stream().anyMatch(i -> i.lifespan == ShardDrops.LIFESPAN);
+        check(h, flesh > 0, "los zombis del mundo normal sueltan su carne podrida (" + flesh + " de 40 zombis)");
+        check(h, !shards, "en el mundo normal NO sueltan Pedazos de Grieta");
+        check(h, !timed, "en el mundo normal los drops no desaparecen rapido");
+        drops.forEach(Entity::discard);
+        h.succeed();
+    }
+
     // ------------------------------------------------------------------ equipo
 
     @GameTest(template = "empty", timeoutTicks = 2000, batch = "b_team")
