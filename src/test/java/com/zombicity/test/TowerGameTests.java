@@ -7,6 +7,8 @@ import com.zombicity.ZombiCity;
 import com.zombicity.block.GrietaSealBlock;
 import com.zombicity.entity.ExplorerEntity;
 import com.zombicity.entity.HammerZombie;
+import com.zombicity.entity.NecromancerZombie;
+import com.zombicity.entity.SummonRise;
 import com.zombicity.entity.ShopType;
 import com.zombicity.entity.SnowyZombie;
 import com.zombicity.menu.ShopMenu;
@@ -311,5 +313,80 @@ public class TowerGameTests {
         check(h, team.floor == 0 && team.maxCleared == 1 && zombiesOn(g, 2).isEmpty(),
                 "sin nadie dentro se reinicia la subida (se queda el piso 1) y se van los zombis");
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ nigromante
+
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "d_necro")
+    public static void necromancer(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "nigro");
+        ServerLevel g = p.serverLevel();
+        // Que no lo maten durante la prueba
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,
+                net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION, 10));
+        GrietaProgress team = GrietaProgress.get(p.server);
+        loadTower(g);
+        whenTowerReady(h, g, () -> necroSteps(h, p, g, team), 0);
+    }
+
+    private static void necroSteps(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        team.floor = 15;
+        team.cleared = true;
+        team.maxCleared = 15;
+        moveTo(p, TowerLayout.arrival(16));
+        TowerManager.tick(g);
+        check(h, team.floor == 16, "llega al piso 16");
+        zombiesOn(g, 16).forEach(Entity::discard);
+        check(h, ShardDrops.amountFor(ModEntities.NECROMANCER_ZOMBIE.get().create(g)) == 3, "el nigromante suelta 3 pedazos");
+
+        Vec3 at = TowerLayout.arrival(16);
+        NecromancerZombie necro = ModEntities.NECROMANCER_ZOMBIE.get().create(g);
+        necro.moveTo(at.x, at.y, at.z - 6.0D, 0.0F, 0.0F);
+        necro.finalizeSpawn(g, g.getCurrentDifficultyAt(necro.blockPosition()), MobSpawnType.EVENT, null, null);
+        necro.getPersistentData().putBoolean(TowerManager.TAG_WAVE, true);
+        necro.getPersistentData().putInt(TowerManager.TAG_FLOOR, 16);
+        g.addFreshEntity(necro);
+        team.wave.clear();
+        team.wave.add(necro.getUUID());
+        team.waveSize = 1;
+        necro.setTarget(p);
+
+        // Su IA invoca sola en cuanto ve al jugador (2 s de espera + 1.5 s de hechizo)
+        h.runAfterDelay(110, () -> {
+            check(h, necro.livingSummons() == 2 && team.waveSize == 3,
+                    "el nigromante invoca 2 zombis por su cuenta y cuentan para el piso (" + necro.livingSummons() + ", total " + team.waveSize + ")");
+            check(h, !necro.isCasting(), "termino el hechizo");
+            int more = necro.performSummon();
+            check(h, more == 2 && necro.livingSummons() == 4, "invoca otros 2 (" + more + ")");
+            check(h, necro.performSummon() == 0, "no pasa de " + NecromancerZombie.MAX_SUMMONS + " invocados vivos");
+            List<Zombie> fresh = necro.getSummons().subList(2, 4).stream().map(id -> (Zombie) g.getEntity(id)).toList();
+            check(h, fresh.stream().allMatch(z -> SummonRise.isRising(z) && z.isInvulnerable() && z.isNoAi()),
+                    "los nuevos estan saliendo del piso: quietos e invulnerables");
+            double floorY = TowerLayout.floorBaseY(16) + 1;
+            check(h, fresh.stream().allMatch(z -> z.getY() < floorY - 1.0D), "empiezan enterrados bajo el piso");
+            check(h, fresh.stream().allMatch(z -> z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
+                    .getModifiers().size() > 0), "los invocados se refuerzan con la altura como los demas");
+            h.runAfterDelay(SummonRise.RISE_TICKS + 5, () -> {
+                check(h, fresh.stream().allMatch(z -> z.isAlive() && !SummonRise.isRising(z) && !z.isInvulnerable() && !z.isNoAi()),
+                        "al terminar de salir ya se mueven y se les puede pegar");
+                check(h, fresh.stream().allMatch(z -> Math.abs(z.getY() - floorY) < 0.6D),
+                        "quedaron parados sobre el piso (" + fresh.get(0).getY() + " vs " + floorY + ")");
+                TowerManager.tick(g);
+                check(h, !team.cleared, "con el nigromante y sus invocados vivos el piso no se despeja");
+
+                g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 400, 22)).forEach(Entity::discard);
+                List<Zombie> all = necro.getSummons().stream().map(id -> (Zombie) g.getEntity(id)).toList();
+                necro.hurt(g.damageSources().playerAttack(p), 1000.0F);
+                check(h, all.stream().noneMatch(Zombie::isAlive), "al morir el nigromante sus invocados se deshacen");
+                List<ItemEntity> drops = g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 400, 22), ItemEntity::isAlive);
+                int shards = drops.stream().mapToInt(i -> i.getItem().getCount()).sum();
+                check(h, shards == 3 && drops.stream().allMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get())),
+                        "solo caen los 3 pedazos del nigromante; los invocados no sueltan nada (" + shards + ")");
+                TowerManager.tick(g);
+                check(h, team.cleared, "sin nigromante ni invocados el piso queda despejado");
+                killAndRemove(p);
+                h.succeed();
+            });
+        });
     }
 }

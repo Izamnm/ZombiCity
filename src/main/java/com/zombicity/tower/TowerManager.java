@@ -225,6 +225,7 @@ public final class TowerManager {
                 EntityType.ZOMBIE, EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER));
         if (floor >= 6) { pool.add(ModEntities.SNOWY_ZOMBIE.get()); pool.add(ModEntities.SNOWY_ZOMBIE.get()); }
         if (floor >= 11) { pool.add(ModEntities.HAMMER_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
+        if (floor >= 16) pool.add(ModEntities.NECROMANCER_ZOMBIE.get());
         return pool;
     }
 
@@ -312,6 +313,22 @@ public final class TowerManager {
             damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * 0.02D, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         zombie.setHealth(zombie.getMaxHealth());
+    }
+
+    /**
+     * Un zombi invocado por un nigromante de la subida tambien es del piso: se refuerza como los demas
+     * y hay que matarlo para despejar (la barra crece).
+     */
+    public static void addSummonToWave(ServerLevel level, Zombie summoner, Zombie summon) {
+        if (!isWaveEntity(summoner)) return;
+        int floor = summoner.getPersistentData().getInt(TAG_FLOOR);
+        prepare(summon, floor);
+        GrietaProgress team = GrietaProgress.get(level.getServer());
+        if (team.spawned && !team.cleared && team.floor == floor) {
+            team.wave.add(summon.getUUID());
+            team.waveSize++;
+            team.setDirty();
+        }
     }
 
     @Nullable

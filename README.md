@@ -59,9 +59,11 @@ Todo esto se puede desactivar en `config/zombicity-common.toml`.
 | 1–5 | Zombi, husk y aldeano zombi |
 | 6+ | + **Zombi Nevado**: deja nieve donde pisa; se derrite en 5 s y te frena un 50 % mientras estás encima |
 | 11+ | + **Zombi con Martillo**: pega 7 (como una espada de diamante), con sonido de yunque y polvo |
+| 16+ | + **Zombi Nigromante**: se para, levanta los brazos y marca el piso con círculos de fuego de almas; 1.5 s después **salen zombis del piso** (2 por hechizo, 3 desde el piso 40, máximo 4 vivos, un hechizo cada 10–13 s). Mientras salen no se mueven ni se les puede pegar. Si matas al nigromante, **sus invocados se deshacen** |
 
 En La Grieta los zombis **solo sueltan Pedazos de Grieta**, la moneda de las tiendas, y siempre:
-**1** el zombi normal (y husk, aldeano zombi…), **2** el nevado y **2** el del martillo.
+**1** el zombi normal (y husk, aldeano zombi…), **2** el nevado, **2** el del martillo y **3** el nigromante.
+Los zombis invocados por el nigromante no sueltan nada (ni experiencia), pero hay que matarlos para despejar el piso.
 Los pedazos **parpadean** en el piso (cada vez más rápido) y **se borran a los 10 segundos**: ¡agárralos rápido!
 
 ### Tiendas
@@ -80,7 +82,8 @@ En el vacío caen rayos de decoración (no queman ni hacen daño).
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
-zombis potenciados y una partida en equipo con 3 jugadores.
+zombis potenciados, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
+y una partida en equipo con 3 jugadores.
 
 ## Compilar
 Necesitas Java 17.

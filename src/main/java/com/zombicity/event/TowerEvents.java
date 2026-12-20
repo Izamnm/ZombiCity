@@ -2,6 +2,8 @@ package com.zombicity.event;
 
 import com.zombicity.ZombiCity;
 import com.zombicity.block.GrietaSnowBlock;
+import com.zombicity.entity.NecromancerZombie;
+import com.zombicity.entity.SummonRise;
 import com.zombicity.tower.ShardDrops;
 import com.zombicity.tower.TowerManager;
 import com.zombicity.world.ModWorldGen;
@@ -12,10 +14,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,6 +49,21 @@ public final class TowerEvents {
         if (event.getEntity() instanceof ServerPlayer player && ModWorldGen.isGrieta(player.level())) {
             TowerManager.leave(player);
         }
+        if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
+    }
+
+    /** Los invocados del nigromante salen del piso poco a poco. */
+    @SubscribeEvent
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level && SummonRise.isRising(mob)) {
+            SummonRise.tick(level, mob);
+        }
+    }
+
+    /** Los invocados no sueltan nada (ni experiencia): son magia, no zombis de verdad. */
+    @SubscribeEvent
+    public static void onExperience(LivingExperienceDropEvent event) {
+        if (SummonRise.isSummon(event.getEntity())) event.setDroppedExperience(0);
     }
 
     @SubscribeEvent
@@ -65,10 +85,14 @@ public final class TowerEvents {
         }
     }
 
-    /** En La Grieta los zombis solo sueltan Pedazos de Grieta: siempre, y parpadean hasta borrarse. */
+    /** Los invocados no sueltan nada. En La Grieta los zombis solo sueltan Pedazos de Grieta: siempre, y parpadean hasta borrarse. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
+        if (SummonRise.isSummon(entity)) {
+            event.getDrops().clear();
+            return;
+        }
         if (!(entity instanceof Zombie) || !ModWorldGen.isGrieta(entity.level())) return;
         event.getDrops().clear();
         event.getDrops().add(ShardDrops.create(entity));

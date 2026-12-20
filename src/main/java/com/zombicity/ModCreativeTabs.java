@@ -20,6 +20,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ZOMBIE_HAMMER.get());
                 output.accept(ModItems.SNOWY_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.HAMMER_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.NECROMANCER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.EXPLORER_SPAWN_EGG.get());
             })
             .build());

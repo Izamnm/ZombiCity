@@ -25,6 +25,7 @@ public final class ClientSetup {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SNOWY_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "snowy_zombie"));
         event.registerEntityRenderer(ModEntities.HAMMER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "hammer_zombie"));
+        event.registerEntityRenderer(ModEntities.NECROMANCER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "necromancer_zombie"));
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
     }
 

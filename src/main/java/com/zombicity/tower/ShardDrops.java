@@ -2,6 +2,7 @@ package com.zombicity.tower;
 
 import com.zombicity.ModItems;
 import com.zombicity.entity.HammerZombie;
+import com.zombicity.entity.NecromancerZombie;
 import com.zombicity.entity.SnowyZombie;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,7 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pedazos de Grieta que sueltan los zombis: 1 el normal, 2 el nevado y 2 el del martillo.
+ * Pedazos de Grieta que sueltan los zombis: 1 el normal, 2 el nevado, 2 el del martillo y 3 el nigromante.
+ * Los invocados por el nigromante no sueltan nada.
  * Parpadean en el piso (cada vez mas rapido) y se borran a los pocos segundos.
  */
 public final class ShardDrops {
@@ -27,6 +29,7 @@ public final class ShardDrops {
     private ShardDrops() {}
 
     public static int amountFor(LivingEntity zombie) {
+        if (zombie instanceof NecromancerZombie) return 3;
         return zombie instanceof SnowyZombie || zombie instanceof HammerZombie ? 2 : 1;
     }
 
