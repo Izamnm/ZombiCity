@@ -3,7 +3,12 @@ package com.zombicity.client;
 import com.zombicity.ModItems;
 import com.zombicity.ZombiCity;
 import com.zombicity.entity.ExplorerEntity;
+import com.zombicity.menu.ShopCatalog;
 import com.zombicity.menu.ShopMenu;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.inventory.Slot;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -69,6 +74,16 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        if (menu.isOpen()) {
+            // Lo que no te alcanza se ve oscurecido
+            int shards = minecraft != null && minecraft.player != null ? minecraft.player.getInventory().countItem(ModItems.GRIETA_SHARD.get()) : 0;
+            boolean free = minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild;
+            for (ShopCatalog.Offer offer : ShopCatalog.offers(menu.getShopType())) {
+                Slot slot = menu.getSlot(offer.slot());
+                int x = leftPos + slot.x, y = topPos + slot.y;
+                g.fill(x - 1, y - 1, x + 17, y + 17, !free && shards < offer.price() ? 0x60FF2020 : 0x4020FF60);
+            }
+        }
         if (!menu.isOpen()) {
             // Tienda cerrada: se oscurecen los huecos y encima van los botones de pago
             g.fill(leftPos + 7, topPos + 17, leftPos + 169, topPos + 71, 0xD0140404);
@@ -84,6 +99,22 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         }
     }
 
+    /** El precio va en el tooltip del objeto. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        if (hoveredSlot != null && hoveredSlot.index < ShopMenu.SALE_SLOTS) {
+            ShopCatalog.Offer offer = menu.offerAt(hoveredSlot.index);
+            if (offer != null) {
+                lines.add(Component.empty());
+                lines.add(Component.translatable("zombicity.shop.price", offer.price()).withStyle(ChatFormatting.RED));
+                lines.add(Component.translatable(menu.isOpen() ? "zombicity.shop.click_to_buy" : "zombicity.shop.closed")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            }
+        }
+        return lines;
+    }
+
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, 8, 6, 0xF0D9A0, false);
@@ -95,7 +126,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         g.renderItem(new ItemStack(ModItems.GRIETA_SHARD.get()), 7, 74);
         g.drawString(font, Component.translatable("zombicity.shop.shards", shards), 27, 79, 0xFF6B6B, false);
 
-        if (menu.isOpen()) {
+        if (menu.isOpen() && ShopCatalog.offers(menu.getShopType()).isEmpty()) {
             Component soon = Component.translatable("zombicity.shop.coming_soon");
             g.drawString(font, soon, (imageWidth - font.width(soon)) / 2, 40, 0x8A7B66, false);
         }

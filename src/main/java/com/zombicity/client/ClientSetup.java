@@ -29,6 +29,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.NECROMANCER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "necromancer_zombie"));
         event.registerEntityRenderer(ModEntities.RUNNER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "runner_zombie"));
         event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
+        event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 1.0F, true));
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
     }
 

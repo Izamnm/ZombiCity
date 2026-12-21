@@ -89,6 +89,12 @@ public class ExplorerEntity extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!level().isClientSide && player instanceof ServerPlayer sp && player.isCreative() && player.isShiftKeyDown()) {
+            // Modo creativo + agachado: cambia el tipo de tienda (para probar)
+            setup(ShopType.byId(getShopType().ordinal() + 1), true);
+            sp.displayClientMessage(Component.translatable("zombicity.explorer.changed", getShopType().displayName()), true);
+            return InteractionResult.SUCCESS;
+        }
         if (!level().isClientSide && player instanceof ServerPlayer sp) {
             ShopType type = getShopType();
             NetworkHooks.openScreen(sp,

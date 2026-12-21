@@ -6,6 +6,7 @@ import com.zombicity.entity.HammerZombie;
 import com.zombicity.entity.RunnerZombie;
 import com.zombicity.entity.NecromancerZombie;
 import com.zombicity.entity.SnowyZombie;
+import com.zombicity.magic.SpellBolt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -35,6 +36,10 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<BruteZombie>> BRUTE_ZOMBIE = ENTITIES.register("brute_zombie",
             () -> EntityType.Builder.<BruteZombie>of(BruteZombie::new, MobCategory.MONSTER)
                     .sized(0.6F * BruteZombie.SCALE, 1.95F * BruteZombie.SCALE).clientTrackingRange(8).build("brute_zombie"));
+
+    public static final RegistryObject<EntityType<SpellBolt>> SPELL_BOLT = ENTITIES.register("spell_bolt",
+            () -> EntityType.Builder.<SpellBolt>of(SpellBolt::new, MobCategory.MISC)
+                    .sized(0.3125F, 0.3125F).clientTrackingRange(4).updateInterval(10).build("spell_bolt"));
 
     public static final RegistryObject<EntityType<ExplorerEntity>> EXPLORER = ENTITIES.register("explorer",
             () -> EntityType.Builder.<ExplorerEntity>of(ExplorerEntity::new, MobCategory.MISC)

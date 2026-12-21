@@ -52,11 +52,12 @@ public final class TowerEvents {
         if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
     }
 
-    /** Los invocados del nigromante salen del piso poco a poco. */
+    /** Los invocados del nigromante salen del piso poco a poco; los congelados no se mueven. */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level && SummonRise.isRising(mob)) {
-            SummonRise.tick(level, mob);
+        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel level) {
+            if (SummonRise.isRising(mob)) SummonRise.tick(level, mob);
+            com.zombicity.magic.Freeze.tick(level, mob);
         }
     }
 

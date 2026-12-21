@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -24,8 +25,9 @@ import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 
 /**
- * Tienda del explorador. Por ahora solo esta el diseno: 27 huecos de venta (vacios),
- * y si la tienda esta cerrada se puede pagar 10 diamantes o 1 diamante rojo para abrirla.
+ * Tienda del explorador: 27 huecos de venta con lo que trae su tipo de tienda (ver {@link ShopCatalog}).
+ * Click en un objeto = comprarlo con Pedazos de Grieta. Si la tienda esta cerrada se puede pagar
+ * 10 diamantes o 1 diamante rojo para abrirla.
  */
 public class ShopMenu extends AbstractContainerMenu {
     public static final int SALE_SLOTS = 27;
@@ -49,6 +51,7 @@ public class ShopMenu extends AbstractContainerMenu {
         this.type = type;
         open.set(isOpen ? 1 : 0);
         addDataSlot(open);
+        for (ShopCatalog.Offer offer : ShopCatalog.offers(type)) stock.setItem(offer.slot(), offer.stack());
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -116,6 +119,49 @@ public class ShopMenu extends AbstractContainerMenu {
         return true;
     }
 
+    public ShopCatalog.Offer offerAt(int slot) {
+        return ShopCatalog.offerAt(type, slot);
+    }
+
+    /** Cualquier click en un hueco de venta es una compra (y nunca se saca el objeto de exhibicion). */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId >= 0 && slotId < SALE_SLOTS) {
+            if (!player.level().isClientSide && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE)) {
+                buy(player, slotId);
+            }
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    /** Intenta comprar lo del hueco {@code slot}. Devuelve true si se compro. */
+    public boolean buy(Player player, int slot) {
+        ShopCatalog.Offer offer = offerAt(slot);
+        if (offer == null || explorer == null) return false;
+        if (!isOpen()) {
+            player.displayClientMessage(Component.translatable("zombicity.shop.closed").withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        boolean free = player.getAbilities().instabuild;
+        Inventory inv = player.getInventory();
+        int shards = inv.countItem(ModItems.GRIETA_SHARD.get());
+        if (!free && shards < offer.price()) {
+            player.displayClientMessage(Component.translatable("zombicity.shop.missing", offer.price() - shards).withStyle(ChatFormatting.RED), true);
+            player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return false;
+        }
+        if (!free) {
+            inv.clearOrCountMatchingItems(stack -> stack.is(ModItems.GRIETA_SHARD.get()), offer.price(), player.inventoryMenu.getCraftSlots());
+        }
+        ItemStack bought = offer.stack();
+        if (!inv.add(bought)) player.drop(bought, false);
+        player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
+        broadcastChanges();
+        return true;
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         return ItemStack.EMPTY;
@@ -126,7 +172,7 @@ public class ShopMenu extends AbstractContainerMenu {
         return explorer != null && explorer.isAlive() && player.distanceToSqr(explorer) < 64.0D;
     }
 
-    /** Hueco de venta: solo se mira, no se puede meter ni sacar nada (aun). */
+    /** Hueco de venta: solo se mira; para comprar se hace click (ver {@link #clicked}). */
     private static class DisplaySlot extends Slot {
         DisplaySlot(Container container, int index, int x, int y) {
             super(container, index, x, y);

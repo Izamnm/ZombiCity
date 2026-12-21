@@ -70,10 +70,25 @@ Los pedazos **parpadean** en el piso (cada vez más rápido) y **se borran a los
 
 ### Tiendas
 Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotando:
-5 armas · 10 comida · 15 equipamiento · 20 arcano · 25 pociones · 30 armas…
+5 armas · 10 comida · 15 equipamiento · **20 runas** · 25 pociones · 30 armas…
 - La primera vez que superas ese piso, la tienda está **abierta**.
 - Si ya lo habías superado, está **cerrada**: se abre pagando **10 diamantes** o **1 diamante rojo**.
-- Todavía no venden nada (solo está el diseño de la tienda).
+- Se compra con **Pedazos de Grieta**: click en el objeto. El precio sale en el tooltip, y lo que no te alcanza se ve en rojo.
+- En creativo, **agachado + click** al explorador cambia el tipo de tienda (para probar).
+
+#### Tienda de Runas: pergaminos de un solo uso (click derecho)
+| Pergamino | Qué hace | Precio |
+|---|---|---|
+| Curación | Vida llena al instante (no se gasta si ya la tienes llena) | 15 |
+| Regeneración | Regeneración II, 15 s | 15 |
+| Absorción | 6 corazones dorados, 2 min | 20 |
+| Velocidad | Velocidad II, 45 s | 10 |
+| Bola de Fuego I / II / III | 6 de daño / 10 de daño / 3 bolas en abanico de 10. Queman | 20 / 40 / 70 |
+| Hielo I / II / III | 4 de daño / 7 / 3 proyectiles de 7. **Congelan 2 s** (el zombi no se mueve ni ataca) | 20 / 40 / 70 |
+| Destino | 90 %: espada o pieza de armadura de **netherita encantada al máximo**. 10 %: **mueres** | 100 |
+
+Los hechizos atraviesan a los jugadores (no hay fuego amigo) y no rompen bloques.
+Las demás tiendas todavía no venden nada.
 
 ### Rayos
 En el vacío caen rayos de decoración (no queman ni hacen daño).
@@ -84,7 +99,7 @@ En el vacío caen rayos de decoración (no queman ni hacen daño).
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
-zombis potenciados, corredor y bruto, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
+zombis potenciados, corredor y bruto, la tienda de runas y todos los pergaminos, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
 y una partida en equipo con 3 jugadores.
 
 ## Compilar

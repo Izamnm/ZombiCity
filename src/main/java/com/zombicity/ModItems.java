@@ -2,6 +2,7 @@ package com.zombicity;
 
 import com.zombicity.item.RedDiamondItem;
 import com.zombicity.item.ZombieHammerItem;
+import com.zombicity.magic.ScrollItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraft.world.item.Rarity;
@@ -27,6 +28,25 @@ public final class ModItems {
     /** Martillo del zombi con martillo: pega como una espada de diamante. */
     public static final RegistryObject<Item> ZOMBIE_HAMMER = ITEMS.register("zombie_hammer",
             () -> new ZombieHammerItem(new Item.Properties().rarity(Rarity.RARE)));
+
+    // ---- Pergaminos runicos (un solo uso) ----
+    public static final RegistryObject<Item> SCROLL_HEAL = scroll("scroll_heal", ScrollItem.Kind.HEAL, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_REGEN = scroll("scroll_regen", ScrollItem.Kind.REGEN, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_ABSORPTION = scroll("scroll_absorption", ScrollItem.Kind.ABSORPTION, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_SPEED = scroll("scroll_speed", ScrollItem.Kind.SPEED, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_FIRE_1 = scroll("scroll_fire_1", ScrollItem.Kind.FIRE_1, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_FIRE_2 = scroll("scroll_fire_2", ScrollItem.Kind.FIRE_2, Rarity.RARE);
+    public static final RegistryObject<Item> SCROLL_FIRE_3 = scroll("scroll_fire_3", ScrollItem.Kind.FIRE_3, Rarity.EPIC);
+    public static final RegistryObject<Item> SCROLL_ICE_1 = scroll("scroll_ice_1", ScrollItem.Kind.ICE_1, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SCROLL_ICE_2 = scroll("scroll_ice_2", ScrollItem.Kind.ICE_2, Rarity.RARE);
+    public static final RegistryObject<Item> SCROLL_ICE_3 = scroll("scroll_ice_3", ScrollItem.Kind.ICE_3, Rarity.EPIC);
+    public static final RegistryObject<Item> SCROLL_FATE = scroll("scroll_fate", ScrollItem.Kind.FATE, Rarity.EPIC);
+    /** Solo para dibujar el proyectil de hielo (no se consigue). */
+    public static final RegistryObject<Item> FROST_CHARGE = ITEMS.register("frost_charge", () -> new Item(new Item.Properties()));
+
+    private static RegistryObject<Item> scroll(String name, ScrollItem.Kind kind, Rarity rarity) {
+        return ITEMS.register(name, () -> new ScrollItem(kind, new Item.Properties().stacksTo(16).rarity(rarity)));
+    }
 
     public static final RegistryObject<Item> SNOWY_ZOMBIE_SPAWN_EGG = ITEMS.register("snowy_zombie_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SNOWY_ZOMBIE, 0x9FD8E8, 0x4B3C8C, new Item.Properties()));
