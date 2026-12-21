@@ -4,6 +4,7 @@ import com.zombicity.block.GrietaExitPortalBlock;
 import com.zombicity.block.GrietaPortalBlock;
 import com.zombicity.block.GrietaSealBlock;
 import com.zombicity.block.GrietaSnowBlock;
+import com.zombicity.block.HangingHeadBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,6 +50,22 @@ public final class ModBlocks {
                     .sound(SoundType.SNOW)
                     .noLootTable()
                     .pushReaction(PushReaction.DESTROY)));
+
+    /** Cabezas que cuelgan de cadenas en el techo de la torre. */
+    public static final RegistryObject<Block> HANGING_ZOMBIE_HEAD = BLOCKS.register("hanging_zombie_head",
+            () -> new HangingHeadBlock(headProps()));
+    public static final RegistryObject<Block> HANGING_SKELETON_HEAD = BLOCKS.register("hanging_skeleton_head",
+            () -> new HangingHeadBlock(headProps()));
+
+    private static BlockBehaviour.Properties headProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(1.0F, 6.0F)
+                .sound(SoundType.CHAIN)
+                .noOcclusion()
+                .noLootTable()
+                .pushReaction(PushReaction.DESTROY);
+    }
 
     private static BlockBehaviour.Properties portalProps() {
         return BlockBehaviour.Properties.of()

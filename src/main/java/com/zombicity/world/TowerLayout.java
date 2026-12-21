@@ -5,12 +5,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.Half;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -390,9 +389,9 @@ public final class TowerLayout {
             if (ly == 4 && center) return hanging(t.lantern);
             return AIR;
         }
-        // Jaula colgante con restos (no en todos los pisos)
-        BlockState cage = cage(x, z, floor, ly);
-        if (cage != null) return cage;
+        // Cabezas colgando de cadenas
+        BlockState heads = hangingHeads(x, z, floor, ly);
+        if (heads != null) return heads;
 
         // Boveda: nervios en las diagonales y anillo alrededor del candelabro
         if (ly == 7 && ((Math.abs(ax - az) <= 1 && d2 >= 9) || (d2 >= 9 && d2 <= 17))) return t.support;
@@ -479,26 +478,33 @@ public final class TowerLayout {
         return t.candle.setValue(CandleBlock.CANDLES, Mth.clamp(count, 1, 4)).setValue(CandleBlock.LIT, true);
     }
 
-    @Nullable
-    private static BlockState cage(int x, int z, int floor, int ly) {
-        if (ly < 3 || ly > 6 || hash(floor, 0, 0, 42) % 3 == 0) return null;
-        int q = hash(floor, 0, 0, 41) % 4;
-        int cx = (q & 1) == 0 ? 5 : -5, cz = (q & 2) == 0 ? 5 : -5;
-        int dx = x - cx, dz = z - cz;
-        if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
-        boolean center = dx == 0 && dz == 0;
-        if (ly == 3) return b(Blocks.POLISHED_BLACKSTONE_SLAB).setValue(SlabBlock.TYPE, SlabType.TOP);
-        if (ly == 6) return center ? CHAIN : null;
-        if (center) return ly == 4 ? b(Blocks.BONE_BLOCK) : CHAIN;
-        return b(Blocks.IRON_BARS)
-                .setValue(CrossCollisionBlock.NORTH, isCageRing(dx, dz - 1))
-                .setValue(CrossCollisionBlock.SOUTH, isCageRing(dx, dz + 1))
-                .setValue(CrossCollisionBlock.EAST, isCageRing(dx + 1, dz))
-                .setValue(CrossCollisionBlock.WEST, isCageRing(dx - 1, dz));
-    }
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    private static boolean isCageRing(int dx, int dz) {
-        return Math.max(Math.abs(dx), Math.abs(dz)) == 1;
+    /**
+     * Racimos de cabezas de zombi y de esqueleto colgando de cadenas, con largos distintos.
+     * Cada piso tiene de 0 a 4 racimos (uno por cuadrante, entre el centro y las columnas).
+     */
+    @Nullable
+    private static BlockState hangingHeads(int x, int z, int floor, int ly) {
+        if (ly < 4) return null;
+        for (int q = 0; q < 4; q++) {
+            if (hash(floor, q, 0, 42) % 3 == 0) continue;
+            int cx = (q & 1) == 0 ? 5 : -5, cz = (q & 2) == 0 ? 5 : -5;
+            int dx = x - cx, dz = z - cz;
+            int arm = Math.abs(dx) + Math.abs(dz);
+            if (arm > 1) continue;
+            int h = hash(x, floor, z, 43);
+            if (arm == 1 && h % 10 < 3) return null;          // no siempre hay cuatro alrededor
+            int headLy = arm == 0 ? 4 : 5 + (h >> 4) % 2;     // la del centro cuelga mas abajo
+            if (ly < headLy) return null;
+            if (ly == headLy) {
+                Block head = ((h >> 8) & 1) == 0 ? ModBlocks.HANGING_ZOMBIE_HEAD.get() : ModBlocks.HANGING_SKELETON_HEAD.get();
+                return head.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, HORIZONTAL[(h >> 12) & 3]);
+            }
+            if (ly == 7 && Math.abs(Math.abs(x) - Math.abs(z)) <= 1) return null; // ahi esta el nervio de la boveda
+            return CHAIN;
+        }
+        return null;
     }
 
     /** Zonas que hay que dejar libres: alrededor de las escaleras, la llegada y la entrada. */

@@ -109,7 +109,7 @@
   "item.zombicity.ancient_tome": "Códice de la Grieta",
   "item.zombicity.ancient_tome.desc": "Un libro antiguo... ¿podrás leerlo?",
   "zombicity.tome.1.left.title": "el corazon",
-  "zombicity.tome.1.left.text": "ocho diamantes alrededor de un corazon de zombi",
+  "zombicity.tome.1.left.text": "ocho diamantes y un corazon de zombi",
   "zombicity.tome.1.right.title": "el marco",
   "zombicity.tome.1.right.text": "anillo de obsidiana lava sobre netherrack",
   "zombicity.tome.2.left.title": "la ofrenda",
@@ -119,5 +119,7 @@
   "zombicity.tome.3.left.title": "cien pisos",
   "zombicity.tome.3.left.text": "no hay vuelta atras",
   "zombicity.tome.3.right.title": "el explorador",
-  "zombicity.tome.3.right.text": "pedazos por poder las puertas rojas llevan a casa"
+  "zombicity.tome.3.right.text": "pedazos por poder las puertas rojas llevan a casa",
+  "block.zombicity.hanging_zombie_head": "Cabeza de zombi colgante",
+  "block.zombicity.hanging_skeleton_head": "Cabeza de esqueleto colgante"
 }

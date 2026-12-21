@@ -668,4 +668,64 @@ public class TowerGameTests {
                 "el codice se craftea con libro + corazon");
         h.succeed();
     }
+
+    /** Las mejoras del personaje y el inventario sobreviven a la muerte y a salir y entrar del mundo. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "h_death")
+    public static void statsSurviveDeath(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var server = level.getServer();
+        var rules = server.getGameRules();
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(false, server);
+        ServerPlayer p = realPlayer(h, "inmortal");
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.HEALTH, 6);
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.SPEED, 10);
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.STRENGTH, 4);
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.INTELLIGENCE, 2);
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(Items.DIAMOND_SWORD));
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 37));
+        double baseSpeed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).getBaseValue();
+
+        // Muere de verdad (con keepInventory apagado a proposito: el mod lo vuelve a prender)
+        p.hurt(level.damageSources().fellOutOfWorld(), 10000.0F);
+        check(h, !p.isAlive(), "el jugador murio");
+        check(h, rules.getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY), "keepInventory se activa solo con el mod");
+        List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(4));
+        check(h, dropped.isEmpty(), "al morir no se tira nada al piso (" + dropped.size() + ")");
+
+        ServerPlayer np = server.getPlayerList().respawn(p, false);
+        check(h, np != p, "reaparece como un jugador nuevo (como en el juego real)");
+        check(h, com.zombicity.stats.PlayerStats.level(np, com.zombicity.stats.PlayerStats.Stat.HEALTH) == 6
+                        && com.zombicity.stats.PlayerStats.level(np, com.zombicity.stats.PlayerStats.Stat.SPEED) == 10
+                        && com.zombicity.stats.PlayerStats.level(np, com.zombicity.stats.PlayerStats.Stat.STRENGTH) == 4
+                        && com.zombicity.stats.PlayerStats.level(np, com.zombicity.stats.PlayerStats.Stat.INTELLIGENCE) == 2,
+                "despues de morir conserva los 4 niveles");
+        check(h, np.getMaxHealth() == 26.0F && np.getHealth() == 26.0F,
+                "despues de morir conserva la vida extra y revive con todo (" + np.getHealth() + "/" + np.getMaxHealth() + ")");
+        double speed = np.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        check(h, Math.abs(speed - baseSpeed * 1.5D) < 1.0E-6, "despues de morir conserva la velocidad (+50%: " + speed + ")");
+        check(h, Math.abs(com.zombicity.stats.PlayerStats.damageMultiplier(np) - 1.2F) < 1.0E-4, "despues de morir conserva la fuerza (+20%)");
+        check(h, np.getInventory().contains(new ItemStack(Items.DIAMOND_SWORD))
+                        && np.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 37,
+                "despues de morir conserva el inventario (espada y 37 pedazos)");
+
+        // Salir y volver a entrar: se guarda en el archivo del jugador
+        net.minecraft.nbt.CompoundTag saved = np.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        ServerPlayer loaded = new ServerPlayer(server, level, np.getGameProfile());
+        loaded.load(saved);
+        com.zombicity.stats.PlayerStats.apply(loaded);
+        check(h, com.zombicity.stats.PlayerStats.level(loaded, com.zombicity.stats.PlayerStats.Stat.HEALTH) == 6
+                        && loaded.getMaxHealth() == 26.0F && loaded.getHealth() == 26.0F,
+                "al salir y entrar del mundo conserva los niveles y la vida (" + loaded.getHealth() + "/" + loaded.getMaxHealth() + ")");
+
+        // Morir otra vez no los borra ni los duplica
+        np.hurt(level.damageSources().fellOutOfWorld(), 10000.0F);
+        ServerPlayer np2 = server.getPlayerList().respawn(np, false);
+        check(h, np2.getMaxHealth() == 26.0F && Math.abs(np2.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - baseSpeed * 1.5D) < 1.0E-6,
+                "una segunda muerte no borra ni duplica las mejoras");
+        server.getPlayerList().remove(np2);
+        h.succeed();
+    }
 }

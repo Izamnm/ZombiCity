@@ -29,7 +29,7 @@ Tira un **Diamante Rojo** a la lava: cae un rayo y la lava se convierte en el po
 - **Una torre gótica de 100 pisos** (8 bloques de alto cada uno; la cima está en y=864), con escaleras en espiral y 5 estilos que cambian según la altura:
   1–9 ladrillo del Nether · 10–24 piedra negra · 25–49 pizarra profunda · 50–74 sangre · 75–100 obsidiana.
   - Por dentro: columnas góticas (zócalo con escalones, fuste en cruz con cadenas, capitel abierto y faroles de almas colgando),
-    bóveda con nervios, candelabro central, pilastras en el muro, **jaulas colgantes con huesos**, telarañas, velas,
+    bóveda con nervios, candelabro central, pilastras en el muro, **cabezas de zombi y de esqueleto colgando de cadenas**, telarañas, velas,
     huesos tirados y **charcos de sangre** en el piso. Poca luz: da miedo pero se ve.
   - Por fuera: contrafuertes con remates, ventanas en arco con un "ojo" que brilla en la punta, **chorreones de sangre**
     debajo de las ventanas, cornisas cada 5 pisos con enredaderas carmesí colgando y una azotea con **espinas que arden con fuego de almas**.
@@ -113,7 +113,8 @@ tienda, pero **no para todo**: hay que elegir.
 
 ### Nivel de personaje (en el Explorador, siempre aparte de la tienda)
 A la derecha de la tienda de cualquier Explorador (abierta o cerrada) hay 4 mejoras permanentes.
-**No se pierden al morir.** Cada nivel cuesta un poco más que el anterior.
+**Son permanentes:** no se pierden al morir (las veces que sea), ni al salir del mundo o cambiar de dimensión.
+Cada nivel cuesta un poco más que el anterior.
 | Mejora | Por nivel | Máximo | Precio (primer → último) | Total |
 |---|---|---|---|---|
 | ❤ Salud | +½ corazón | 40 niveles (+20 corazones) | 4 → 43 | 940 |
@@ -130,6 +131,11 @@ En el vacío caen rayos de decoración (no queman ni hacen daño).
 > Si ya habías entrado a La Grieta con una versión anterior, borra la carpeta
 > `dimensions/zombicity` de tu mundo para que la torre se vuelva a generar con el diseño nuevo.
 
+### Keep inventory
+Con ZombiCity la regla **keepInventory está siempre activada**: al morir no pierdes tu inventario ni tu experiencia.
+Si alguien la apaga con `/gamerule`, se vuelve a prender sola. Se puede desactivar en `config/zombicity-common.toml`
+(`keepInventory = false`).
+
 ### Idiomas
 Español (México, España, Argentina, Chile, Ecuador, Uruguay, Venezuela y andaluz) e inglés.
 
@@ -137,7 +143,7 @@ Español (México, España, Argentina, Chile, Ecuador, Uruguay, Venezuela y anda
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
 zombis potenciados (y su brillo), corredor y bruto, los catálogos de las 5 tiendas en sus 4 niveles,
-las mejoras de personaje, la tienda de runas y todas las runas, que la decoración de la torre no tape escaleras
+las mejoras de personaje (y que sobreviven a morir dos veces y a salir del mundo), keepInventory, la tienda de runas y todas las runas, que la decoración de la torre no tape escaleras
 ni llegadas en ningún piso, la receta del códice, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
 y una partida en equipo con 3 jugadores.
 

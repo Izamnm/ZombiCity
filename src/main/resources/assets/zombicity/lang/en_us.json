@@ -109,7 +109,7 @@
   "item.zombicity.ancient_tome": "Rift Codex",
   "item.zombicity.ancient_tome.desc": "An ancient book... can you read it?",
   "zombicity.tome.1.left.title": "the heart",
-  "zombicity.tome.1.left.text": "eight diamonds around a zombie heart",
+  "zombicity.tome.1.left.text": "eight diamonds and a zombie heart",
   "zombicity.tome.1.right.title": "the frame",
   "zombicity.tome.1.right.text": "obsidian ring lava over netherrack",
   "zombicity.tome.2.left.title": "the offering",
@@ -119,5 +119,7 @@
   "zombicity.tome.3.left.title": "one hundred floors",
   "zombicity.tome.3.left.text": "no way back down",
   "zombicity.tome.3.right.title": "the explorer",
-  "zombicity.tome.3.right.text": "shards for power red doors lead home"
+  "zombicity.tome.3.right.text": "shards for power red doors lead home",
+  "block.zombicity.hanging_zombie_head": "Hanging Zombie Head",
+  "block.zombicity.hanging_skeleton_head": "Hanging Skeleton Head"
 }
