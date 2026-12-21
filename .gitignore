@@ -9,3 +9,6 @@ run-data/
 bin/
 classes/
 logs/
+
+# Archivos de entrega (jar, zip y capturas) que no van al repositorio
+entrega/
