@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "zombicity:item/scroll_regen"
+    "layer0": "zombicity:item/rune_speed"
   }
 }

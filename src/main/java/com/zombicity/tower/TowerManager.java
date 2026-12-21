@@ -291,9 +291,36 @@ public final class TowerManager {
         int n = 1 + random.nextInt(3);
         // Marcar antes: los no-muertos rechazan la Regeneracion salvo si estan potenciados (ver TowerEvents)
         zombie.getPersistentData().putBoolean(TAG_EMPOWERED, true);
+        // Brillan (contorno morado) para que se vean entre los demas
+        zombie.setGlowingTag(true);
+        if (zombie.level() instanceof ServerLevel server) {
+            server.getScoreboard().addPlayerToTeam(zombie.getStringUUID(), empoweredTeam(server));
+        }
         for (int i = 0; i < n; i++) {
             zombie.addEffect(new MobEffectInstance(effects.get(i), MobEffectInstance.INFINITE_DURATION, 0, false, true));
         }
+    }
+
+    public static final String EMPOWERED_TEAM = "zombicity_empowered";
+
+    /** Equipo del marcador solo para dar color morado al brillo de los potenciados. */
+    private static net.minecraft.world.scores.PlayerTeam empoweredTeam(ServerLevel level) {
+        net.minecraft.world.scores.Scoreboard board = level.getScoreboard();
+        net.minecraft.world.scores.PlayerTeam team = board.getPlayerTeam(EMPOWERED_TEAM);
+        if (team == null) {
+            team = board.addPlayerTeam(EMPOWERED_TEAM);
+            team.setColor(ChatFormatting.LIGHT_PURPLE);
+            team.setSeeFriendlyInvisibles(false);
+        }
+        return team;
+    }
+
+    /** Saca al zombi del equipo (al morir o al borrarse), para no llenar el marcador. */
+    public static void leaveEmpoweredTeam(Entity entity) {
+        if (!entity.getPersistentData().getBoolean(TAG_EMPOWERED) || !(entity.level() instanceof ServerLevel level)) return;
+        net.minecraft.world.scores.Scoreboard board = level.getScoreboard();
+        net.minecraft.world.scores.PlayerTeam team = board.getPlayersTeam(entity.getStringUUID());
+        if (team != null && team.getName().equals(EMPOWERED_TEAM)) board.removePlayerFromTeam(entity.getStringUUID(), team);
     }
 
     private static void prepare(Zombie zombie, int floor) {
@@ -372,7 +399,10 @@ public final class TowerManager {
         for (Entity e : level.getAllEntities()) {
             if (isWaveEntity(e)) toRemove.add(e);
         }
-        toRemove.forEach(Entity::discard);
+        toRemove.forEach(e -> {
+            leaveEmpoweredTeam(e);
+            e.discard();
+        });
     }
 
     private static void removeExplorers(ServerLevel level) {
@@ -390,14 +420,14 @@ public final class TowerManager {
         if (explorer == null) return;
         Vec3 pos = TowerLayout.shopkeeper(floor);
         explorer.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
-        explorer.setup(ShopType.forFloor(floor), open);
+        explorer.setup(ShopType.forFloor(floor), open, com.zombicity.menu.ShopCatalog.tierForFloor(floor));
         explorer.getPersistentData().putBoolean(TAG_WAVE, true);
         explorer.getPersistentData().putInt(TAG_FLOOR, floor);
         level.addFreshEntity(explorer);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.x, pos.y + 1.0D, pos.z, 20, 0.4D, 0.8D, 0.4D, 0.0D);
         level.playSound(null, BlockPos.containing(pos), SoundEvents.WANDERING_TRADER_REAPPEARED, SoundSource.NEUTRAL, 1.0F, 1.0F);
         Component msg = Component.translatable(open ? "zombicity.shop.arrived" : "zombicity.shop.arrived_closed",
-                explorer.getShopType().displayName()).withStyle(ChatFormatting.GOLD);
+                explorer.shopName()).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : players) p.displayClientMessage(msg, false);
     }
 

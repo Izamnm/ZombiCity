@@ -31,6 +31,8 @@ import javax.annotation.Nullable;
 public class ExplorerEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SHOP_TYPE = SynchedEntityData.defineId(ExplorerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(ExplorerEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Nivel de la tienda (0-3): cada 25 pisos trae cosas mejores. */
+    private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(ExplorerEntity.class, EntityDataSerializers.INT);
 
     public ExplorerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -47,6 +49,7 @@ public class ExplorerEntity extends PathfinderMob {
         super.defineSynchedData();
         entityData.define(SHOP_TYPE, 0);
         entityData.define(OPEN, true);
+        entityData.define(TIER, 0);
     }
 
     @Override
@@ -65,10 +68,26 @@ public class ExplorerEntity extends PathfinderMob {
     }
 
     public void setup(ShopType type, boolean open) {
+        setup(type, open, getTier());
+    }
+
+    public void setup(ShopType type, boolean open, int tier) {
         entityData.set(SHOP_TYPE, type.ordinal());
         entityData.set(OPEN, open);
+        entityData.set(TIER, Math.max(0, Math.min(com.zombicity.menu.ShopCatalog.TIERS - 1, tier)));
         refreshName();
     }
+
+    public int getTier() {
+        return entityData.get(TIER);
+    }
+
+    /** Nombre del tipo con su nivel: "Armas II". */
+    public Component shopName() {
+        return Component.translatable("zombicity.shop.type_tier", getShopType().displayName(), TIER_NAMES[getTier()]);
+    }
+
+    private static final String[] TIER_NAMES = {"I", "II", "III", "IV"};
 
     public ShopType getShopType() {
         return ShopType.byId(entityData.get(SHOP_TYPE));
@@ -83,26 +102,29 @@ public class ExplorerEntity extends PathfinderMob {
     }
 
     private void refreshName() {
-        setCustomName(Component.translatable("zombicity.explorer.name", getShopType().displayName()));
+        setCustomName(Component.translatable("zombicity.explorer.name", shopName()));
         setCustomNameVisible(true);
     }
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!level().isClientSide && player instanceof ServerPlayer sp && player.isCreative() && player.isShiftKeyDown()) {
-            // Modo creativo + agachado: cambia el tipo de tienda (para probar)
-            setup(ShopType.byId(getShopType().ordinal() + 1), true);
-            sp.displayClientMessage(Component.translatable("zombicity.explorer.changed", getShopType().displayName()), true);
+            // Modo creativo + agachado: cambia el tipo de tienda, y al dar la vuelta, el nivel (para probar)
+            int next = getShopType().ordinal() + 1;
+            int tier = next >= ShopType.values().length ? (getTier() + 1) % com.zombicity.menu.ShopCatalog.TIERS : getTier();
+            setup(ShopType.byId(next), true, tier);
+            sp.displayClientMessage(Component.translatable("zombicity.explorer.changed", shopName()), true);
             return InteractionResult.SUCCESS;
         }
         if (!level().isClientSide && player instanceof ServerPlayer sp) {
             ShopType type = getShopType();
             NetworkHooks.openScreen(sp,
-                    new SimpleMenuProvider((id, inv, p) -> new ShopMenu(id, inv, this), Component.translatable("zombicity.shop.title", type.displayName())),
+                    new SimpleMenuProvider((id, inv, p) -> new ShopMenu(id, inv, this), Component.translatable("zombicity.shop.title", shopName())),
                     buf -> {
                         buf.writeVarInt(getId());
                         buf.writeVarInt(type.ordinal());
                         buf.writeBoolean(isShopOpen());
+                        buf.writeVarInt(getTier());
                     });
             playSound(SoundEvents.VILLAGER_TRADE, 1.0F, 1.0F);
         }
@@ -144,6 +166,7 @@ public class ExplorerEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putInt("ShopType", entityData.get(SHOP_TYPE));
         tag.putBoolean("ShopOpen", isShopOpen());
+        tag.putInt("ShopTier", getTier());
     }
 
     @Override
@@ -151,6 +174,7 @@ public class ExplorerEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         entityData.set(SHOP_TYPE, tag.getInt("ShopType"));
         entityData.set(OPEN, !tag.contains("ShopOpen") || tag.getBoolean("ShopOpen"));
+        entityData.set(TIER, tag.getInt("ShopTier"));
         refreshName();
     }
 }

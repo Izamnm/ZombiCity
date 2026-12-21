@@ -24,7 +24,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Bola de fuego o proyectil de hielo de los pergaminos. Vuela recto, no rompe bloques y
+ * Bola de fuego o proyectil de hielo de las runas. Vuela recto, no rompe bloques y
  * atraviesa a los jugadores (el juego es en equipo). El fuego quema; el hielo congela 2 segundos.
  */
 public class SpellBolt extends ThrowableItemProjectile {

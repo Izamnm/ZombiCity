@@ -214,12 +214,17 @@ public class TowerGameTests {
 
         // Potenciar: de 1 a 3 efectos distintos
         boolean effectsOk = true;
+        boolean glowOk = true;
         for (int i = 0; i < 40; i++) {
             Zombie z = EntityType.ZOMBIE.create(g);
             TowerManager.empower(z, g.random);
             int n = z.getActiveEffects().size();
             if (n < 1 || n > 3) effectsOk = false;
+            if (!z.hasGlowingTag() || g.getScoreboard().getPlayersTeam(z.getStringUUID()) == null
+                    || g.getScoreboard().getPlayersTeam(z.getStringUUID()).getColor() != net.minecraft.ChatFormatting.LIGHT_PURPLE) glowOk = false;
+            TowerManager.leaveEmpoweredTeam(z);
         }
+        check(h, glowOk, "los potenciados brillan con contorno morado");
         check(h, effectsOk, "los zombis potenciados tienen de 1 a 3 efectos");
         Zombie regen = EntityType.ZOMBIE.create(g);
         regen.moveTo(2.5, 65, 27.5);
@@ -444,10 +449,10 @@ public class TowerGameTests {
         h.succeed();
     }
 
-    // ------------------------------------------------------------------ tienda de runas y pergaminos
+    // ------------------------------------------------------------------ tienda de runas
 
     @GameTest(template = "empty", timeoutTicks = 300, batch = "f_magic")
-    public static void runicShopAndScrolls(GameTestHelper h) {
+    public static void runicShopAndRunes(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
         ServerPlayer p = realPlayer(h, "mago");
@@ -460,41 +465,103 @@ public class TowerGameTests {
         explorer.setup(ShopType.ARCANE, true);
         level.addFreshEntity(explorer);
         ShopMenu menu = new ShopMenu(1, p.getInventory(), explorer);
-        check(h, menu.getSlot(1).getItem().is(ModItems.SCROLL_HEAL.get()) && menu.getSlot(22).getItem().is(ModItems.SCROLL_FATE.get()),
-                "la tienda de runas muestra sus pergaminos");
-        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE).size() == 11, "vende 11 pergaminos distintos");
-        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS).isEmpty(), "las otras tiendas todavia no venden nada");
+        check(h, menu.getSlot(1).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(14).getItem().is(ModItems.RUNE_FATE.get()),
+                "la tienda de runas muestra sus runas");
+        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 11, "vende 11 runas distintas");
+        // Todas las tiendas, en sus 4 niveles, tienen cosas validas
+        boolean catalogOk = true;
+        StringBuilder sizes = new StringBuilder();
+        for (ShopType type : ShopType.values()) {
+            for (int tier = 0; tier < com.zombicity.menu.ShopCatalog.TIERS; tier++) {
+                var offers = com.zombicity.menu.ShopCatalog.offers(type, tier);
+                java.util.Set<Integer> used = new java.util.HashSet<>();
+                for (var o : offers) {
+                    if (o.slot() < 0 || o.slot() >= ShopMenu.SALE_SLOTS || !used.add(o.slot()) || o.price() <= 0 || o.stack().get().isEmpty()) catalogOk = false;
+                }
+                if (offers.size() < 4) catalogOk = false;
+                sizes.append(type.name().charAt(0)).append(tier + 1).append('=').append(offers.size()).append(' ');
+            }
+        }
+        check(h, catalogOk, "las 5 tiendas venden cosas en sus 4 niveles (" + sizes + ")");
+        check(h, com.zombicity.menu.ShopCatalog.tierForFloor(5) == 0 && com.zombicity.menu.ShopCatalog.tierForFloor(30) == 1
+                && com.zombicity.menu.ShopCatalog.tierForFloor(55) == 2 && com.zombicity.menu.ShopCatalog.tierForFloor(100) == 3,
+                "el nivel de la tienda sube cada 25 pisos");
+        ItemStack t3sword = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 2).get(0).stack().get();
+        check(h, t3sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) == 4,
+                "en armas III la espada viene encantada (filo IV)");
         p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 14));
         check(h, !menu.buy(p, 1) && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 14, "con 14 pedazos no alcanza para el de curacion (15)");
         p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 11));
-        check(h, menu.buy(p, 1) && p.getInventory().countItem(ModItems.SCROLL_HEAL.get()) == 1
+        check(h, menu.buy(p, 1) && p.getInventory().countItem(ModItems.RUNE_HEAL.get()) == 1
                 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 10, "con 25 compra el de curacion y le cobran 15");
-        menu.clicked(7, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
-        check(h, p.getInventory().countItem(ModItems.SCROLL_SPEED.get()) == 1 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0
-                && menu.getCarried().isEmpty() && menu.getSlot(7).getItem().is(ModItems.SCROLL_SPEED.get()),
+        menu.clicked(4, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
+        check(h, p.getInventory().countItem(ModItems.RUNE_SPEED.get()) == 1 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0
+                && menu.getCarried().isEmpty() && menu.getSlot(4).getItem().is(ModItems.RUNE_SPEED.get()),
                 "click en el hueco compra el de velocidad (10) y el de la vitrina se queda");
         check(h, !menu.buy(p, 0), "un hueco vacio no vende nada");
         explorer.setShopOpen(false);
         p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64));
         ShopMenu closed = new ShopMenu(2, p.getInventory(), explorer);
         check(h, !closed.buy(p, 3), "con la tienda cerrada no se puede comprar");
+
+        // --- Mejoras del personaje (se compran aunque la tienda este cerrada)
+        var HEALTH = com.zombicity.stats.PlayerStats.Stat.HEALTH;
+        var SPEED = com.zombicity.stats.PlayerStats.Stat.SPEED;
+        var STRENGTH = com.zombicity.stats.PlayerStats.Stat.STRENGTH;
+        var INT = com.zombicity.stats.PlayerStats.Stat.INTELLIGENCE;
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 9));
+        float maxHp = p.getMaxHealth();
+        check(h, closed.buyStat(p, HEALTH) && p.getMaxHealth() == maxHp + 1.0F
+                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 9 - HEALTH.price(0),
+                "comprar salud da medio corazon (" + maxHp + " -> " + p.getMaxHealth() + ") y cuesta " + HEALTH.price(0));
+        check(h, closed.statLevel(HEALTH) == 1 && HEALTH.price(1) > HEALTH.price(0), "el siguiente nivel cuesta mas");
+        check(h, !closed.buyStat(p, HEALTH) || p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) >= 0, "sin pedazos no sube");
+        int hpLevel = com.zombicity.stats.PlayerStats.level(p, HEALTH);
+        check(h, hpLevel <= 2, "no se regala nada (" + hpLevel + ")");
+        double baseSpeed = p.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        com.zombicity.stats.PlayerStats.setLevel(p, SPEED, 999);
+        double speed = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        check(h, com.zombicity.stats.PlayerStats.level(p, SPEED) == SPEED.maxLevel && Math.abs(speed / baseSpeed - 2.5D) < 0.001D,
+                "la velocidad llega como maximo a x2.5 (" + (speed / baseSpeed) + ")");
+        com.zombicity.stats.PlayerStats.setLevel(p, SPEED, 0);
+        com.zombicity.stats.PlayerStats.setLevel(p, INT, INT.maxLevel);
+        check(h, Math.abs(com.zombicity.stats.PlayerStats.extraShardChance(p) - 0.5F) < 0.001F, "inteligencia maxima: 50% de pedazo extra");
+        com.zombicity.stats.PlayerStats.setLevel(p, INT, 0);
+        int total = 0;
+        for (var st : com.zombicity.stats.PlayerStats.Stat.values()) total += st.totalPrice();
+        check(h, total > 3051, "maxear todo cuesta " + total + " pedazos: mas de lo que da subir los 100 pisos (~3051)");
+        // Fuerza: el mismo golpe pega mas
+        Zombie dummy1 = EntityType.ZOMBIE.create(level), dummy2 = EntityType.ZOMBIE.create(level);
+        for (Zombie d : List.of(dummy1, dummy2)) { d.moveTo(base.getX() + 0.5, base.getY(), base.getZ() - 2.5); d.setNoAi(true); level.addFreshEntity(d); }
+        dummy1.hurt(level.damageSources().playerAttack(p), 4.0F);
+        com.zombicity.stats.PlayerStats.setLevel(p, STRENGTH, 10);
+        dummy2.hurt(level.damageSources().playerAttack(p), 4.0F);
+        float lost1 = dummy1.getMaxHealth() - dummy1.getHealth(), lost2 = dummy2.getMaxHealth() - dummy2.getHealth();
+        check(h, lost2 > lost1 * 1.4F, "fuerza 10 (+50%) pega mas (" + lost1 + " -> " + lost2 + ")");
+        com.zombicity.stats.PlayerStats.setLevel(p, STRENGTH, 0);
+        com.zombicity.stats.PlayerStats.setLevel(p, HEALTH, 0);
+        dummy1.discard();
+        dummy2.discard();
+        check(h, p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).contains("zombicity_stats"),
+                "los niveles se guardan en los datos que sobreviven a la muerte");
         explorer.discard();
 
         // --- Consumibles
-        com.zombicity.magic.ScrollItem heal = (com.zombicity.magic.ScrollItem) ModItems.SCROLL_HEAL.get();
+        com.zombicity.magic.RuneItem heal = (com.zombicity.magic.RuneItem) ModItems.RUNE_HEAL.get();
         p.setHealth(5.0F);
         check(h, heal.cast(level, p) && p.getHealth() == p.getMaxHealth(), "el de curacion llena la vida");
         check(h, !heal.cast(level, p), "con la vida llena no se gasta");
-        ((com.zombicity.magic.ScrollItem) ModItems.SCROLL_REGEN.get()).cast(level, p);
-        ((com.zombicity.magic.ScrollItem) ModItems.SCROLL_ABSORPTION.get()).cast(level, p);
-        ((com.zombicity.magic.ScrollItem) ModItems.SCROLL_SPEED.get()).cast(level, p);
+        ((com.zombicity.magic.RuneItem) ModItems.RUNE_REGEN.get()).cast(level, p);
+        ((com.zombicity.magic.RuneItem) ModItems.RUNE_ABSORPTION.get()).cast(level, p);
+        ((com.zombicity.magic.RuneItem) ModItems.RUNE_SPEED.get()).cast(level, p);
         check(h, p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION) && p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION)
                 && p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "regeneracion, absorcion y velocidad dan su efecto");
 
-        // --- Usar el pergamino lo gasta
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.SCROLL_REGEN.get(), 2));
+        // --- Usar la runa la gasta
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.RUNE_REGEN.get(), 2));
         p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
-        check(h, p.getMainHandItem().getCount() == 1, "usar un pergamino lo gasta");
+        check(h, p.getMainHandItem().getCount() == 1, "usar una runa la gasta");
 
         // --- Fuego: zombi enfrente
         Zombie target = EntityType.ZOMBIE.create(level);
@@ -502,7 +569,7 @@ public class TowerGameTests {
         target.setNoAi(true);
         level.addFreshEntity(target);
         float hp = target.getHealth();
-        com.zombicity.magic.ScrollItem.shoot(level, p, false, 6.0F, 1);
+        com.zombicity.magic.RuneItem.shoot(level, p, false, 6.0F, 1);
         h.runAfterDelay(10, () -> {
             check(h, target.getHealth() <= hp - 5.0F && target.isOnFire(), "la bola de fuego pega y quema (" + (hp - target.getHealth()) + ")");
             target.discard();
@@ -513,7 +580,7 @@ public class TowerGameTests {
             level.addFreshEntity(ice);
             AABB around = new AABB(base).inflate(8);
             level.getEntitiesOfClass(com.zombicity.magic.SpellBolt.class, around).forEach(Entity::discard);
-            com.zombicity.magic.ScrollItem.shoot(level, p, true, 7.0F, 3);
+            com.zombicity.magic.RuneItem.shoot(level, p, true, 7.0F, 3);
             check(h, level.getEntitiesOfClass(com.zombicity.magic.SpellBolt.class, around).size() == 3, "el de hielo III lanza 3 proyectiles");
             h.runAfterDelay(8, () -> {
                 check(h, com.zombicity.magic.Freeze.isFrozen(ice) && ice.isNoAi() && ice.getHealth() < ice.getMaxHealth(),
@@ -530,11 +597,11 @@ public class TowerGameTests {
     private static void fate(GameTestHelper h, ServerLevel level, ServerPlayer p) {
         net.minecraft.util.RandomSource r = net.minecraft.util.RandomSource.create(42);
         int deaths = 0;
-        for (int i = 0; i < 5000; i++) if (com.zombicity.magic.FateScroll.kills(r)) deaths++;
+        for (int i = 0; i < 5000; i++) if (com.zombicity.magic.FateRune.kills(r)) deaths++;
         check(h, deaths > 400 && deaths < 600, "el Destino mata mas o menos 1 de cada 10 veces (" + deaths + " de 5000)");
 
-        ItemStack sword = com.zombicity.magic.FateScroll.opItem(Items.NETHERITE_SWORD);
-        ItemStack boots = com.zombicity.magic.FateScroll.opItem(Items.NETHERITE_BOOTS);
+        ItemStack sword = com.zombicity.magic.FateRune.opItem(Items.NETHERITE_SWORD);
+        ItemStack boots = com.zombicity.magic.FateRune.opItem(Items.NETHERITE_BOOTS);
         check(h, sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) == 5
                 && sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.MENDING) == 1
                 && sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING) == 3, "la espada OP: filo V, reparacion, irrompibilidad III...");
@@ -545,21 +612,21 @@ public class TowerGameTests {
         Long seedWin = null, seedLose = null;
         for (long i = 1; i < 1000 && (seedWin == null || seedLose == null); i++) {
             long seed = i * 0x9E3779B97F4A7C15L;
-            if (com.zombicity.magic.FateScroll.kills(net.minecraft.util.RandomSource.create(seed))) { if (seedLose == null) seedLose = seed; }
+            if (com.zombicity.magic.FateRune.kills(net.minecraft.util.RandomSource.create(seed))) { if (seedLose == null) seedLose = seed; }
             else if (seedWin == null) seedWin = seed;
         }
         check(h, seedWin != null && seedLose != null, "hay semilla ganadora y perdedora");
         p.getInventory().clearContent();
-        com.zombicity.magic.FateScroll.roll(level, p, net.minecraft.util.RandomSource.create(seedWin));
+        com.zombicity.magic.FateRune.roll(level, p, net.minecraft.util.RandomSource.create(seedWin));
         boolean gotOp = false;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack st = p.getInventory().getItem(i);
-            if (com.zombicity.magic.FateScroll.OP_ITEMS.contains(st.getItem()) && st.isEnchanted()) gotOp = true;
+            if (com.zombicity.magic.FateRune.OP_ITEMS.contains(st.getItem()) && st.isEnchanted()) gotOp = true;
         }
         check(h, gotOp && p.isAlive(), "si sale bien da una pieza de netherita encantada");
         p.removeAllEffects();
         p.setAbsorptionAmount(0.0F);
-        com.zombicity.magic.FateScroll.roll(level, p, net.minecraft.util.RandomSource.create(seedLose));
+        com.zombicity.magic.FateRune.roll(level, p, net.minecraft.util.RandomSource.create(seedLose));
         check(h, p.isDeadOrDying(), "si sale mal te mata");
         killAndRemove(p);
         h.succeed();

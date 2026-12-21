@@ -2,7 +2,7 @@ package com.zombicity;
 
 import com.zombicity.item.RedDiamondItem;
 import com.zombicity.item.ZombieHammerItem;
-import com.zombicity.magic.ScrollItem;
+import com.zombicity.magic.RuneItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraft.world.item.Rarity;
@@ -29,23 +29,23 @@ public final class ModItems {
     public static final RegistryObject<Item> ZOMBIE_HAMMER = ITEMS.register("zombie_hammer",
             () -> new ZombieHammerItem(new Item.Properties().rarity(Rarity.RARE)));
 
-    // ---- Pergaminos runicos (un solo uso) ----
-    public static final RegistryObject<Item> SCROLL_HEAL = scroll("scroll_heal", ScrollItem.Kind.HEAL, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_REGEN = scroll("scroll_regen", ScrollItem.Kind.REGEN, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_ABSORPTION = scroll("scroll_absorption", ScrollItem.Kind.ABSORPTION, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_SPEED = scroll("scroll_speed", ScrollItem.Kind.SPEED, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_FIRE_1 = scroll("scroll_fire_1", ScrollItem.Kind.FIRE_1, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_FIRE_2 = scroll("scroll_fire_2", ScrollItem.Kind.FIRE_2, Rarity.RARE);
-    public static final RegistryObject<Item> SCROLL_FIRE_3 = scroll("scroll_fire_3", ScrollItem.Kind.FIRE_3, Rarity.EPIC);
-    public static final RegistryObject<Item> SCROLL_ICE_1 = scroll("scroll_ice_1", ScrollItem.Kind.ICE_1, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SCROLL_ICE_2 = scroll("scroll_ice_2", ScrollItem.Kind.ICE_2, Rarity.RARE);
-    public static final RegistryObject<Item> SCROLL_ICE_3 = scroll("scroll_ice_3", ScrollItem.Kind.ICE_3, Rarity.EPIC);
-    public static final RegistryObject<Item> SCROLL_FATE = scroll("scroll_fate", ScrollItem.Kind.FATE, Rarity.EPIC);
+    // ---- Runas (un solo uso) ----
+    public static final RegistryObject<Item> RUNE_HEAL = rune("rune_heal", RuneItem.Kind.HEAL, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_REGEN = rune("rune_regen", RuneItem.Kind.REGEN, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_ABSORPTION = rune("rune_absorption", RuneItem.Kind.ABSORPTION, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_SPEED = rune("rune_speed", RuneItem.Kind.SPEED, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_FIRE_1 = rune("rune_fire_1", RuneItem.Kind.FIRE_1, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_FIRE_2 = rune("rune_fire_2", RuneItem.Kind.FIRE_2, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_FIRE_3 = rune("rune_fire_3", RuneItem.Kind.FIRE_3, Rarity.EPIC);
+    public static final RegistryObject<Item> RUNE_ICE_1 = rune("rune_ice_1", RuneItem.Kind.ICE_1, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RUNE_ICE_2 = rune("rune_ice_2", RuneItem.Kind.ICE_2, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_ICE_3 = rune("rune_ice_3", RuneItem.Kind.ICE_3, Rarity.EPIC);
+    public static final RegistryObject<Item> RUNE_FATE = rune("rune_fate", RuneItem.Kind.FATE, Rarity.EPIC);
     /** Solo para dibujar el proyectil de hielo (no se consigue). */
     public static final RegistryObject<Item> FROST_CHARGE = ITEMS.register("frost_charge", () -> new Item(new Item.Properties()));
 
-    private static RegistryObject<Item> scroll(String name, ScrollItem.Kind kind, Rarity rarity) {
-        return ITEMS.register(name, () -> new ScrollItem(kind, new Item.Properties().stacksTo(16).rarity(rarity)));
+    private static RegistryObject<Item> rune(String name, RuneItem.Kind kind, Rarity rarity) {
+        return ITEMS.register(name, () -> new RuneItem(kind, new Item.Properties().stacksTo(16).rarity(rarity)));
     }
 
     public static final RegistryObject<Item> SNOWY_ZOMBIE_SPAWN_EGG = ITEMS.register("snowy_zombie_spawn_egg",

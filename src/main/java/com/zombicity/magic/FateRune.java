@@ -27,17 +27,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pergamino del Destino: 10% de morir, 90% de recibir una pieza de netherita encantada al maximo
+ * Runa del Destino: 10% de morir, 90% de recibir una pieza de netherita encantada al maximo
  * (espada, casco, pechera, pantalones o botas, al azar).
  */
-public final class FateScroll {
+public final class FateRune {
     public static final float DEATH_CHANCE = 0.10F;
     public static final ResourceKey<DamageType> CURSED = ResourceKey.create(Registries.DAMAGE_TYPE,
-            new ResourceLocation(ZombiCity.MODID, "cursed_scroll"));
+            new ResourceLocation(ZombiCity.MODID, "cursed_rune"));
     public static final List<Item> OP_ITEMS = List.of(Items.NETHERITE_SWORD, Items.NETHERITE_HELMET,
             Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
 
-    private FateScroll() {}
+    private FateRune() {}
 
     public static boolean kills(RandomSource random) {
         return random.nextFloat() < DEATH_CHANCE;
@@ -53,7 +53,7 @@ public final class FateScroll {
             }
             level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.6F, 1.4F);
             if (player.getAbilities().instabuild) {
-                player.displayClientMessage(Component.translatable("zombicity.scroll.fate.creative").withStyle(ChatFormatting.DARK_RED), false);
+                player.displayClientMessage(Component.translatable("zombicity.rune.fate.creative").withStyle(ChatFormatting.DARK_RED), false);
                 return;
             }
             player.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(CURSED)),
@@ -64,7 +64,7 @@ public final class FateScroll {
         if (!player.getInventory().add(prize.copy())) player.drop(prize, false);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.8D, 0.5D, 0.4D);
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.0F);
-        player.displayClientMessage(Component.translatable("zombicity.scroll.fate.win", prize.getHoverName())
+        player.displayClientMessage(Component.translatable("zombicity.rune.fate.win", prize.getHoverName())
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
     }
 
@@ -95,7 +95,7 @@ public final class FateScroll {
             }
         }
         ench.forEach(stack::enchant);
-        stack.setHoverName(Component.translatable("zombicity.scroll.fate.prize", stack.getItem().getDescription())
+        stack.setHoverName(Component.translatable("zombicity.rune.fate.prize", stack.getItem().getDescription())
                 .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
         return stack;
     }

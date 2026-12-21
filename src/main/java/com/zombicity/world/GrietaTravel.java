@@ -48,6 +48,8 @@ public final class GrietaTravel {
         }
     }
 
+    public static final int EXIT_FIRE_RESISTANCE_TICKS = 200;
+
     /** Saca al jugador de La Grieta: a su cama/ancla si tiene, si no al spawn del mundo. */
     public static void exit(ServerPlayer player) {
         MinecraftServer server = player.server;
@@ -78,6 +80,8 @@ public final class GrietaTravel {
         try {
             Entity moved = player.changeDimension(dest, new GrietaTeleporter(target, yaw));
             if (moved instanceof ServerPlayer p) {
+                // 10 segundos de resistencia al fuego para no quemarse con la lava del portal
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, EXIT_FIRE_RESISTANCE_TICKS, 0));
                 p.level().playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.4F, 1.4F);
                 p.displayClientMessage(Component.translatable("zombicity.grieta.escaped").withStyle(ChatFormatting.GOLD), false);
             }

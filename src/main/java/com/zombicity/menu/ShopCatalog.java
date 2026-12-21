@@ -4,43 +4,184 @@ import com.zombicity.ModItems;
 import com.zombicity.entity.ShopType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ItemLike;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
-/** Lo que vende cada tienda, en que hueco y por cuantos Pedazos de Grieta. */
+/**
+ * Lo que vende cada tienda y por cuantos Pedazos de Grieta.
+ *
+ * Cada tipo de tienda sale 4 veces en la subida (cada 25 pisos), y cada vez trae cosas mejores:
+ * nivel I (pisos 5-25), II (30-50), III (55-75), IV (80-100).
+ *
+ * Precios pensados con lo que se gana (1 jugador, ver README): ~30 pedazos hasta el piso 5,
+ * ~70 hasta el 10, ~120 hasta el 15 y luego ~165 cada 5 pisos. Con eso alcanza para 1 o 2 cosas
+ * buenas por tienda, y ademas compiten con las mejoras del personaje: hay que elegir.
+ */
 public final class ShopCatalog {
-    public record Offer(int slot, Supplier<Item> item, int price) {
-        public ItemStack stack() {
-            return new ItemStack(item.get());
-        }
-    }
+    public static final int TIERS = 4;
 
-    // Tienda de Runas (pergaminos de un solo uso)
-    private static final List<Offer> RUNIC = List.of(
-            // Fila 1: consumibles
-            new Offer(1, ModItems.SCROLL_HEAL, 15),
-            new Offer(3, ModItems.SCROLL_REGEN, 15),
-            new Offer(5, ModItems.SCROLL_ABSORPTION, 20),
-            new Offer(7, ModItems.SCROLL_SPEED, 10),
-            // Fila 2: fuego y hielo
-            new Offer(10, ModItems.SCROLL_FIRE_1, 20),
-            new Offer(11, ModItems.SCROLL_FIRE_2, 40),
-            new Offer(12, ModItems.SCROLL_FIRE_3, 70),
-            new Offer(14, ModItems.SCROLL_ICE_1, 20),
-            new Offer(15, ModItems.SCROLL_ICE_2, 40),
-            new Offer(16, ModItems.SCROLL_ICE_3, 70),
-            // Fila 3: el Destino
-            new Offer(22, ModItems.SCROLL_FATE, 100));
+    public record Offer(int slot, Supplier<ItemStack> stack, int price) {}
+
+    private static final Map<ShopType, List<List<Entry>>> CATALOG = new EnumMap<>(ShopType.class);
+
+    private record Entry(Supplier<ItemStack> stack, int price) {}
 
     private ShopCatalog() {}
 
-    public static List<Offer> offers(ShopType type) {
-        return type == ShopType.ARCANE ? RUNIC : List.of();
+    /** Nivel de la tienda segun el piso: 0 para los pisos 1-25, 1 para 26-50, etc. */
+    public static int tierForFloor(int floor) {
+        return Math.max(0, Math.min(TIERS - 1, (floor - 1) / 25));
     }
 
-    public static Offer offerAt(ShopType type, int slot) {
-        for (Offer o : offers(type)) if (o.slot() == slot) return o;
+    public static List<Offer> offers(ShopType type, int tier) {
+        List<List<Entry>> tiers = catalog().get(type);
+        if (tiers == null || tiers.isEmpty()) return List.of();
+        List<Entry> entries = tiers.get(Math.max(0, Math.min(tiers.size() - 1, tier)));
+        // Se acomodan en filas de 7 (columnas 1 a 7), centradas
+        List<Offer> offers = new ArrayList<>();
+        int rows = (entries.size() + 6) / 7;
+        for (int i = 0; i < entries.size(); i++) {
+            int row = i / 7;
+            int inRow = row < rows - 1 ? 7 : entries.size() - row * 7;
+            int col = (9 - inRow) / 2 + i % 7;
+            int rowOffset = rows == 1 ? 1 : 0;
+            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), entries.get(i).price()));
+        }
+        return offers;
+    }
+
+    public static Offer offerAt(ShopType type, int tier, int slot) {
+        for (Offer o : offers(type, tier)) if (o.slot() == slot) return o;
         return null;
+    }
+
+    // ------------------------------------------------------------------ ayudantes
+
+    private static Entry e(ItemLike item, int count, int price) {
+        return new Entry(() -> new ItemStack(item, count), price);
+    }
+
+    private static Entry e(ItemLike item, int price) {
+        return e(item, 1, price);
+    }
+
+    /** Objeto encantado: pares (encantamiento, nivel). */
+    private static Entry ench(ItemLike item, int price, Object... enchants) {
+        return new Entry(() -> {
+            ItemStack stack = new ItemStack(item);
+            for (int i = 0; i < enchants.length; i += 2) stack.enchant((Enchantment) enchants[i], (Integer) enchants[i + 1]);
+            return stack;
+        }, price);
+    }
+
+    private static Entry potion(Item item, Potion potion, int price) {
+        return new Entry(() -> PotionUtils.setPotion(new ItemStack(item), potion), price);
+    }
+
+    private static Entry rune(Supplier<Item> item, int price) {
+        return new Entry(() -> new ItemStack(item.get()), price);
+    }
+
+    @SafeVarargs
+    private static List<List<Entry>> tiers(List<Entry>... tiers) {
+        return List.of(tiers);
+    }
+
+    // ------------------------------------------------------------------ catalogo
+
+    private static synchronized Map<ShopType, List<List<Entry>>> catalog() {
+        if (!CATALOG.isEmpty()) return CATALOG;
+        Enchantment sharp = Enchantments.SHARPNESS, smite = Enchantments.SMITE, fire = Enchantments.FIRE_ASPECT,
+                unb = Enchantments.UNBREAKING, mend = Enchantments.MENDING, power = Enchantments.POWER_ARROWS,
+                flame = Enchantments.FLAMING_ARROWS, punch = Enchantments.PUNCH_ARROWS, inf = Enchantments.INFINITY_ARROWS,
+                quick = Enchantments.QUICK_CHARGE, multi = Enchantments.MULTISHOT, prot = Enchantments.ALL_DAMAGE_PROTECTION,
+                feather = Enchantments.FALL_PROTECTION, sweep = Enchantments.SWEEPING_EDGE, knock = Enchantments.KNOCKBACK;
+
+        CATALOG.put(ShopType.WEAPONS, tiers(
+                // I (piso 5): ~30 pedazos
+                List.of(e(Items.IRON_SWORD, 12), e(Items.IRON_AXE, 14), ench(Items.IRON_SWORD, 22, sharp, 1),
+                        e(Items.BOW, 10), ench(Items.BOW, 18, power, 1), e(Items.ARROW, 16, 4),
+                        e(Items.CROSSBOW, 14), e(Items.SHIELD, 8)),
+                // II (piso 30)
+                List.of(e(Items.DIAMOND_SWORD, 45), ench(Items.DIAMOND_SWORD, 70, sharp, 2), ench(Items.DIAMOND_SWORD, 75, smite, 3),
+                        e(Items.DIAMOND_AXE, 50), ench(Items.BOW, 55, power, 3), ench(Items.CROSSBOW, 55, quick, 2),
+                        e(Items.ARROW, 32, 6), e(Items.SPECTRAL_ARROW, 16, 12), ench(Items.SHIELD, 25, unb, 3)),
+                // III (piso 55)
+                List.of(ench(Items.DIAMOND_SWORD, 110, sharp, 4, fire, 1), ench(Items.DIAMOND_SWORD, 100, smite, 5),
+                        ench(Items.DIAMOND_AXE, 110, sharp, 4), ench(Items.BOW, 110, power, 5, flame, 1),
+                        ench(Items.CROSSBOW, 100, multi, 1, quick, 3), e(Items.ARROW, 64, 10), e(Items.SPECTRAL_ARROW, 32, 20)),
+                // IV (piso 80)
+                List.of(ench(Items.NETHERITE_SWORD, 160, sharp, 5, fire, 2, sweep, 3, unb, 3),
+                        ench(Items.NETHERITE_SWORD, 150, smite, 5, knock, 2, unb, 3),
+                        ench(Items.NETHERITE_AXE, 160, sharp, 5, unb, 3),
+                        ench(Items.BOW, 150, power, 5, flame, 1, punch, 2, inf, 1),
+                        ench(Items.CROSSBOW, 130, multi, 1, quick, 3, unb, 3), e(Items.ARROW, 64, 8), e(Items.SPECTRAL_ARROW, 64, 30))));
+
+        CATALOG.put(ShopType.FOOD, tiers(
+                // I (piso 10): ~70 pedazos
+                List.of(e(Items.BREAD, 8, 5), e(Items.BAKED_POTATO, 12, 6), e(Items.COOKED_BEEF, 8, 10),
+                        e(Items.COOKED_PORKCHOP, 8, 10), e(Items.PUMPKIN_PIE, 4, 6), e(Items.HONEY_BOTTLE, 3, 6),
+                        e(Items.GOLDEN_CARROT, 6, 15), e(Items.GOLDEN_APPLE, 25)),
+                // II (piso 35)
+                List.of(e(Items.COOKED_BEEF, 16, 12), e(Items.RABBIT_STEW, 1, 4), e(Items.CAKE, 8),
+                        e(Items.GOLDEN_CARROT, 16, 30), e(Items.GOLDEN_APPLE, 2, 40), e(Items.GOLDEN_APPLE, 4, 75)),
+                // III (piso 60)
+                List.of(e(Items.COOKED_BEEF, 32, 18), e(Items.GOLDEN_CARROT, 32, 45), e(Items.GOLDEN_APPLE, 4, 70),
+                        e(Items.ENCHANTED_GOLDEN_APPLE, 160)),
+                // IV (piso 85)
+                List.of(e(Items.COOKED_BEEF, 64, 25), e(Items.GOLDEN_CARROT, 64, 70), e(Items.GOLDEN_APPLE, 8, 120),
+                        e(Items.ENCHANTED_GOLDEN_APPLE, 140))));
+
+        CATALOG.put(ShopType.EQUIPMENT, tiers(
+                // I (piso 15): ~120 pedazos -> casi un juego de hierro
+                List.of(e(Items.IRON_HELMET, 18), e(Items.IRON_CHESTPLATE, 30), e(Items.IRON_LEGGINGS, 26),
+                        e(Items.IRON_BOOTS, 14), ench(Items.IRON_CHESTPLATE, 50, prot, 2), ench(Items.IRON_BOOTS, 30, feather, 3)),
+                // II (piso 40)
+                List.of(e(Items.DIAMOND_HELMET, 45), e(Items.DIAMOND_CHESTPLATE, 75), e(Items.DIAMOND_LEGGINGS, 65),
+                        e(Items.DIAMOND_BOOTS, 40), ench(Items.IRON_CHESTPLATE, 70, prot, 4, unb, 2)),
+                // III (piso 65)
+                List.of(ench(Items.DIAMOND_HELMET, 75, prot, 4, unb, 3), ench(Items.DIAMOND_CHESTPLATE, 120, prot, 4, unb, 3),
+                        ench(Items.DIAMOND_LEGGINGS, 105, prot, 4, unb, 3), ench(Items.DIAMOND_BOOTS, 75, prot, 4, feather, 4, unb, 3),
+                        e(Items.TOTEM_OF_UNDYING, 150)),
+                // IV (piso 90)
+                List.of(ench(Items.NETHERITE_HELMET, 110, prot, 4, unb, 3, mend, 1),
+                        ench(Items.NETHERITE_CHESTPLATE, 170, prot, 4, unb, 3, mend, 1),
+                        ench(Items.NETHERITE_LEGGINGS, 150, prot, 4, unb, 3, mend, 1),
+                        ench(Items.NETHERITE_BOOTS, 110, prot, 4, feather, 4, unb, 3, mend, 1),
+                        e(Items.TOTEM_OF_UNDYING, 130))));
+
+        // Runas: las mismas en los 4 niveles
+        List<Entry> runes = List.of(
+                rune(ModItems.RUNE_HEAL, 15), rune(ModItems.RUNE_REGEN, 15), rune(ModItems.RUNE_ABSORPTION, 20),
+                rune(ModItems.RUNE_SPEED, 10), rune(ModItems.RUNE_FIRE_1, 20), rune(ModItems.RUNE_FIRE_2, 40),
+                rune(ModItems.RUNE_FIRE_3, 70), rune(ModItems.RUNE_ICE_1, 20), rune(ModItems.RUNE_ICE_2, 40),
+                rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_FATE, 100));
+        CATALOG.put(ShopType.ARCANE, tiers(runes));
+
+        List<Entry> strongPotions = List.of(
+                potion(Items.POTION, Potions.STRONG_HEALING, 20), potion(Items.SPLASH_POTION, Potions.STRONG_HEALING, 20),
+                potion(Items.LINGERING_POTION, Potions.STRONG_HEALING, 45), potion(Items.POTION, Potions.STRONG_REGENERATION, 35),
+                potion(Items.POTION, Potions.STRONG_STRENGTH, 40), potion(Items.POTION, Potions.STRONG_SWIFTNESS, 25),
+                potion(Items.POTION, Potions.LONG_FIRE_RESISTANCE, 20), potion(Items.POTION, Potions.STRONG_TURTLE_MASTER, 40));
+        CATALOG.put(ShopType.POTIONS, tiers(
+                // I (piso 25). Ojo: la curacion arrojadiza le hace dano a los zombis
+                List.of(potion(Items.POTION, Potions.HEALING, 12), potion(Items.POTION, Potions.STRONG_HEALING, 22),
+                        potion(Items.SPLASH_POTION, Potions.STRONG_HEALING, 25), potion(Items.POTION, Potions.REGENERATION, 18),
+                        potion(Items.POTION, Potions.STRENGTH, 25), potion(Items.POTION, Potions.SWIFTNESS, 12),
+                        potion(Items.POTION, Potions.FIRE_RESISTANCE, 15), potion(Items.POTION, Potions.NIGHT_VISION, 8),
+                        potion(Items.POTION, Potions.TURTLE_MASTER, 30)),
+                strongPotions));
+        return CATALOG;
     }
 }

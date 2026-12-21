@@ -4,6 +4,7 @@ import com.zombicity.ModItems;
 import com.zombicity.ModMenus;
 import com.zombicity.entity.ExplorerEntity;
 import com.zombicity.entity.ShopType;
+import com.zombicity.stats.PlayerStats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -23,35 +24,50 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
- * Tienda del explorador: 27 huecos de venta con lo que trae su tipo de tienda (ver {@link ShopCatalog}).
- * Click en un objeto = comprarlo con Pedazos de Grieta. Si la tienda esta cerrada se puede pagar
- * 10 diamantes o 1 diamante rojo para abrirla.
+ * Tienda del explorador.
+ * - 27 huecos de venta con lo que trae su tipo y nivel de tienda (ver {@link ShopCatalog}). Click = comprar.
+ *   Si la tienda esta cerrada se abre pagando 10 diamantes o 1 diamante rojo.
+ * - Aparte, siempre disponible (aunque la tienda este cerrada): las mejoras del personaje (ver {@link PlayerStats}).
  */
 public class ShopMenu extends AbstractContainerMenu {
     public static final int SALE_SLOTS = 27;
     public static final int BUTTON_PAY_DIAMONDS = 0;
     public static final int BUTTON_PAY_RED_DIAMOND = 1;
+    /** Botones 10..13: subir una mejora (en el orden de {@link PlayerStats.Stat}). */
+    public static final int BUTTON_STAT = 10;
     public static final int DIAMOND_PRICE = 10;
 
     @Nullable
     private final ExplorerEntity explorer;
     private final ShopType type;
+    private final int tier;
+    private final Player player;
     private final DataSlot open = DataSlot.standalone();
+    private final DataSlot[] statLevels = new DataSlot[PlayerStats.Stat.values().length];
     private final Container stock = new SimpleContainer(SALE_SLOTS);
 
     public ShopMenu(int id, Inventory inv, ExplorerEntity explorer) {
-        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen());
+        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier());
     }
 
-    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen) {
+    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier) {
         super(ModMenus.SHOP.get(), id);
         this.explorer = explorer;
         this.type = type;
+        this.tier = tier;
+        this.player = inv.player;
         open.set(isOpen ? 1 : 0);
         addDataSlot(open);
-        for (ShopCatalog.Offer offer : ShopCatalog.offers(type)) stock.setItem(offer.slot(), offer.stack());
+        for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
+            DataSlot slot = DataSlot.standalone();
+            slot.set(PlayerStats.level(player, stat));
+            statLevels[stat.ordinal()] = slot;
+            addDataSlot(slot);
+        }
+        for (ShopCatalog.Offer offer : offers()) stock.setItem(offer.slot(), offer.stack().get());
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -72,15 +88,33 @@ public class ShopMenu extends AbstractContainerMenu {
         Entity entity = inv.player.level().getEntity(buf.readVarInt());
         ShopType type = ShopType.byId(buf.readVarInt());
         boolean isOpen = buf.readBoolean();
-        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen);
+        int tier = buf.readVarInt();
+        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen, tier);
     }
 
     public ShopType getShopType() {
         return type;
     }
 
+    public int getTier() {
+        return tier;
+    }
+
+    public List<ShopCatalog.Offer> offers() {
+        return ShopCatalog.offers(type, tier);
+    }
+
+    public ShopCatalog.Offer offerAt(int slot) {
+        return ShopCatalog.offerAt(type, tier, slot);
+    }
+
     public boolean isOpen() {
         return open.get() == 1;
+    }
+
+    /** Nivel de la mejora (sincronizado con el cliente mientras la tienda esta abierta). */
+    public int statLevel(PlayerStats.Stat stat) {
+        return statLevels[stat.ordinal()].get();
     }
 
     @Nullable
@@ -88,8 +122,13 @@ public class ShopMenu extends AbstractContainerMenu {
         return explorer;
     }
 
+    // ------------------------------------------------------------------ botones
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= BUTTON_STAT && id < BUTTON_STAT + PlayerStats.Stat.values().length) {
+            return buyStat(player, PlayerStats.Stat.values()[id - BUTTON_STAT]);
+        }
         if (isOpen() || explorer == null) return false;
         Item currency;
         int price;
@@ -119,9 +158,41 @@ public class ShopMenu extends AbstractContainerMenu {
         return true;
     }
 
-    public ShopCatalog.Offer offerAt(int slot) {
-        return ShopCatalog.offerAt(type, slot);
+    /** Sube un nivel de una mejora del personaje. */
+    public boolean buyStat(Player player, PlayerStats.Stat stat) {
+        if (explorer == null) return false;
+        int level = PlayerStats.level(player, stat);
+        if (level >= stat.maxLevel) {
+            player.displayClientMessage(Component.translatable("zombicity.stat.maxed").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        int price = stat.price(level);
+        if (!pay(player, price)) return false;
+        PlayerStats.setLevel(player, stat, level + 1);
+        if (stat == PlayerStats.Stat.HEALTH) player.heal(1.0F);
+        statLevels[stat.ordinal()].set(level + 1);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
+        player.displayClientMessage(Component.translatable("zombicity.stat.up", stat.displayName(), level + 1, stat.maxLevel)
+                .withStyle(ChatFormatting.GREEN), true);
+        broadcastChanges();
+        return true;
     }
+
+    /** Cobra pedazos de grieta (gratis en creativo). */
+    private boolean pay(Player player, int price) {
+        if (player.getAbilities().instabuild) return true;
+        Inventory inv = player.getInventory();
+        int shards = inv.countItem(ModItems.GRIETA_SHARD.get());
+        if (shards < price) {
+            player.displayClientMessage(Component.translatable("zombicity.shop.missing", price - shards).withStyle(ChatFormatting.RED), true);
+            if (explorer != null) player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return false;
+        }
+        inv.clearOrCountMatchingItems(stack -> stack.is(ModItems.GRIETA_SHARD.get()), price, player.inventoryMenu.getCraftSlots());
+        return true;
+    }
+
+    // ------------------------------------------------------------------ compras de la vitrina
 
     /** Cualquier click en un hueco de venta es una compra (y nunca se saca el objeto de exhibicion). */
     @Override
@@ -143,19 +214,9 @@ public class ShopMenu extends AbstractContainerMenu {
             player.displayClientMessage(Component.translatable("zombicity.shop.closed").withStyle(ChatFormatting.RED), true);
             return false;
         }
-        boolean free = player.getAbilities().instabuild;
-        Inventory inv = player.getInventory();
-        int shards = inv.countItem(ModItems.GRIETA_SHARD.get());
-        if (!free && shards < offer.price()) {
-            player.displayClientMessage(Component.translatable("zombicity.shop.missing", offer.price() - shards).withStyle(ChatFormatting.RED), true);
-            player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
-            return false;
-        }
-        if (!free) {
-            inv.clearOrCountMatchingItems(stack -> stack.is(ModItems.GRIETA_SHARD.get()), offer.price(), player.inventoryMenu.getCraftSlots());
-        }
-        ItemStack bought = offer.stack();
-        if (!inv.add(bought)) player.drop(bought, false);
+        if (!pay(player, offer.price())) return false;
+        ItemStack bought = offer.stack().get();
+        if (!player.getInventory().add(bought)) player.drop(bought, false);
         player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
         broadcastChanges();

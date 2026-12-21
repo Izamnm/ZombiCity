@@ -50,6 +50,7 @@ public final class TowerEvents {
             TowerManager.leave(player);
         }
         if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
+        if (!event.getEntity().level().isClientSide) TowerManager.leaveEmpoweredTeam(event.getEntity());
     }
 
     /** Los invocados del nigromante salen del piso poco a poco; los congelados no se mueven. */
@@ -96,7 +97,13 @@ public final class TowerEvents {
         }
         if (!(entity instanceof Zombie) || !ModWorldGen.isGrieta(entity.level())) return;
         event.getDrops().clear();
-        event.getDrops().add(ShardDrops.create(entity));
+        // Inteligencia: probabilidad de un pedazo extra para quien lo mato
+        int extra = 0;
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player killer
+                && entity.getRandom().nextFloat() < com.zombicity.stats.PlayerStats.extraShardChance(killer)) {
+            extra = 1;
+        }
+        event.getDrops().add(ShardDrops.create(entity, extra));
     }
 
     /** Rayos de decoracion cayendo en el vacio alrededor de los jugadores. */

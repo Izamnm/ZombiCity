@@ -22,11 +22,11 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * Pergamino runico de un solo uso: click derecho y se gasta.
+ * Runa de un solo uso: click derecho y se rompe.
  * Unos son consumibles instantaneos (vida, regeneracion, absorcion, velocidad), otros lanzan
  * bolas de fuego o proyectiles de hielo, y el del Destino puede darte un objeto OP... o matarte.
  */
-public class ScrollItem extends Item {
+public class RuneItem extends Item {
     public enum Kind {
         HEAL, REGEN, ABSORPTION, SPEED,
         FIRE_1, FIRE_2, FIRE_3,
@@ -36,7 +36,7 @@ public class ScrollItem extends Item {
 
     private final Kind kind;
 
-    public ScrollItem(Kind kind, Properties props) {
+    public RuneItem(Kind kind, Properties props) {
         super(props);
         this.kind = kind;
     }
@@ -53,7 +53,9 @@ public class ScrollItem extends Item {
         if (!cast(server, player)) return InteractionResultHolder.fail(stack);
         player.awardStat(Stats.ITEM_USED.get(this));
         player.getCooldowns().addCooldown(this, 10);
-        server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 0.8F);
+        server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, 0.7F);
+        server.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, stack.copyWithCount(1)),
+                player.getX(), player.getY(1.2D), player.getZ(), 12, 0.25D, 0.25D, 0.25D, 0.08D);
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return InteractionResultHolder.consume(stack);
     }
@@ -63,7 +65,7 @@ public class ScrollItem extends Item {
         switch (kind) {
             case HEAL -> {
                 if (player.getHealth() >= player.getMaxHealth()) {
-                    player.displayClientMessage(Component.translatable("zombicity.scroll.full_health").withStyle(ChatFormatting.GRAY), true);
+                    player.displayClientMessage(Component.translatable("zombicity.rune.full_health").withStyle(ChatFormatting.GRAY), true);
                     return false;
                 }
                 player.setHealth(player.getMaxHealth());
@@ -79,7 +81,7 @@ public class ScrollItem extends Item {
             case ICE_1 -> shoot(level, player, true, 4.0F, 1);
             case ICE_2 -> shoot(level, player, true, 7.0F, 1);
             case ICE_3 -> shoot(level, player, true, 7.0F, 3);
-            case FATE -> FateScroll.roll(level, player, level.random);
+            case FATE -> FateRune.roll(level, player, level.random);
         }
         return true;
     }
@@ -111,6 +113,6 @@ public class ScrollItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("zombicity.scroll.single_use").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+        tooltip.add(Component.translatable("zombicity.rune.single_use").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
     }
 }

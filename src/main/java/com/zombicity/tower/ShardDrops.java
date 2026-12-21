@@ -36,8 +36,13 @@ public final class ShardDrops {
     }
 
     public static ItemEntity create(LivingEntity zombie) {
+        return create(zombie, 0);
+    }
+
+    /** {@code extra}: pedazos de mas (por la inteligencia de quien lo mato). */
+    public static ItemEntity create(LivingEntity zombie, int extra) {
         ItemEntity item = new ItemEntity(zombie.level(), zombie.getX(), zombie.getY(), zombie.getZ(),
-                new ItemStack(ModItems.GRIETA_SHARD.get(), amountFor(zombie)));
+                new ItemStack(ModItems.GRIETA_SHARD.get(), amountFor(zombie) + extra));
         item.setDefaultPickUpDelay();
         item.lifespan = LIFESPAN;
         TRACKED.add(item);

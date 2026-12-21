@@ -76,8 +76,8 @@ Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotan
 - Se compra con **Pedazos de Grieta**: click en el objeto. El precio sale en el tooltip, y lo que no te alcanza se ve en rojo.
 - En creativo, **agachado + click** al explorador cambia el tipo de tienda (para probar).
 
-#### Tienda de Runas: pergaminos de un solo uso (click derecho)
-| Pergamino | Qué hace | Precio |
+#### Tienda de Runas: runas de un solo uso (click derecho)
+| Runa | Qué hace | Precio |
 |---|---|---|
 | Curación | Vida llena al instante (no se gasta si ya la tienes llena) | 15 |
 | Regeneración | Regeneración II, 15 s | 15 |
@@ -99,7 +99,7 @@ En el vacío caen rayos de decoración (no queman ni hacen daño).
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
-zombis potenciados, corredor y bruto, la tienda de runas y todos los pergaminos, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
+zombis potenciados, corredor y bruto, la tienda de runas y todas las runas, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
 y una partida en equipo con 3 jugadores.
 
 ## Compilar
