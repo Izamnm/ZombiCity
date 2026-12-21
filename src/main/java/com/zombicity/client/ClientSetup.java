@@ -29,8 +29,14 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.NECROMANCER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "necromancer_zombie"));
         event.registerEntityRenderer(ModEntities.RUNNER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "runner_zombie"));
         event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
-        event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 1.0F, true));
+        event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SpellBoltRenderer.FIRE_LAYER, SpellBoltRenderer::createFireLayer);
+        event.registerLayerDefinition(SpellBoltRenderer.ICE_LAYER, SpellBoltRenderer::createIceLayer);
     }
 
     @SubscribeEvent

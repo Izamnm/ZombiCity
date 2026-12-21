@@ -105,5 +105,19 @@
   "zombicity.stat.next": "Next: %s",
   "zombicity.stat.max": "MAX",
   "zombicity.stat.maxed": "That upgrade is already maxed.",
-  "zombicity.stat.up": "%s goes up to %s/%s"
+  "zombicity.stat.up": "%s goes up to %s/%s",
+  "item.zombicity.ancient_tome": "Rift Codex",
+  "item.zombicity.ancient_tome.desc": "An ancient book... can you read it?",
+  "zombicity.tome.1.left.title": "the heart",
+  "zombicity.tome.1.left.text": "eight diamonds around a zombie heart",
+  "zombicity.tome.1.right.title": "the frame",
+  "zombicity.tome.1.right.text": "obsidian ring lava over netherrack",
+  "zombicity.tome.2.left.title": "the offering",
+  "zombicity.tome.2.left.text": "throw the red diamond into the lava",
+  "zombicity.tome.2.right.title": "the rift opens",
+  "zombicity.tome.2.right.text": "step in if you dare",
+  "zombicity.tome.3.left.title": "one hundred floors",
+  "zombicity.tome.3.left.text": "no way back down",
+  "zombicity.tome.3.right.title": "the explorer",
+  "zombicity.tome.3.right.text": "shards for power red doors lead home"
 }

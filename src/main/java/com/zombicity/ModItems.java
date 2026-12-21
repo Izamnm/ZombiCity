@@ -1,5 +1,6 @@
 package com.zombicity;
 
+import com.zombicity.item.AncientTomeItem;
 import com.zombicity.item.RedDiamondItem;
 import com.zombicity.item.ZombieHammerItem;
 import com.zombicity.magic.RuneItem;
@@ -24,6 +25,10 @@ public final class ModItems {
     /** Lo sueltan los zombis de La Grieta. Es la moneda de las tiendas. */
     public static final RegistryObject<Item> GRIETA_SHARD = ITEMS.register("grieta_shard",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
+    /** Codice de la Grieta: libro + corazon de zombi. Explica con dibujos como abrir el portal. */
+    public static final RegistryObject<Item> ANCIENT_TOME = ITEMS.register("ancient_tome",
+            () -> new AncientTomeItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     /** Martillo del zombi con martillo: pega como una espada de diamante. */
     public static final RegistryObject<Item> ZOMBIE_HAMMER = ITEMS.register("zombie_hammer",

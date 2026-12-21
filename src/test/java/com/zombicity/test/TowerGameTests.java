@@ -631,4 +631,41 @@ public class TowerGameTests {
         killAndRemove(p);
         h.succeed();
     }
+
+    private static boolean layoutAir(int x, int y, int z) {
+        var s = TowerLayout.core(x, y, z);
+        return s == null || s.isAir();
+    }
+
+    /** La decoracion nueva no puede tapar escaleras, llegadas ni la tienda en ningun piso. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "g_layout")
+    public static void towerLayoutIsWalkable(GameTestHelper h) {
+        List<String> blocked = new java.util.ArrayList<>();
+        for (int floor = 1; floor <= TowerLayout.FLOORS; floor++) {
+            int base = TowerLayout.floorBaseY(floor);
+            Vec3 a = TowerLayout.arrival(floor);
+            int ax = net.minecraft.util.Mth.floor(a.x), ay = net.minecraft.util.Mth.floor(a.y), az = net.minecraft.util.Mth.floor(a.z);
+            if (!layoutAir(ax, ay, az) || !layoutAir(ax, ay + 1, az) || layoutAir(ax, ay - 1, az)) blocked.add("llegada " + floor);
+            if (TowerLayout.isShopFloor(floor)) {
+                Vec3 s = TowerLayout.shopkeeper(floor);
+                int sx = net.minecraft.util.Mth.floor(s.x), sz = net.minecraft.util.Mth.floor(s.z);
+                if (!layoutAir(sx, base + 1, sz) || !layoutAir(sx, base + 2, sz)) blocked.add("explorador " + floor);
+            }
+            if (floor >= TowerLayout.FLOORS) continue;
+            for (int u = -5; u <= 2; u++) {
+                for (int v = 13; v <= 15; v++) {
+                    int[] xz = TowerLayout.fromLocal(floor, u, v);
+                    int feet = base + (u == -5 ? 1 : u + 6);
+                    for (int y = feet; y <= Math.min(feet + 1, base + 7); y++) {
+                        if (!layoutAir(xz[0], y, xz[1])) blocked.add("escalera " + floor + " u=" + u + " y=" + (y - base));
+                    }
+                }
+            }
+        }
+        check(h, blocked.isEmpty(), "en los 100 pisos las escaleras, llegadas y explorador estan libres " + blocked);
+        var recipe = h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation(ZombiCity.MODID, "ancient_tome"));
+        check(h, recipe.isPresent() && recipe.get().getResultItem(h.getLevel().registryAccess()).is(ModItems.ANCIENT_TOME.get()),
+                "el codice se craftea con libro + corazon");
+        h.succeed();
+    }
 }

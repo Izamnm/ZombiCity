@@ -16,6 +16,7 @@ public final class ModCreativeTabs {
             .displayItems((params, output) -> {
                 output.accept(ModItems.ZOMBIE_HEART.get());
                 output.accept(ModItems.RED_DIAMOND.get());
+                output.accept(ModItems.ANCIENT_TOME.get());
                 output.accept(ModItems.GRIETA_SHARD.get());
                 output.accept(ModItems.ZOMBIE_HAMMER.get());
                 for (var rune : java.util.List.of(ModItems.RUNE_HEAL, ModItems.RUNE_REGEN, ModItems.RUNE_ABSORPTION,

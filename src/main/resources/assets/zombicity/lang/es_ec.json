@@ -105,5 +105,19 @@
   "zombicity.stat.next": "Siguiente: %s",
   "zombicity.stat.max": "MÁX",
   "zombicity.stat.maxed": "Esa mejora ya está al máximo.",
-  "zombicity.stat.up": "%s sube a %s/%s"
+  "zombicity.stat.up": "%s sube a %s/%s",
+  "item.zombicity.ancient_tome": "Códice de la Grieta",
+  "item.zombicity.ancient_tome.desc": "Un libro antiguo... ¿podrás leerlo?",
+  "zombicity.tome.1.left.title": "el corazon",
+  "zombicity.tome.1.left.text": "ocho diamantes alrededor de un corazon de zombi",
+  "zombicity.tome.1.right.title": "el marco",
+  "zombicity.tome.1.right.text": "anillo de obsidiana lava sobre netherrack",
+  "zombicity.tome.2.left.title": "la ofrenda",
+  "zombicity.tome.2.left.text": "lanza el diamante rojo a la lava",
+  "zombicity.tome.2.right.title": "se abre la grieta",
+  "zombicity.tome.2.right.text": "entra si te atreves",
+  "zombicity.tome.3.left.title": "cien pisos",
+  "zombicity.tome.3.left.text": "no hay vuelta atras",
+  "zombicity.tome.3.right.title": "el explorador",
+  "zombicity.tome.3.right.text": "pedazos por poder las puertas rojas llevan a casa"
 }

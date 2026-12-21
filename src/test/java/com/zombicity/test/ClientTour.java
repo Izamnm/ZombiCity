@@ -1,0 +1,92 @@
+package com.zombicity.test;
+
+import com.zombicity.ZombiCity;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * SOLO DESARROLLO (no va en el jar): recorrido automatico para sacar capturas del juego.
+ * Se activa con -Dzombicity.tour=true y lee los pasos de run/tour.txt:
+ * cmd <comando> | wait <ticks> | look <yaw> <pitch> | shot <nombre> | camera <first|back|front> | gui <on|off> | use | quit
+ */
+@Mod.EventBusSubscriber(modid = ZombiCity.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ClientTour {
+    private static Deque<String> steps;
+    private static int waiting = 200;
+
+    private ClientTour() {}
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("zombicity.tour")) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        if (steps == null) {
+            try {
+                steps = new ArrayDeque<>(Files.readAllLines(Path.of("tour.txt")));
+            } catch (Exception e) {
+                ZombiCity.LOGGER.error("[TOUR] no hay tour.txt", e);
+                steps = new ArrayDeque<>();
+            }
+        }
+        if (waiting-- > 0) return;
+        while (!steps.isEmpty()) {
+            String line = steps.poll().trim();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            ZombiCity.LOGGER.info("[TOUR] {}", line);
+            String[] parts = line.split(" ", 2);
+            String arg = parts.length > 1 ? parts[1] : "";
+            switch (parts[0]) {
+                case "wait" -> { waiting = Integer.parseInt(arg); return; }
+                case "cmd" -> {
+                    IntegratedServer server = mc.getSingleplayerServer();
+                    if (server != null) {
+                        server.execute(() -> {
+                            ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                            if (sp != null) server.getCommands().performPrefixedCommand(sp.createCommandSourceStack().withPermission(4), arg);
+                        });
+                    }
+                }
+                case "look" -> {
+                    String[] a = arg.split(" ");
+                    mc.player.setYRot(Float.parseFloat(a[0]));
+                    mc.player.setXRot(Float.parseFloat(a[1]));
+                    mc.player.yRotO = mc.player.getYRot();
+                    mc.player.xRotO = mc.player.getXRot();
+                }
+                case "shot" -> {
+                    Screenshot.grab(mc.gameDirectory, arg + ".png", mc.getMainRenderTarget(), msg -> {});
+                    waiting = 2;
+                    return;
+                }
+                case "camera" -> mc.options.setCameraType(switch (arg) {
+                    case "back" -> CameraType.THIRD_PERSON_BACK;
+                    case "front" -> CameraType.THIRD_PERSON_FRONT;
+                    default -> CameraType.FIRST_PERSON;
+                });
+                case "gui" -> mc.options.hideGui = arg.equals("off");
+                case "use" -> {
+                    if (mc.gameMode != null) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                }
+                case "slot" -> mc.player.getInventory().selected = Integer.parseInt(arg);
+                case "close" -> mc.setScreen(null);
+                case "key" -> { if (mc.screen != null) mc.screen.keyPressed(Integer.parseInt(arg), 0, 0); }
+                case "respawn" -> { if (mc.player != null && mc.player.isDeadOrDying()) { mc.player.respawn(); mc.setScreen(null); } }
+                case "quit" -> { mc.stop(); return; }
+                default -> ZombiCity.LOGGER.warn("[TOUR] paso desconocido: {}", line);
+            }
+        }
+    }
+}

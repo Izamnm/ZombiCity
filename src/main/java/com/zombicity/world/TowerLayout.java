@@ -6,6 +6,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -33,6 +38,7 @@ public final class TowerLayout {
 
     public static final int R = 21;               // radio exterior de la torre
     public static final int WALL = 2;             // grosor del muro
+    public static final int OUTER = R + 2;        // hasta donde llegan los contrafuertes
     public static final int ISLAND_R = 40;        // radio aprox. de la isla
     public static final int ISLAND_DEPTH = 34;
     public static final int CORE_R = 46;          // todo lo de isla+torre cabe en este radio
@@ -69,35 +75,44 @@ public final class TowerLayout {
     // --- Temas por tramo de pisos ---------------------------------------------
     private record Tier(BlockState wall, BlockState wallAlt, BlockState band, BlockState floorA, BlockState floorB,
                         BlockState light, BlockState glass, BlockState pillar, BlockState stairs, BlockState support,
-                        BlockState railing, BlockState frame) {}
+                        BlockState railing, BlockState frame, BlockState accent, BlockState lantern, BlockState candle) {}
 
     private static final Tier[] TIERS = {
             // 1-9: Ruinas de ladrillo del Nether
             new Tier(b(Blocks.NETHER_BRICKS), b(Blocks.CRACKED_NETHER_BRICKS), b(Blocks.RED_NETHER_BRICKS),
                     b(Blocks.NETHER_BRICKS), b(Blocks.RED_NETHER_BRICKS), b(Blocks.SHROOMLIGHT), b(Blocks.RED_STAINED_GLASS),
                     b(Blocks.RED_NETHER_BRICKS), b(Blocks.NETHER_BRICK_STAIRS), b(Blocks.NETHER_BRICKS),
-                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.CRYING_OBSIDIAN)),
+                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.CRYING_OBSIDIAN),
+                    b(Blocks.CHISELED_NETHER_BRICKS), b(Blocks.SOUL_LANTERN), b(Blocks.RED_CANDLE)),
             // 10-24: Piedra negra
             new Tier(b(Blocks.POLISHED_BLACKSTONE_BRICKS), b(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS), b(Blocks.BLACKSTONE),
                     b(Blocks.POLISHED_BLACKSTONE), b(Blocks.POLISHED_BLACKSTONE_BRICKS), b(Blocks.SHROOMLIGHT), b(Blocks.RED_STAINED_GLASS),
                     b(Blocks.POLISHED_BASALT), b(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS), b(Blocks.POLISHED_BLACKSTONE_BRICKS),
-                    b(Blocks.CRIMSON_FENCE), b(Blocks.CRYING_OBSIDIAN)),
+                    b(Blocks.CRIMSON_FENCE), b(Blocks.CRYING_OBSIDIAN),
+                    b(Blocks.CHISELED_POLISHED_BLACKSTONE), b(Blocks.SOUL_LANTERN), b(Blocks.BLACK_CANDLE)),
             // 25-49: Abismo de pizarra profunda
             new Tier(b(Blocks.DEEPSLATE_TILES), b(Blocks.CRACKED_DEEPSLATE_TILES), b(Blocks.POLISHED_DEEPSLATE),
                     b(Blocks.DEEPSLATE_TILES), b(Blocks.POLISHED_DEEPSLATE), b(Blocks.OCHRE_FROGLIGHT), b(Blocks.RED_STAINED_GLASS),
                     b(Blocks.DEEPSLATE_BRICKS), b(Blocks.DEEPSLATE_TILE_STAIRS), b(Blocks.DEEPSLATE_TILES),
-                    b(Blocks.CRIMSON_FENCE), b(Blocks.CRYING_OBSIDIAN)),
+                    b(Blocks.CRIMSON_FENCE), b(Blocks.CRYING_OBSIDIAN),
+                    b(Blocks.CHISELED_DEEPSLATE), b(Blocks.SOUL_LANTERN), b(Blocks.WHITE_CANDLE)),
             // 50-74: Sangre
             new Tier(b(Blocks.RED_NETHER_BRICKS), b(Blocks.NETHER_WART_BLOCK), b(Blocks.CRYING_OBSIDIAN),
                     b(Blocks.RED_NETHER_BRICKS), b(Blocks.NETHER_WART_BLOCK), b(Blocks.SHROOMLIGHT), b(Blocks.RED_STAINED_GLASS),
                     b(Blocks.CRIMSON_HYPHAE), b(Blocks.RED_NETHER_BRICK_STAIRS), b(Blocks.RED_NETHER_BRICKS),
-                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.GILDED_BLACKSTONE)),
+                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.GILDED_BLACKSTONE),
+                    b(Blocks.CHISELED_NETHER_BRICKS), b(Blocks.LANTERN), b(Blocks.RED_CANDLE)),
             // 75-100: Corona de obsidiana
             new Tier(b(Blocks.OBSIDIAN), b(Blocks.CRYING_OBSIDIAN), b(Blocks.GILDED_BLACKSTONE),
                     b(Blocks.POLISHED_BLACKSTONE_BRICKS), b(Blocks.OBSIDIAN), b(Blocks.SHROOMLIGHT), b(Blocks.RED_STAINED_GLASS),
                     b(Blocks.CRYING_OBSIDIAN), b(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS), b(Blocks.POLISHED_BLACKSTONE_BRICKS),
-                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.GILDED_BLACKSTONE)),
+                    b(Blocks.NETHER_BRICK_FENCE), b(Blocks.GILDED_BLACKSTONE),
+                    b(Blocks.CHISELED_POLISHED_BLACKSTONE), b(Blocks.SOUL_LANTERN), b(Blocks.PURPLE_CANDLE)),
     };
+
+    private static final BlockState BLOOD = Blocks.NETHER_WART_BLOCK.defaultBlockState();
+    private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState();
+    private static final BlockState COBWEB = Blocks.COBWEB.defaultBlockState();
 
     private static Tier tier(int floor) {
         if (floor < 10) return TIERS[0];
@@ -164,8 +179,9 @@ public final class TowerLayout {
     @Nullable
     public static BlockState core(int x, int y, int z) {
         int d2 = x * x + z * z;
-        if (y >= BASE_Y && inside(d2, R)) {
-            return tower(x, y, z, d2);
+        if (y >= BASE_Y && inside(d2, OUTER)) {
+            BlockState s = tower(x, y, z, d2);
+            if (s != null || inside(d2, R)) return s;
         }
         if (y <= BASE_Y + 1 && y >= BASE_Y - ISLAND_DEPTH - 4) {
             return island(x, y, z, d2);
@@ -224,41 +240,128 @@ public final class TowerLayout {
 
     @Nullable
     private static BlockState tower(int x, int y, int z, int d2) {
-        if (y > ROOF_Y) return roof(x, y, z, d2);
+        if (y > ROOF_Y) return inside(d2, R) ? roof(x, y, z, d2) : pinnacle(x, z, d2, y - ROOF_Y);
 
         int rel = y - BASE_Y;
         int floor = rel / FLOOR_H + 1;  // 1..101 (101 = losa del techo)
         int ly = rel % FLOOR_H;          // 0 = losa
         Tier t = tier(Math.min(floor, FLOORS));
-        boolean wall = !inside(d2, R - WALL);
 
-        if (wall) {
+        if (!inside(d2, R)) return outside(x, y, z, d2, floor, ly, t);
+        if (!inside(d2, R - WALL)) return wallBlock(x, y, z, floor, ly, t);
+        if (ly == 0) return slab(x, z, d2, floor, t);
+        return interior(x, z, d2, floor, ly, t);
+    }
+
+    // --- Muro --------------------------------------------------------------------
+
+    private static BlockState wallBlock(int x, int y, int z, int floor, int ly, Tier t) {
+        // Entrada principal (piso 1, lado sur) con arco en punta
+        if (floor == 1 && z > 0) {
+            int ax = Math.abs(x);
+            if (ax <= 1 && ly >= 1 && (ly <= 4 || (ly == 5 && ax == 0))) return AIR;
+            if ((ax == 2 && ly >= 1 && ly <= 5) || (ax == 1 && ly == 5) || (ax == 0 && ly == 6)) return t.frame;
+        }
+        // Ventanas goticas: 3 de ancho, la columna central sube un bloque mas (punta)
+        int wc = windowColumn(x, z);
+        if (wc >= 0) {
+            if (ly >= 2 && (ly <= 5 || (ly == 6 && wc == 0))) return t.glass;
+            if (ly == 7 && wc == 0 && x * x + z * z > 20 * 20 + 20) return t.light; // ojo que brilla por fuera
+            if ((ly == 6 && wc == 1) || (ly == 7 && wc == 0)) return t.frame; // arco
+            // Chorreones de sangre que bajan desde el alfeizar
+            int d = Math.floorMod(2 - ly, FLOOR_H);          // 1 = justo debajo de la ventana
+            int wFloor = ly <= 1 ? floor : floor + 1;
+            if (d >= 1 && d <= 4 && wFloor <= FLOORS) {
+                int len = hash(x, wFloor, z, 9) % 6 - 1;       // -1..4
+                if (d <= len) return BLOOD;
+            }
+            if (ly == 1) return t.band;                        // alfeizar
+        }
+        if (ly == 0) return t.band;
+        return (hash(x, y, z, 3) % 100) < 14 ? t.wallAlt : t.wall;
+    }
+
+    /** -1 = no es ventana, 0 = columna central, 1 = columna lateral. */
+    private static int windowColumn(int x, int z) {
+        int ax = Math.abs(x), az = Math.abs(z);
+        if (ax == 0 || az == 0 || ax == az) return 0;
+        if (ax <= 1 || az <= 1 || Math.abs(ax - az) <= 1) return 1;
+        return -1;
+    }
+
+    /** Distancia (en bloques de arco) a la linea de contrafuertes mas cercana (22.5 + k*45 grados). */
+    private static double buttressArc(int x, int z, double r) {
+        double a = Math.toDegrees(Math.atan2(z, x)) - 22.5;
+        double off = ((a % 45.0) + 45.0) % 45.0;
+        if (off > 22.5) off -= 45.0;
+        return Math.abs(Math.toRadians(off)) * r;
+    }
+
+    private static boolean isCorniceFloor(int floor) {
+        return floor >= 5 && (floor % 5 == 0 || floor == FLOORS + 1);
+    }
+
+    /** Lo que sobresale del muro: contrafuertes, cornisas y enredaderas carmesi. */
+    @Nullable
+    private static BlockState outside(int x, int y, int z, int d2, int floor, int ly, Tier t) {
+        if (d2 > OUTER * OUTER + OUTER) return null;
+        double r = Math.sqrt(d2);
+        if (buttressArc(x, z, r) <= 0.9) {
             if (ly == 0) return t.band;
-            // Entrada principal (piso 1, lado sur)
-            if (floor == 1 && z > 0 && Math.abs(x) <= 1 && ly <= 4) return AIR;
-            if (floor == 1 && z > 0 && Math.abs(x) == 2 && ly <= 5) return t.frame;
-            // Ventanas
-            if (ly >= 3 && ly <= 5 && isWindowColumn(x, z)) return t.glass;
-            return (hash(x, y, z, 3) % 100) < 14 ? t.wallAlt : t.wall;
+            if (ly == 4 && floor % 5 == 0 && d2 > (OUTER - 1) * (OUTER - 1) + OUTER - 1) return t.accent;
+            return (hash(x, y, z, 4) % 100) < 18 ? t.wallAlt : t.wall;
         }
-
-        // --- Losas (suelo de este piso = techo del anterior) ---
-        if (ly == 0) {
-            if (floor >= 2 && floor - 1 < FLOORS) {
-                int[] uv = toLocal(floor - 1, x, z);
-                if (inStairColumn(uv[1])) {
-                    if (uv[0] >= -2 && uv[0] <= 2) return SEAL.get();          // hueco de la escalera, sellado
-                    if (uv[0] == 3) return stair(t(floor - 1), floor - 1);      // ultimo escalon
-                }
-            }
-            if (floor <= FLOORS && isExitFloor(floor) && Math.abs(x) <= 2 && Math.abs(z) <= 2) {
-                return t.frame.is(Blocks.CRYING_OBSIDIAN) ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.CRYING_OBSIDIAN);
-            }
-            if (Math.floorMod(x, 6) == 0 && Math.floorMod(z, 6) == 0) return t.light;
-            return (((x >> 1) + (z >> 1)) & 1) == 0 ? t.floorA : t.floorB;
+        if (d2 > (R + 1) * (R + 1) + R + 1) return null;
+        if (ly == 0 && isCorniceFloor(floor)) return t.band;
+        if (ly >= 4 && floor + 1 <= FLOORS + 1 && isCorniceFloor(floor + 1)) {
+            int len = hash(x, floor, z, 13) % 8 - 3;   // -3..4
+            int d = FLOOR_H - ly;                         // 1 = justo debajo de la cornisa
+            if (d <= len) return d == len ? b(Blocks.WEEPING_VINES) : b(Blocks.WEEPING_VINES_PLANT);
         }
+        return null;
+    }
 
-        // --- Interior del piso ---
+    /** Remates de los contrafuertes sobre la azotea. */
+    @Nullable
+    private static BlockState pinnacle(int x, int z, int d2, int h) {
+        if (h > 3 || d2 > OUTER * OUTER + OUTER) return null;
+        if (buttressArc(x, z, Math.sqrt(d2)) > 0.9) return null;
+        return h == 3 ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.OBSIDIAN);
+    }
+
+    // --- Losas -------------------------------------------------------------------
+
+    private static BlockState slab(int x, int z, int d2, int floor, Tier t) {
+        if (floor >= 2 && floor - 1 < FLOORS) {
+            int[] uv = toLocal(floor - 1, x, z);
+            if (inStairColumn(uv[1])) {
+                if (uv[0] >= -2 && uv[0] <= 2) return SEAL.get();          // hueco de la escalera, sellado
+                if (uv[0] == 3) return stair(t(floor - 1), floor - 1);      // ultimo escalon
+            }
+        }
+        if (floor > FLOORS) return (((x >> 1) + (z >> 1)) & 1) == 0 ? t.floorA : t.floorB;
+        int ax = Math.abs(x), az = Math.abs(z);
+        if (isExitFloor(floor) && ax <= 2 && az <= 2) {
+            return t.frame.is(Blocks.CRYING_OBSIDIAN) ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.CRYING_OBSIDIAN);
+        }
+        if (isShopFloor(floor) && x * x + (z + 5) * (z + 5) <= 2) return t.accent; // alfombra del explorador
+        if (d2 <= 6) return t.accent;                                             // roseton central
+        boolean radial = ax == 0 || az == 0 || ax == az;
+        if (d2 >= 42 && d2 <= 56) {                                               // anillo de radio 7
+            if (radial) return t.light;
+            return t.band;
+        }
+        if (d2 >= 324) return t.band;                                             // orilla oscura junto al muro
+        if (noise2(x + floor * 37, z - floor * 53, 3, 31) > 0.8) return BLOOD;    // charcos de sangre
+        if (radial) return t.floorB;
+        int h = hash(x, floor, z, 17) % 100;
+        if (h < 6) return t.wallAlt;
+        return t.floorA;
+    }
+
+    // --- Interior ----------------------------------------------------------------
+
+    private static BlockState interior(int x, int z, int d2, int floor, int ly, Tier t) {
         if (floor < FLOORS) {
             BlockState s = stairsAt(floor, x, ly, z, t);
             if (s != null) return s;
@@ -266,27 +369,151 @@ public final class TowerLayout {
         if (floor >= 2 && ly == 1 && isRailing(floor - 1, x, z)) {
             return railing(t, floor - 1, x, z);
         }
-        // Columnas 3x3 en las diagonales
-        int px = Math.abs(x), pz = Math.abs(z);
-        if (px >= 8 && px <= 10 && pz >= 8 && pz <= 10) {
-            if (ly == 4 && (px == 9 || pz == 9) && px != pz) return t.light;
-            return t.pillar;
+        int ax = Math.abs(x), az = Math.abs(z);
+
+        // Columnas goticas en las diagonales
+        if (ax >= 6 && ax <= 12 && az >= 6 && az <= 12) {
+            int dx = x - (x > 0 ? PILLAR : -PILLAR), dz = z - (z > 0 ? PILLAR : -PILLAR);
+            BlockState p = pillar(dx, dz, ly, t, x, floor, z);
+            if (p != null) return p;
         }
-        // Puerta de salida
         if (isExitFloor(floor)) {
             BlockState s = exitShrine(x, ly, z, t);
             if (s != null) return s;
         }
+        // Candelabro central
+        if (ax + az <= 1) {
+            boolean center = ax + az == 0;
+            if (ly == 7) return t.support;
+            if (ly == 6) return CHAIN;
+            if (ly == 5) return center ? CHAIN : hanging(t.lantern);
+            if (ly == 4 && center) return hanging(t.lantern);
+            return AIR;
+        }
+        // Jaula colgante con restos (no en todos los pisos)
+        BlockState cage = cage(x, z, floor, ly);
+        if (cage != null) return cage;
+
+        // Boveda: nervios en las diagonales y anillo alrededor del candelabro
+        if (ly == 7 && ((Math.abs(ax - az) <= 1 && d2 >= 9) || (d2 >= 9 && d2 <= 17))) return t.support;
+
+        // Pilastras pegadas al muro y viga perimetral
+        if (d2 > 18 * 18 + 18) {
+            if (ly == 7) return t.band;
+            if (buttressArc(x, z, Math.sqrt(d2)) <= 0.8) return ly == 4 ? t.accent : t.support;
+        } else if (ly >= 6 && d2 > 17 * 17 + 17 && buttressArc(x, z, Math.sqrt(d2)) <= 0.8) {
+            return t.support; // mensula bajo la viga
+        }
+
+        if (clearZone(floor, x, z)) return AIR;
+
+        // Telaranas en lo alto, cerca del muro
+        if (ly >= 6 && d2 >= 256) {
+            boolean web = hash(x, floor, z, 61) % 100 < 12;
+            if (ly == 7 && web) return COBWEB;
+            if (ly == 6 && web && hash(x, floor, z, 62) % 2 == 0) return COBWEB;
+        }
+        // Huesos y velas al pie del muro
+        if (ly <= 2 && d2 >= 289) {
+            int h = hash(x, floor, z, 51) % 100;
+            if (ly == 1) {
+                if (h < 3) return b(Blocks.BONE_BLOCK).setValue(BlockStateProperties.AXIS, (h & 1) == 0 ? Axis.X : Axis.Z);
+                if (h < 9) return candle(t, 1 + h % 4);
+            } else if (h < 3 && hash(x, floor, z, 52) % 2 == 0) {
+                return candle(t, 1 + hash(x, floor, z, 53) % 3);
+            }
+        }
         return AIR;
+    }
+
+    private static final int PILLAR = 9;
+
+    /**
+     * Columna gotica: zocalo con escalones, fuste en cruz con cadenas en las esquinas,
+     * capitel que se abre hacia el techo y faroles colgando bajo el capitel.
+     */
+    @Nullable
+    private static BlockState pillar(int dx, int dz, int ly, Tier t, int x, int floor, int z) {
+        int adx = Math.abs(dx), adz = Math.abs(dz);
+        int m = Math.max(adx, adz), n = Math.min(adx, adz);
+        switch (ly) {
+            case 1 -> {
+                if (m <= 1) return t.support;
+                if (m == 2 && n <= 1) return stairToward(t, dx, dz, Half.BOTTOM);
+                if (m == 2 && hash(x, floor, z, 71) % 2 == 0) return candle(t, 1 + hash(x, floor, z, 72) % 4);
+                return null;
+            }
+            case 2, 3, 4, 5 -> {
+                if (adx + adz <= 1) return ly == 3 && adx + adz == 1 ? t.accent : t.pillar;
+                if (adx == 1 && adz == 1) return CHAIN;
+                if (ly == 5 && m == 2 && n == 0) return hanging(t.lantern);
+                return null;
+            }
+            case 6 -> {
+                if (m <= 1) return t.support;
+                if (m == 2 && n == 0) return stairToward(t, dx, dz, Half.TOP);
+                return null;
+            }
+            default -> {
+                if (m <= 1 || (m == 2 && n <= 1)) return t.support;
+                if (m == 3 && n == 0) return stairToward(t, dx, dz, Half.TOP);
+                if (m == 2 && n == 2 && hash(x, floor, z, 73) % 5 < 2) return COBWEB;
+                return null;
+            }
+        }
+    }
+
+    /** Escalon cuya parte alta mira hacia el centro de la columna. */
+    private static BlockState stairToward(Tier t, int dx, int dz, Half half) {
+        Direction facing = Math.abs(dx) >= Math.abs(dz)
+                ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
+        return t.stairs.setValue(StairBlock.FACING, facing).setValue(StairBlock.HALF, half);
+    }
+
+    private static BlockState hanging(BlockState lantern) {
+        return lantern.setValue(LanternBlock.HANGING, true);
+    }
+
+    private static BlockState candle(Tier t, int count) {
+        return t.candle.setValue(CandleBlock.CANDLES, Mth.clamp(count, 1, 4)).setValue(CandleBlock.LIT, true);
+    }
+
+    @Nullable
+    private static BlockState cage(int x, int z, int floor, int ly) {
+        if (ly < 3 || ly > 6 || hash(floor, 0, 0, 42) % 3 == 0) return null;
+        int q = hash(floor, 0, 0, 41) % 4;
+        int cx = (q & 1) == 0 ? 5 : -5, cz = (q & 2) == 0 ? 5 : -5;
+        int dx = x - cx, dz = z - cz;
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return null;
+        boolean center = dx == 0 && dz == 0;
+        if (ly == 3) return b(Blocks.POLISHED_BLACKSTONE_SLAB).setValue(SlabBlock.TYPE, SlabType.TOP);
+        if (ly == 6) return center ? CHAIN : null;
+        if (center) return ly == 4 ? b(Blocks.BONE_BLOCK) : CHAIN;
+        return b(Blocks.IRON_BARS)
+                .setValue(CrossCollisionBlock.NORTH, isCageRing(dx, dz - 1))
+                .setValue(CrossCollisionBlock.SOUTH, isCageRing(dx, dz + 1))
+                .setValue(CrossCollisionBlock.EAST, isCageRing(dx + 1, dz))
+                .setValue(CrossCollisionBlock.WEST, isCageRing(dx - 1, dz));
+    }
+
+    private static boolean isCageRing(int dx, int dz) {
+        return Math.max(Math.abs(dx), Math.abs(dz)) == 1;
+    }
+
+    /** Zonas que hay que dejar libres: alrededor de las escaleras, la llegada y la entrada. */
+    private static boolean clearZone(int floor, int x, int z) {
+        if (floor == 1 && Math.abs(x) <= 3 && z > 10) return true;
+        for (int sf = floor - 1; sf <= floor; sf++) {
+            if (sf < 1 || sf >= FLOORS) continue;
+            int[] uv = toLocal(sf, x, z);
+            if (uv[0] >= -6 && uv[0] <= 6 && uv[1] >= 11) return true;
+        }
+        return false;
     }
 
     private static Tier t(int floor) {
         return tier(floor);
-    }
-
-    private static boolean isWindowColumn(int x, int z) {
-        int ax = Math.abs(x), az = Math.abs(z);
-        return ax <= 1 || az <= 1 || Math.abs(ax - az) <= 1;
     }
 
     @Nullable
@@ -298,25 +525,52 @@ public final class TowerLayout {
         return t.frame;
     }
 
+    // --- Azotea ------------------------------------------------------------------
+
     @Nullable
     private static BlockState roof(int x, int y, int z, int d2) {
         int h = y - ROOF_Y;
-        // Almenas sobre el muro exterior
-        if (h == 1 && !inside(d2, R - 1)) {
+        int ax = Math.abs(x), az = Math.abs(z);
+        // Almenas irregulares sobre el muro exterior
+        if (!inside(d2, R - 1)) {
             double ang = Math.atan2(z, x);
             int seg = Mth.floor((ang + Math.PI) / (Math.PI * 2) * 48);
-            return (seg & 1) == 0 ? b(Blocks.GILDED_BLACKSTONE) : null;
+            if ((seg & 1) != 0) return null;
+            if (h == 1) return b(Blocks.GILDED_BLACKSTONE);
+            if (h == 2 && seg % 6 == 0) return b(Blocks.OBSIDIAN);
+            return null;
         }
         // Aguja central
-        int ax = Math.abs(x), az = Math.abs(z);
         int width = h < 8 ? 2 : h < 16 ? 1 : 0;
         if (ax <= width && az <= width && h <= 22) {
             if (h == 22) return b(Blocks.SHROOMLIGHT);
             return (h % 4 == 0) ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.CRYING_OBSIDIAN);
         }
-        // Braseros en las 4 direcciones
-        if (h == 1 && ((ax == 0 && az == 12) || (az == 0 && ax == 12))) return b(Blocks.MAGMA_BLOCK);
-        if (h == 2 && ((ax == 0 && az == 12) || (az == 0 && ax == 12))) return b(Blocks.SHROOMLIGHT);
+        // Espinas con fuego de almas en la punta, alineadas con los contrafuertes
+        for (int k = 0; k < 8; k++) {
+            double a = Math.toRadians(22.5 + k * 45);
+            int sx = (int) Math.round(Math.cos(a) * 15), sz = (int) Math.round(Math.sin(a) * 15);
+            int dx = x - sx, dz = z - sz;
+            if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue;
+            int arm = Math.abs(dx) + Math.abs(dz);
+            if (h <= 2) return b(Blocks.POLISHED_BLACKSTONE_BRICKS);
+            if (h <= 4 && arm == 1) return b(Blocks.OBSIDIAN);
+            if (arm == 0) {
+                if (h <= 8) return h == 6 ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.OBSIDIAN);
+                if (h == 9) return b(Blocks.SOUL_SOIL);
+                if (h == 10) return b(Blocks.SOUL_FIRE);
+            }
+            return null;
+        }
+        // Braseros de fuego de almas en las 4 direcciones
+        for (int[] c : new int[][]{{0, 10}, {0, -10}, {10, 0}, {-10, 0}}) {
+            int dx = x - c[0], dz = z - c[1];
+            if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue;
+            boolean center = dx == 0 && dz == 0;
+            if (h == 1) return center ? b(Blocks.SOUL_SOIL) : b(Blocks.GILDED_BLACKSTONE);
+            if (h == 2 && center) return b(Blocks.SOUL_FIRE);
+            return null;
+        }
         return null;
     }
 
@@ -334,7 +588,8 @@ public final class TowerLayout {
         };
     }
 
-    private static int[] fromLocal(int floor, int u, int v) {
+    /** Coordenadas del mundo (x, z) de la posicion local (u, v) de la escalera del piso dado. */
+    public static int[] fromLocal(int floor, int u, int v) {
         return switch (floor & 3) {
             case 0 -> new int[]{u, -v};
             case 1 -> new int[]{v, u};

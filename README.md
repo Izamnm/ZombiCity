@@ -9,6 +9,7 @@ Mod para **Minecraft 1.20.1 (Forge 47.x)**. Un RPG de zombis por oleadas dentro 
 |---|---|
 | **Corazón de Zombi** | Lo suelta un zombi, husk, ahogado o aldeano zombi cuando lo mata un jugador (1 %). |
 | **Diamante Rojo** | 8 diamantes alrededor de 1 Corazón de Zombi en la mesa de crafteo. |
+| **Códice de la Grieta** | 1 libro + 1 Corazón de Zombi (sin forma). Un libro viejo que explica el portal solo con dibujos y con el idioma de la mesa de encantamientos. En la mano se ve en 3D y **se abre solo al seleccionarlo**; con click derecho lo lees (flechas o ← → para pasar las hojas). |
 
 ### Portal de entrada (en el piso, como el del End)
 ```
@@ -25,13 +26,19 @@ Tira un **Diamante Rojo** a la lava: cae un rayo y la lava se convierte en el po
 ### La Grieta
 - Dimensión vacía, roja como el Nether, con una luna de sangre que da vueltas en el cielo (una vuelta cada 2 minutos).
 - Una isla flotante de netherrack con plantas secas y rocas que flotan alrededor.
-- **Una torre de 100 pisos** (8 bloques de alto cada uno; la cima está en y=864), con escaleras en espiral y 5 estilos que cambian según la altura:
+- **Una torre gótica de 100 pisos** (8 bloques de alto cada uno; la cima está en y=864), con escaleras en espiral y 5 estilos que cambian según la altura:
   1–9 ladrillo del Nether · 10–24 piedra negra · 25–49 pizarra profunda · 50–74 sangre · 75–100 obsidiana.
+  - Por dentro: columnas góticas (zócalo con escalones, fuste en cruz con cadenas, capitel abierto y faroles de almas colgando),
+    bóveda con nervios, candelabro central, pilastras en el muro, **jaulas colgantes con huesos**, telarañas, velas,
+    huesos tirados y **charcos de sangre** en el piso. Poca luz: da miedo pero se ve.
+  - Por fuera: contrafuertes con remates, ventanas en arco con un "ojo" que brilla en la punta, **chorreones de sangre**
+    debajo de las ventanas, cornisas cada 5 pisos con enredaderas carmesí colgando y una azotea con **espinas que arden con fuego de almas**.
 - La barra de acción muestra en qué piso estás.
 
 ### Cómo salir
 Solo hay dos formas: **morir** o encontrar una **puerta de salida roja** (1×2) en el centro de los pisos **10, 25, 50, 75 y 100**.
-La puerta te lleva a tu cama o, si no tienes, al spawn del mundo.
+La puerta te lleva a tu cama o, si no tienes, al spawn del mundo, con **10 segundos de resistencia al fuego**
+(para que no te quemes si apareces junto a la lava del portal).
 Dentro de La Grieta los jugadores en supervivencia no pueden romper ni poner bloques, las explosiones no rompen la torre,
 las camas explotan y no se puede escapar por portales del Nether ni del End. (Los jugadores en creativo sí pueden.)
 Todo esto se puede desactivar en `config/zombicity-common.toml`.
@@ -71,12 +78,14 @@ Los pedazos **parpadean** en el piso (cada vez más rápido) y **se borran a los
 ### Tiendas
 Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotando:
 5 armas · 10 comida · 15 equipamiento · **20 runas** · 25 pociones · 30 armas…
+Cada tienda tiene **4 niveles** según el piso (I: 5–25 · II: 30–50 · III: 55–75 · IV: 80–100), así que cada tipo aparece 4 veces y cada vez vende cosas mejores.
 - La primera vez que superas ese piso, la tienda está **abierta**.
 - Si ya lo habías superado, está **cerrada**: se abre pagando **10 diamantes** o **1 diamante rojo**.
 - Se compra con **Pedazos de Grieta**: click en el objeto. El precio sale en el tooltip, y lo que no te alcanza se ve en rojo.
 - En creativo, **agachado + click** al explorador cambia el tipo de tienda (para probar).
 
 #### Tienda de Runas: runas de un solo uso (click derecho)
+Los zombis **potenciados** (con efectos) brillan en morado a través de las paredes.
 | Runa | Qué hace | Precio |
 |---|---|---|
 | Curación | Vida llena al instante (no se gasta si ya la tienes llena) | 15 |
@@ -87,19 +96,49 @@ Cada 5 pisos, al despejarlo, aparece un **Explorador** con una tienda. Van rotan
 | Hielo I / II / III | 4 de daño / 7 / 3 proyectiles de 7. **Congelan 2 s** (el zombi no se mueve ni ataca) | 20 / 40 / 70 |
 | Destino | 90 %: espada o pieza de armadura de **netherita encantada al máximo**. 10 %: **mueres** | 100 |
 
-Los hechizos atraviesan a los jugadores (no hay fuego amigo) y no rompen bloques.
-Las demás tiendas todavía no venden nada.
+Los hechizos tienen **modelos 3D**: la bola de fuego es un núcleo ardiente con capas que giran y estela;
+el hielo es un cristal que gira con esquirlas alrededor. Atraviesan a los jugadores (no hay fuego amigo) y no rompen bloques.
+
+#### Las demás tiendas (precios en Pedazos de Grieta)
+| Tienda | I (pisos 5–25) | II (30–50) | III (55–75) | IV (80–100) |
+|---|---|---|---|---|
+| Armas | espada de hierro 12, arco 10, espada Filo I 22 | espada de diamante 45, Filo II 70, Golpeo III 75 | diamante Filo IV + Aspecto Ígneo 110, arco Poder V 110 | **netherita** Filo V… 160, arco Poder V + Infinidad 150 |
+| Comida | pan, carne, papas 6–10, manzana de oro 25 | 16 filetes 12, 2 manzanas de oro 40 | manzana de oro encantada 160 | 64 filetes 25, manzana encantada 140 |
+| Equipamiento | armadura de hierro 14–30 | armadura de diamante 40–75 | diamante Protección IV 75–120, tótem 150 | **netherita** Protección IV + Reparación 110–170, tótem 130 |
+| Pociones | curación 12, fuerza 25, tortuga 30 | versiones fuertes / arrojadizas 20–45 | ← | ← |
+
+Los precios están calculados con lo que ganas subiendo **solo**: unos **30 pedazos al piso 5, 100 al 10, 220 al 15,
+385 al 20** y después ~167 cada 5 pisos (**~3050 en total** hasta el piso 100). Alcanza para lo importante de cada
+tienda, pero **no para todo**: hay que elegir.
+
+### Nivel de personaje (en el Explorador, siempre aparte de la tienda)
+A la derecha de la tienda de cualquier Explorador (abierta o cerrada) hay 4 mejoras permanentes.
+**No se pierden al morir.** Cada nivel cuesta un poco más que el anterior.
+| Mejora | Por nivel | Máximo | Precio (primer → último) | Total |
+|---|---|---|---|---|
+| ❤ Salud | +½ corazón | 40 niveles (+20 corazones) | 4 → 43 | 940 |
+| ⚔ Fuerza | +5 % de daño | 30 (+150 %) | 6 → 64 | 1050 |
+| ➶ Velocidad | +5 % de velocidad | 30 (**x2.5**) | 5 → 48 | 795 |
+| 👁 Inteligencia | +5 % de soltar un pedazo extra | 10 (50 %) | 15 → 105 | 600 |
+
+Comprar todo cuesta ~3385, más de lo que da una subida completa: hay que repartir (o subir otra vez).
+Las "gemas" de la inteligencia son los **Pedazos de Grieta**.
 
 ### Rayos
 En el vacío caen rayos de decoración (no queman ni hacen daño).
 
-> Si ya habías entrado a La Grieta con la versión anterior, borra la carpeta
-> `dimensions/zombicity/la_grieta` de tu mundo para que la torre se vuelva a generar con los sellos.
+> Si ya habías entrado a La Grieta con una versión anterior, borra la carpeta
+> `dimensions/zombicity` de tu mundo para que la torre se vuelva a generar con el diseño nuevo.
+
+### Idiomas
+Español (México, España, Argentina, Chile, Ecuador, Uruguay, Venezuela y andaluz) e inglés.
 
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
-zombis potenciados, corredor y bruto, la tienda de runas y todas las runas, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
+zombis potenciados (y su brillo), corredor y bruto, los catálogos de las 5 tiendas en sus 4 niveles,
+las mejoras de personaje, la tienda de runas y todas las runas, que la decoración de la torre no tape escaleras
+ni llegadas en ningún piso, la receta del códice, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
 y una partida en equipo con 3 jugadores.
 
 ## Compilar

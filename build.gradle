@@ -35,6 +35,11 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Solo para desarrollo: ./gradlew runClient -Ptour -> entra al mundo "tour" y sigue run/tour.txt
+            if (project.hasProperty('tour')) {
+                property 'zombicity.tour', 'true'
+                args '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
+            }
         }
 
         server {
