@@ -3,6 +3,7 @@ package com.zombicity.client;
 import com.zombicity.ModEntities;
 import com.zombicity.ModMenus;
 import com.zombicity.ZombiCity;
+import com.zombicity.entity.BruteZombie;
 import com.zombicity.world.ModWorldGen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
@@ -26,6 +27,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.SNOWY_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "snowy_zombie"));
         event.registerEntityRenderer(ModEntities.HAMMER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "hammer_zombie"));
         event.registerEntityRenderer(ModEntities.NECROMANCER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "necromancer_zombie"));
+        event.registerEntityRenderer(ModEntities.RUNNER_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "runner_zombie"));
+        event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
     }
 

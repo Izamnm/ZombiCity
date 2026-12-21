@@ -34,6 +34,10 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.HAMMER_ZOMBIE, 0x4E7A2E, 0xE8C84A, new Item.Properties()));
     public static final RegistryObject<Item> NECROMANCER_ZOMBIE_SPAWN_EGG = ITEMS.register("necromancer_zombie_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.NECROMANCER_ZOMBIE, 0x1C1F2B, 0xD9A521, new Item.Properties()));
+    public static final RegistryObject<Item> RUNNER_ZOMBIE_SPAWN_EGG = ITEMS.register("runner_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.RUNNER_ZOMBIE, 0x4E8A3A, 0x1A1A1A, new Item.Properties()));
+    public static final RegistryObject<Item> BRUTE_ZOMBIE_SPAWN_EGG = ITEMS.register("brute_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.BRUTE_ZOMBIE, 0x141414, 0x6E1414, new Item.Properties()));
     public static final RegistryObject<Item> EXPLORER_SPAWN_EGG = ITEMS.register("explorer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.EXPLORER, 0x6B4A2B, 0xB02020, new Item.Properties()));
 

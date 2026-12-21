@@ -224,7 +224,9 @@ public final class TowerManager {
         List<EntityType<? extends Zombie>> pool = new ArrayList<>(List.of(
                 EntityType.ZOMBIE, EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER));
         if (floor >= 6) { pool.add(ModEntities.SNOWY_ZOMBIE.get()); pool.add(ModEntities.SNOWY_ZOMBIE.get()); }
+        if (floor >= 8) { pool.add(ModEntities.RUNNER_ZOMBIE.get()); pool.add(ModEntities.RUNNER_ZOMBIE.get()); }
         if (floor >= 11) { pool.add(ModEntities.HAMMER_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
+        if (floor >= 13) pool.add(ModEntities.BRUTE_ZOMBIE.get());
         if (floor >= 16) pool.add(ModEntities.NECROMANCER_ZOMBIE.get());
         return pool;
     }

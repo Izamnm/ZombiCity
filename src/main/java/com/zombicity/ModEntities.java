@@ -1,7 +1,9 @@
 package com.zombicity;
 
 import com.zombicity.entity.ExplorerEntity;
+import com.zombicity.entity.BruteZombie;
 import com.zombicity.entity.HammerZombie;
+import com.zombicity.entity.RunnerZombie;
 import com.zombicity.entity.NecromancerZombie;
 import com.zombicity.entity.SnowyZombie;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +28,14 @@ public final class ModEntities {
             () -> EntityType.Builder.<NecromancerZombie>of(NecromancerZombie::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("necromancer_zombie"));
 
+    public static final RegistryObject<EntityType<RunnerZombie>> RUNNER_ZOMBIE = ENTITIES.register("runner_zombie",
+            () -> EntityType.Builder.<RunnerZombie>of(RunnerZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("runner_zombie"));
+
+    public static final RegistryObject<EntityType<BruteZombie>> BRUTE_ZOMBIE = ENTITIES.register("brute_zombie",
+            () -> EntityType.Builder.<BruteZombie>of(BruteZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F * BruteZombie.SCALE, 1.95F * BruteZombie.SCALE).clientTrackingRange(8).build("brute_zombie"));
+
     public static final RegistryObject<EntityType<ExplorerEntity>> EXPLORER = ENTITIES.register("explorer",
             () -> EntityType.Builder.<ExplorerEntity>of(ExplorerEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F).clientTrackingRange(10).build("explorer"));
@@ -34,6 +44,8 @@ public final class ModEntities {
         event.put(SNOWY_ZOMBIE.get(), SnowyZombie.createAttributes().build());
         event.put(HAMMER_ZOMBIE.get(), HammerZombie.createAttributes().build());
         event.put(NECROMANCER_ZOMBIE.get(), NecromancerZombie.createAttributes().build());
+        event.put(RUNNER_ZOMBIE.get(), RunnerZombie.createAttributes().build());
+        event.put(BRUTE_ZOMBIE.get(), BruteZombie.createAttributes().build());
         event.put(EXPLORER.get(), ExplorerEntity.createAttributes().build());
     }
 

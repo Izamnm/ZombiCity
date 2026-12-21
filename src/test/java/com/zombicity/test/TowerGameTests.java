@@ -6,7 +6,9 @@ import com.zombicity.ModItems;
 import com.zombicity.ZombiCity;
 import com.zombicity.block.GrietaSealBlock;
 import com.zombicity.entity.ExplorerEntity;
+import com.zombicity.entity.BruteZombie;
 import com.zombicity.entity.HammerZombie;
+import com.zombicity.entity.RunnerZombie;
 import com.zombicity.entity.NecromancerZombie;
 import com.zombicity.entity.SummonRise;
 import com.zombicity.entity.ShopType;
@@ -388,5 +390,51 @@ public class TowerGameTests {
                 h.succeed();
             });
         });
+    }
+
+    // ------------------------------------------------------------------ corredor y bruto
+
+    private static double attr(Zombie z, net.minecraft.world.entity.ai.attributes.Attribute a) {
+        return z.getAttributeValue(a);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "e_types")
+    public static void runnerAndBrute(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        Zombie normal = EntityType.ZOMBIE.create(level);
+        RunnerZombie runner = ModEntities.RUNNER_ZOMBIE.get().create(level);
+        BruteZombie brute = ModEntities.BRUTE_ZOMBIE.get().create(level);
+        var speed = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+        var damage = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        var health = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        var knock = net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE;
+
+        check(h, attr(runner, speed) > attr(normal, speed) * 1.4D, "el corredor es mucho mas rapido (" + attr(runner, speed) + " vs " + attr(normal, speed) + ")");
+        check(h, attr(runner, damage) < attr(normal, damage), "el corredor pega menos (" + attr(runner, damage) + " vs " + attr(normal, damage) + ")");
+        check(h, attr(brute, speed) < attr(normal, speed), "el bruto es mas lento (" + attr(brute, speed) + ")");
+        check(h, attr(brute, health) >= attr(normal, health) * 2.0D, "el bruto tiene mucha mas vida (" + attr(brute, health) + ")");
+        check(h, attr(brute, damage) > attr(normal, damage), "el bruto pega mas fuerte (" + attr(brute, damage) + ")");
+        check(h, attr(brute, knock) >= 0.8D, "al bruto casi no lo empujan");
+        check(h, brute.getBbHeight() > normal.getBbHeight(), "el bruto es mas grande (" + brute.getBbHeight() + ")");
+
+        // Mismo golpe a los dos: el bruto absorbe parte del dano
+        net.minecraft.world.entity.player.Player hitter = h.makeMockSurvivalPlayer();
+        for (Zombie z : List.of(normal, brute)) {
+            z.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            level.addFreshEntity(z);
+        }
+        float n0 = normal.getHealth(), b0 = brute.getHealth();
+        normal.hurt(level.damageSources().playerAttack(hitter), 8.0F);
+        brute.invulnerableTime = 0;
+        brute.hurt(level.damageSources().playerAttack(hitter), 8.0F);
+        float lostN = n0 - normal.getHealth(), lostB = b0 - brute.getHealth();
+        check(h, lostB < lostN * 0.7F, "con el mismo golpe el bruto pierde mucho menos vida (" + lostB + " vs " + lostN + ")");
+
+        check(h, ShardDrops.amountFor(runner) == 1, "el corredor suelta 1 pedazo");
+        check(h, ShardDrops.amountFor(brute) == 3, "el bruto suelta 3 pedazos");
+        normal.discard();
+        brute.discard();
+        h.succeed();
     }
 }
