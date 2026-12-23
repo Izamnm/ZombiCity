@@ -31,12 +31,23 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
+        event.registerEntityRenderer(ModEntities.MUMMY_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "mummy_zombie"));
+        event.registerEntityRenderer(ModEntities.CURSE_BAT.get(), com.zombicity.client.fx.CurseBatRenderer::new);
+        event.registerEntityRenderer(ModEntities.RUNE_CIRCLE.get(), com.zombicity.client.fx.RuneCircleRenderer::new);
+        event.registerEntityRenderer(ModEntities.FLAME_WAVE.get(), com.zombicity.client.sword.FlameWaveRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIFE_ORB.get(), com.zombicity.client.sword.LifeOrbRenderer::new);
+        event.registerEntityRenderer(ModEntities.RUBY_CRYSTAL.get(), com.zombicity.client.sword.RubyCrystalRenderer::new);
+        event.registerEntityRenderer(ModEntities.RUBY_BURST.get(), com.zombicity.client.sword.RubyBurstRenderer::new);
+        event.registerEntityRenderer(ModEntities.ALLY_WITHER.get(), com.zombicity.client.sword.AllyWitherRenderer::new);
+        event.registerEntityRenderer(ModEntities.ALLY_SKULL.get(), net.minecraft.client.renderer.entity.WitherSkullRenderer::new);
     }
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SpellBoltRenderer.FIRE_LAYER, SpellBoltRenderer::createFireLayer);
         event.registerLayerDefinition(SpellBoltRenderer.ICE_LAYER, SpellBoltRenderer::createIceLayer);
+        event.registerLayerDefinition(com.zombicity.client.sword.RubyCrystalRenderer.LAYER, com.zombicity.client.sword.RubyCrystalRenderer::createLayer);
+        event.registerLayerDefinition(com.zombicity.client.sword.RubyBurstRenderer.SHARD_LAYER, com.zombicity.client.sword.RubyBurstRenderer::createLayer);
     }
 
     @SubscribeEvent

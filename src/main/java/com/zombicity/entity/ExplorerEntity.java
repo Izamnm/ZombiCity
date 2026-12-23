@@ -33,6 +33,8 @@ public class ExplorerEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(ExplorerEntity.class, EntityDataSerializers.BOOLEAN);
     /** Nivel de la tienda (0-3): cada 25 pisos trae cosas mejores. */
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(ExplorerEntity.class, EntityDataSerializers.INT);
+    /** Espada especial que trae (ver {@link com.zombicity.menu.SwordRoll}); -1 si no trae. Solo la sabe el servidor. */
+    private com.zombicity.menu.SwordRoll.Special special = com.zombicity.menu.SwordRoll.Special.NONE;
 
     public ExplorerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -82,6 +84,14 @@ public class ExplorerEntity extends PathfinderMob {
         return entityData.get(TIER);
     }
 
+    public com.zombicity.menu.SwordRoll.Special getSpecial() {
+        return special;
+    }
+
+    public void setSpecial(com.zombicity.menu.SwordRoll.Special special) {
+        this.special = special == null ? com.zombicity.menu.SwordRoll.Special.NONE : special;
+    }
+
     /** Nombre del tipo con su nivel: "Armas II". */
     public Component shopName() {
         return Component.translatable("zombicity.shop.type_tier", getShopType().displayName(), TIER_NAMES[getTier()]);
@@ -125,6 +135,8 @@ public class ExplorerEntity extends PathfinderMob {
                         buf.writeVarInt(type.ordinal());
                         buf.writeBoolean(isShopOpen());
                         buf.writeVarInt(getTier());
+                        buf.writeVarInt(special.sword());
+                        buf.writeVarInt(special.price());
                     });
             playSound(SoundEvents.VILLAGER_TRADE, 1.0F, 1.0F);
         }
@@ -167,6 +179,8 @@ public class ExplorerEntity extends PathfinderMob {
         tag.putInt("ShopType", entityData.get(SHOP_TYPE));
         tag.putBoolean("ShopOpen", isShopOpen());
         tag.putInt("ShopTier", getTier());
+        tag.putInt("SpecialSword", special.sword());
+        tag.putInt("SpecialPrice", special.price());
     }
 
     @Override
@@ -175,6 +189,8 @@ public class ExplorerEntity extends PathfinderMob {
         entityData.set(SHOP_TYPE, tag.getInt("ShopType"));
         entityData.set(OPEN, !tag.contains("ShopOpen") || tag.getBoolean("ShopOpen"));
         entityData.set(TIER, tag.getInt("ShopTier"));
+        special = tag.contains("SpecialSword") ? new com.zombicity.menu.SwordRoll.Special(tag.getInt("SpecialSword"), tag.getInt("SpecialPrice"))
+                : com.zombicity.menu.SwordRoll.Special.NONE;
         refreshName();
     }
 }

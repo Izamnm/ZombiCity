@@ -81,7 +81,34 @@ public final class ClientTour {
                     if (mc.gameMode != null) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 }
                 case "slot" -> mc.player.getInventory().selected = Integer.parseInt(arg);
+                case "attack", "interact" -> {
+                    // El mob mas cercano enfrente (hasta 5 bloques)
+                    net.minecraft.world.entity.Entity best = null;
+                    double bestD = 25;
+                    for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                        boolean ok = parts[0].equals("attack") ? e instanceof net.minecraft.world.entity.monster.Monster
+                                : e instanceof com.zombicity.entity.ExplorerEntity;
+                        double d = e.distanceToSqr(mc.player);
+                        if (ok && d < bestD) { best = e; bestD = d; }
+                    }
+                    if (best != null && mc.gameMode != null) {
+                        if (parts[0].equals("attack")) {
+                            mc.gameMode.attack(mc.player, best);
+                            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                        } else {
+                            mc.gameMode.interact(mc.player, best, net.minecraft.world.InteractionHand.MAIN_HAND);
+                        }
+                    }
+                }
                 case "close" -> mc.setScreen(null);
+                case "dump" -> {
+                    for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                        if (e instanceof net.minecraft.world.entity.LivingEntity l && l != mc.player && l.distanceTo(mc.player) < 40) {
+                            ZombiCity.LOGGER.info("[TOUR] cliente: {} hp={}/{} death={} hurt={} pos={}", e.getType().getDescriptionId(),
+                                    l.getHealth(), l.getMaxHealth(), l.deathTime, l.hurtTime, e.position());
+                        }
+                    }
+                }
                 case "key" -> { if (mc.screen != null) mc.screen.keyPressed(Integer.parseInt(arg), 0, 0); }
                 case "respawn" -> { if (mc.player != null && mc.player.isDeadOrDying()) { mc.player.respawn(); mc.setScreen(null); } }
                 case "quit" -> { mc.stop(); return; }

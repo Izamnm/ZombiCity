@@ -49,30 +49,37 @@ Todo esto se puede desactivar en `config/zombicity-common.toml`.
 - Todos los jugadores que están en La Grieta suben **juntos, como un equipo**.
 - Cada escalera está tapada por un **Sello de la Grieta** (membrana roja).
 - Los zombis de un piso **aparecen cuando el equipo llega** a ese piso, nunca antes, y son
-  **los del piso × número de jugadores** (piso 1: 4 con uno, 8 con dos…).
+  **los del piso × número de jugadores** (piso 1: 5 con uno, 10 con dos…; hasta 24 por jugador).
 - Cuando matan a todos (barra roja de arriba) el sello se abre para el equipo.
 - Cuando alguien sube, los que se quedaron abajo aparecen arriba. **No se puede volver a bajar.**
 - Si alguien muere o sale, el equipo sigue; si vuelve a entrar, aparece en el piso del equipo.
 - Cuando no queda nadie dentro, la subida se reinicia pero lo desbloqueado se queda:
   en los pisos ya superados salen **1 a 3 zombis por jugador**.
-- Los zombis son más fuertes cuanto más alto (+4 % de vida y +2 % de daño por piso).
-- **Zombis potenciados:** por piso, como máximo **uno por jugador** (de cualquier tipo, al azar) sale con
+- Los zombis son más fuertes cuanto más alto: **+5 % de vida y +3 % de daño por piso**, +1 de armadura cada 8 pisos
+  y cada vez los empujas menos. La **dificultad del mundo** también cuenta: en fácil tienen 80 % de vida, en difícil 130 %.
+- **Zombis potenciados:** por piso, **uno por jugador** (dos desde el piso 40, tres desde el 80) (de cualquier tipo, al azar) sale con
   **1 a 3 efectos al azar**: resistencia, resistencia al fuego, regeneración, velocidad, fuerza, salto o absorción.
-  La probabilidad sube con la altura (25 % en el piso 1, segura desde el piso 50).
+  La probabilidad sube con la altura (30 % en el piso 1, segura desde el piso 35).
 
 ### Zombis
 | Pisos | Qué sale |
 |---|---|
 | 1–5 | Zombi, husk y aldeano zombi |
 | 6+ | + **Zombi Nevado**: deja nieve donde pisa; se derrite en 5 s y te frena un 50 % mientras estás encima |
-| 8+ | + **Zombi Corredor**: mucho más rápido (0.34 contra 0.23 del normal), pero pega la mitad (1.5) y tiene menos vida (14) |
-| 11+ | + **Zombi con Martillo**: pega 7 (como una espada de diamante), con sonido de yunque y polvo |
-| 13+ | + **Zombi Bruto** (tanque): 20 % más grande, 50 de vida, armadura natural 12 (con el mismo golpe pierde ~40 % menos vida), casi no lo empujan y pega 6 con empujón, pero es lento (0.17). Pisa fuerte |
-| 16+ | + **Zombi Nigromante**: se para, levanta los brazos y marca el piso con círculos de fuego de almas; 1.5 s después **salen zombis del piso** (2 por hechizo, 3 desde el piso 40, máximo 4 vivos, un hechizo cada 10–13 s). Mientras salen no se mueven ni se les puede pegar. Si matas al nigromante, **sus invocados se deshacen** |
+| 7+ | + **Zombi Corredor**: mucho más rápido (0.34 contra 0.23 del normal), pero pega la mitad (1.5) y tiene menos vida (14) |
+| 10+ | + **Zombi con Martillo**: pega 7 (como una espada de diamante), con sonido de yunque y polvo |
+| 12+ | + **Zombi Bruto** (tanque): 20 % más grande, 50 de vida, armadura natural 12 (con el mismo golpe pierde ~40 % menos vida), casi no lo empujan y pega 6 con empujón, pero es lento (0.17). Pisa fuerte |
+| 15+ | + **Zombi Nigromante**: se para, levanta los brazos (con orbes de energía en las manos) y marca el piso con **círculos mágicos en 3D**; 1.5 s después **salen zombis del piso** (2 por hechizo, 3 desde el piso 40, máximo 4 vivos, un hechizo cada 10–13 s). Mientras salen no se mueven ni se les puede pegar. Si matas al nigromante, **sus invocados se deshacen** |
+| 18+ | + **Zombi Momia**: lenta (0.2) y dura (28 de vida, armadura 3). Su golpe te **debilita**. Cuando te ve levanta los brazos sobre un círculo de arena y **suelta 3 murciélagos malditos** (4 desde el piso 40, máximo 6 vivos, cada 8–11 s) que te persiguen, te muerden y dan vueltas antes de volver. Los murciélagos duran 15 s y **se deshacen si matas a la momia** |
+| 50+ / 75+ | Cada vez menos zombis comunes: más brutos, martillos, nigromantes y momias |
 
 En La Grieta los zombis **solo sueltan Pedazos de Grieta**, la moneda de las tiendas, y siempre:
-**1** el zombi normal (y husk, aldeano zombi…), **1** el corredor, **2** el nevado, **2** el del martillo, **3** el bruto y **3** el nigromante.
+**1** el zombi normal (y husk, aldeano zombi…), **1** el corredor, **2** el nevado, **2** el del martillo, **3** el bruto, **3** el nigromante y **3** la momia.
 Los zombis invocados por el nigromante no sueltan nada (ni experiencia), pero hay que matarlos para despejar el piso.
+Los murciélagos de la momia tampoco sueltan nada y no hace falta matarlos para despejar.
+
+Efectos 3D de los zombis: orbes en las manos del nigromante y la momia mientras conjuran, círculos mágicos en el piso
+(morados del nigromante, de arena de la momia) y tres esquirlas de hielo que flotan alrededor del zombi nevado.
 Los pedazos **parpadean** en el piso (cada vez más rápido) y **se borran a los 10 segundos**: ¡agárralos rápido!
 
 ### Tiendas
@@ -88,18 +95,18 @@ Cada tienda tiene **4 niveles** según el piso (I: 5–25 · II: 30–50 · III:
 Los zombis **potenciados** (con efectos) brillan en morado a través de las paredes.
 | Runa | Qué hace | Precio |
 |---|---|---|
-| Curación | Vida llena al instante (no se gasta si ya la tienes llena) | 15 |
-| Regeneración | Regeneración II, 15 s | 15 |
-| Absorción | 6 corazones dorados, 2 min | 20 |
-| Velocidad | Velocidad II, 45 s | 10 |
-| Bola de Fuego I / II / III | 6 de daño / 10 de daño / 3 bolas en abanico de 10. Queman | 20 / 40 / 70 |
-| Hielo I / II / III | 4 de daño / 7 / 3 proyectiles de 7. **Congelan 2 s** (el zombi no se mueve ni ataca) | 20 / 40 / 70 |
-| Destino | 90 %: espada o pieza de armadura de **netherita encantada al máximo**. 10 %: **mueres** | 100 |
+| Curación | Vida llena al instante (no se gasta si ya la tienes llena) | 23 |
+| Regeneración | Regeneración II, 15 s | 23 |
+| Absorción | 6 corazones dorados, 2 min | 30 |
+| Velocidad | Velocidad II, 45 s | 15 |
+| Bola de Fuego I / II / III | 6 de daño / 10 de daño / 3 bolas en abanico de 10. Queman | 30 / 60 / 105 |
+| Hielo I / II / III | 4 de daño / 7 / 3 proyectiles de 7. **Congelan 2 s** (el zombi no se mueve ni ataca) | 30 / 60 / 105 |
+| Destino | 90 %: espada o pieza de armadura de **netherita encantada al máximo**. 10 %: **mueres** | 150 |
 
 Los hechizos tienen **modelos 3D**: la bola de fuego es un núcleo ardiente con capas que giran y estela;
 el hielo es un cristal que gira con esquirlas alrededor. Atraviesan a los jugadores (no hay fuego amigo) y no rompen bloques.
 
-#### Las demás tiendas (precios en Pedazos de Grieta)
+#### Las demás tiendas (precios base en Pedazos de Grieta: **en el juego cuestan 50 % más**)
 | Tienda | I (pisos 5–25) | II (30–50) | III (55–75) | IV (80–100) |
 |---|---|---|---|---|
 | Armas | espada de hierro 12, arco 10, espada Filo I 22 | espada de diamante 45, Filo II 70, Golpeo III 75 | diamante Filo IV + Aspecto Ígneo 110, arco Poder V 110 | **netherita** Filo V… 160, arco Poder V + Infinidad 150 |
@@ -107,9 +114,10 @@ el hielo es un cristal que gira con esquirlas alrededor. Atraviesan a los jugado
 | Equipamiento | armadura de hierro 14–30 | armadura de diamante 40–75 | diamante Protección IV 75–120, tótem 150 | **netherita** Protección IV + Reparación 110–170, tótem 130 |
 | Pociones | curación 12, fuerza 25, tortuga 30 | versiones fuertes / arrojadizas 20–45 | ← | ← |
 
-Los precios están calculados con lo que ganas subiendo **solo**: unos **30 pedazos al piso 5, 100 al 10, 220 al 15,
-385 al 20** y después ~167 cada 5 pisos (**~3050 en total** hasta el piso 100). Alcanza para lo importante de cada
-tienda, pero **no para todo**: hay que elegir.
+Los precios están calculados con lo que ganas subiendo **solo**: unos **35 pedazos al piso 5, 113 al 10, 244 al 15,
+428 al 20** y después ~200 cada 5 pisos (**~3630 en total** hasta el piso 100, más lo que dé la inteligencia).
+Desde la v0.8 todo cuesta **50 % más** (con keepInventory no se pierde nada al morir, así que comprar tiene que doler):
+alcanza para **una cosa buena por tienda**, no para todo.
 
 ### Nivel de personaje (en el Explorador, siempre aparte de la tienda)
 A la derecha de la tienda de cualquier Explorador (abierta o cerrada) hay 4 mejoras permanentes.
@@ -117,12 +125,12 @@ A la derecha de la tienda de cualquier Explorador (abierta o cerrada) hay 4 mejo
 Cada nivel cuesta un poco más que el anterior.
 | Mejora | Por nivel | Máximo | Precio (primer → último) | Total |
 |---|---|---|---|---|
-| ❤ Salud | +½ corazón | 40 niveles (+20 corazones) | 4 → 43 | 940 |
-| ⚔ Fuerza | +5 % de daño | 30 (+150 %) | 6 → 64 | 1050 |
-| ➶ Velocidad | +5 % de velocidad | 30 (**x2.5**) | 5 → 48 | 795 |
-| 👁 Inteligencia | +5 % de soltar un pedazo extra | 10 (50 %) | 15 → 105 | 600 |
+| ❤ Salud | +½ corazón | 40 niveles (+20 corazones) | 5 → 51 | 1120 |
+| ⚔ Fuerza | +5 % de daño | 30 (+150 %) | 7 → 79 | 1290 |
+| ➶ Velocidad | +5 % de velocidad | 30 (**x2.5**) | 6 → 58 | 951 |
+| 👁 Inteligencia | +5 % de soltar un pedazo extra | 10 (50 %) | 18 → 126 | 720 |
 
-Comprar todo cuesta ~3385, más de lo que da una subida completa: hay que repartir (o subir otra vez).
+Comprar todo cuesta ~4080, más de lo que da una subida completa: hay que repartir (o subir otra vez).
 Las "gemas" de la inteligencia son los **Pedazos de Grieta**.
 
 ### Rayos
@@ -139,13 +147,37 @@ Si alguien la apaga con `/gamerule`, se vuelve a prender sola. Se puede desactiv
 ### Idiomas
 Español (México, España, Argentina, Chile, Ecuador, Uruguay, Venezuela y andaluz) e inglés.
 
+## Paso 3: espadas de La Grieta (v0.8)
+
+Cinco espadas que **solo se consiguen con los Exploradores** de la torre. No están en los catálogos: cada explorador,
+al llegar, tira los dados y a veces trae **una** espada en el hueco del centro de la fila de abajo (marco dorado).
+Se vende **una sola vez** (si la compra un jugador, desaparece para los demás) y en el chat avisa: *"El explorador trae algo especial"*.
+
+| Espada | Daño | Poder | Precio |
+|---|---|---|---|
+| **Colmillo Oxidado** (café) | 7 | La primera: solo pega más fuerte que el hierro | 90 |
+| **Espada Vampírica** (rosa) | 7 | Al golpear arranca un **orbe de vida** (3D) que vuela hacia ti: le roba 2 corazones y te cura 3. Espera de 6 s | 480 |
+| **Filo de Obsidiana Ígnea** (mango de blaze) | 8 | Quema al golpear. Click derecho: **onda de llamas** en media luna (3D) que avanza 15 bloques, se abre y quema a cada monstruo que toca (8 de daño). Cada 4 s | 520 |
+| **Espada de Rubí** (roja) | 9 | **3 golpes seguidos** (sin dejar pasar 3 s) encierran al enemigo en un **cristal de rubí** (3D) y lo congelan 3 s. Si le pegas al cristal **explota**: esquirlas y anillos de rubí, 12 de daño al encerrado y daño a los monstruos de alrededor | 800 |
+| **Espada del Wither** (negra) | 9 | Marchita al golpear. Click derecho: invoca **2 withers aliados** chiquitos por 20 s que te siguen y le disparan calaveras a los monstruos (no explotan, no rompen bloques, no tienen barra de jefe, no sueltan estrella y no te lastiman). Cada 60 s | 1100 |
+
+Los poderes **nunca lastiman a jugadores**, ni al explorador, ni a los withers aliados.
+
+**¿Cuándo sale una espada?**
+- Probabilidad base según el nivel de la tienda: 22 % (I), 30 % (II), 38 % (III), 46 % (IV). La tienda de **armas** la duplica.
+- **Dificultad:** en difícil salen 25 % menos y cuestan 25 % más; en fácil salen 20 % más y cuestan 15 % menos.
+- **Suerte** (poción de suerte, atributo Suerte del mejor jugador del equipo): cada punto suma 20 % de probabilidad y hace más probables las raras.
+- Qué espada sale según el nivel: I casi siempre el Colmillo (nunca rubí ni wither); II vampírica e ígnea; III y IV rubí y wither.
+
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
 zombis potenciados (y su brillo), corredor y bruto, los catálogos de las 5 tiendas en sus 4 niveles,
 las mejoras de personaje (y que sobreviven a morir dos veces y a salir del mundo), keepInventory, la tienda de runas y todas las runas, que la decoración de la torre no tape escaleras
 ni llegadas en ningún piso, la receta del códice, el nigromante (invoca solo, los invocados salen del piso y mueren con él)
-y una partida en equipo con 3 jugadores.
+una partida en equipo con 3 jugadores, las 5 espadas (onda de llamas, robo de vida con enfriamiento,
+cristal y explosión de rubí, withers aliados que no lastiman al jugador y se van solos), el sorteo de espadas
+de la tienda (tipo, nivel, dificultad y suerte, compra única), la dificultad nueva y la momia con sus murciélagos.
 
 ## Compilar
 Necesitas Java 17.

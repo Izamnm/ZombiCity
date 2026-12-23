@@ -37,7 +37,8 @@ import java.util.UUID;
  * invoca zombis que salen del piso como por magia (ver {@link SummonRise}).
  * Si muere, sus invocados se deshacen con el.
  */
-public class NecromancerZombie extends Zombie {
+public class NecromancerZombie extends Zombie implements Caster {
+    public static final int COLOR = 0x9B4DFF;
     private static final EntityDataAccessor<Boolean> CASTING = SynchedEntityData.defineId(NecromancerZombie.class, EntityDataSerializers.BOOLEAN);
     /** Ticks que tarda en invocar (se ve venir: circulos en el piso). */
     public static final int CAST_TICKS = 30;
@@ -65,8 +66,14 @@ public class NecromancerZombie extends Zombie {
         entityData.define(CASTING, false);
     }
 
+    @Override
     public boolean isCasting() {
         return entityData.get(CASTING);
+    }
+
+    @Override
+    public int spellColor() {
+        return COLOR;
     }
 
     void setCasting(boolean casting) {
@@ -256,6 +263,11 @@ public class NecromancerZombie extends Zombie {
             getNavigation().stop();
             setCasting(true);
             playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1.0F, 0.8F);
+            if (level() instanceof ServerLevel server) {
+                // Circulos magicos en 3D: uno a sus pies y uno donde va a salir cada zombi
+                RuneCircle.spawn(server, getX(), getY(), getZ(), 1.3F, COLOR, CAST_TICKS + 6);
+                for (BlockPos spot : spots) RuneCircle.spawn(server, spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.9F, COLOR, CAST_TICKS + 12);
+            }
         }
 
         @Override

@@ -30,6 +30,11 @@ import java.util.function.Supplier;
  */
 public final class ShopCatalog {
     public static final int TIERS = 4;
+    /**
+     * v0.8: todo cuesta 50% mas que los precios escritos abajo. Con keepInventory no se pierde nada al morir,
+     * asi que comprar tiene que doler: cada tienda alcanza para 1 cosa buena, no para todo.
+     */
+    public static final float PRICE_SCALE = 1.5F;
 
     public record Offer(int slot, Supplier<ItemStack> stack, int price) {}
 
@@ -56,7 +61,7 @@ public final class ShopCatalog {
             int inRow = row < rows - 1 ? 7 : entries.size() - row * 7;
             int col = (9 - inRow) / 2 + i % 7;
             int rowOffset = rows == 1 ? 1 : 0;
-            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), entries.get(i).price()));
+            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE)));
         }
         return offers;
     }

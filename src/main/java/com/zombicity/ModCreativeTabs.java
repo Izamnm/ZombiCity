@@ -19,6 +19,11 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ANCIENT_TOME.get());
                 output.accept(ModItems.GRIETA_SHARD.get());
                 output.accept(ModItems.ZOMBIE_HAMMER.get());
+                output.accept(ModItems.RUSTY_FANG.get());
+                output.accept(ModItems.VAMPIRE_SWORD.get());
+                output.accept(ModItems.BLAZE_OBSIDIAN_SWORD.get());
+                output.accept(ModItems.RUBY_SWORD.get());
+                output.accept(ModItems.WITHER_SWORD.get());
                 for (var rune : java.util.List.of(ModItems.RUNE_HEAL, ModItems.RUNE_REGEN, ModItems.RUNE_ABSORPTION,
                         ModItems.RUNE_SPEED, ModItems.RUNE_FIRE_1, ModItems.RUNE_FIRE_2, ModItems.RUNE_FIRE_3,
                         ModItems.RUNE_ICE_1, ModItems.RUNE_ICE_2, ModItems.RUNE_ICE_3, ModItems.RUNE_FATE)) {
@@ -27,6 +32,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SNOWY_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.HAMMER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.NECROMANCER_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.MUMMY_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.RUNNER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.BRUTE_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.EXPLORER_SPAWN_EGG.get());

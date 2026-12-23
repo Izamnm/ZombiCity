@@ -57,6 +57,8 @@ public final class TowerManager {
     public static final String TAG_EMPOWERED = "zombicity_empowered";
     private static final UUID HEALTH_ID = UUID.fromString("3c1f8a0e-77b2-4f4e-9d61-6121b0a51e01");
     private static final UUID DAMAGE_ID = UUID.fromString("3c1f8a0e-77b2-4f4e-9d61-6121b0a51e02");
+    private static final UUID ARMOR_ID = UUID.fromString("3c1f8a0e-77b2-4f4e-9d61-6121b0a51e03");
+    private static final UUID KNOCK_ID = UUID.fromString("3c1f8a0e-77b2-4f4e-9d61-6121b0a51e04");
     private static final List<MobEffect> EFFECTS = List.of(
             MobEffects.DAMAGE_RESISTANCE, MobEffects.FIRE_RESISTANCE, MobEffects.REGENERATION,
             MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_BOOST, MobEffects.JUMP, MobEffects.ABSORPTION);
@@ -217,23 +219,42 @@ public final class TowerManager {
 
     /** Zombis frescos de un piso para UN jugador (el total se multiplica por jugadores). */
     public static int baseWave(int floor) {
-        return Math.min(3 + floor, 20);
+        return Math.min(4 + floor, 24);
     }
 
     private static List<EntityType<? extends Zombie>> poolFor(int floor) {
         List<EntityType<? extends Zombie>> pool = new ArrayList<>(List.of(
                 EntityType.ZOMBIE, EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER));
         if (floor >= 6) { pool.add(ModEntities.SNOWY_ZOMBIE.get()); pool.add(ModEntities.SNOWY_ZOMBIE.get()); }
-        if (floor >= 8) { pool.add(ModEntities.RUNNER_ZOMBIE.get()); pool.add(ModEntities.RUNNER_ZOMBIE.get()); }
-        if (floor >= 11) { pool.add(ModEntities.HAMMER_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
-        if (floor >= 13) pool.add(ModEntities.BRUTE_ZOMBIE.get());
-        if (floor >= 16) pool.add(ModEntities.NECROMANCER_ZOMBIE.get());
+        if (floor >= 7) { pool.add(ModEntities.RUNNER_ZOMBIE.get()); pool.add(ModEntities.RUNNER_ZOMBIE.get()); }
+        if (floor >= 10) { pool.add(ModEntities.HAMMER_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
+        if (floor >= 12) pool.add(ModEntities.BRUTE_ZOMBIE.get());
+        if (floor >= 15) pool.add(ModEntities.NECROMANCER_ZOMBIE.get());
+        if (floor >= 18) pool.add(ModEntities.MUMMY_ZOMBIE.get());
+        // Arriba de la mitad ya casi no quedan zombis comunes: mas brutos y nigromantes
+        if (floor >= 50) { pool.add(ModEntities.BRUTE_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
+        if (floor >= 60) pool.add(ModEntities.MUMMY_ZOMBIE.get());
+        if (floor >= 75) { pool.add(ModEntities.NECROMANCER_ZOMBIE.get()); pool.add(ModEntities.BRUTE_ZOMBIE.get()); }
         return pool;
     }
 
     /** Probabilidad de que salga un zombi potenciado (por jugador): sube con la altura. */
     public static float empowerChance(int floor) {
-        return Math.min(1.0F, 0.25F + floor * 0.015F);
+        return Math.min(1.0F, 0.3F + floor * 0.02F);
+    }
+
+    /** Cuantos potenciados puede haber por jugador: 1, 2 desde el piso 40 y 3 desde el 80. */
+    public static int maxEmpoweredPerPlayer(int floor) {
+        return 1 + floor / 40;
+    }
+
+    /** La vida de los zombis tambien depende de la dificultad del mundo. */
+    public static double difficultyHealth(net.minecraft.world.Difficulty difficulty) {
+        return switch (difficulty) {
+            case PEACEFUL, EASY -> 0.8D;
+            case NORMAL -> 1.0D;
+            case HARD -> 1.3D;
+        };
     }
 
     private static int spawnWave(ServerLevel level, GrietaProgress team, int floor, List<ServerPlayer> players) {
@@ -267,9 +288,11 @@ public final class TowerManager {
             level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 12, 0.3D, 0.5D, 0.3D, 0.02D);
         }
 
-        // Potenciados: como maximo uno por jugador, elegidos al azar entre todos los tipos
+        // Potenciados: 1 por jugador (2 desde el piso 40, 3 desde el 80), elegidos al azar entre todos los tipos
         int empowered = 0;
-        for (int i = 0; i < teamSize; i++) if (random.nextFloat() < empowerChance(floor)) empowered++;
+        for (int i = 0; i < teamSize; i++) {
+            for (int k = 0; k < maxEmpoweredPerPlayer(floor); k++) if (random.nextFloat() < empowerChance(floor) / (k + 1)) empowered++;
+        }
         Collections.shuffle(spawned, new java.util.Random(random.nextLong()));
         for (int i = 0; i < Math.min(empowered, spawned.size()); i++) empower(spawned.get(i), random);
         if (empowered > 0) {
@@ -333,13 +356,26 @@ public final class TowerManager {
         AttributeInstance follow = zombie.getAttribute(Attributes.FOLLOW_RANGE);
         if (follow != null) follow.setBaseValue(48.0D);
         // Mas arriba, mas fuertes
+        // Vida: +5% por piso, y segun la dificultad (x0.8 facil, x1.3 dificil)
         AttributeInstance health = zombie.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null && floor > 1) {
-            health.addPermanentModifier(new AttributeModifier(HEALTH_ID, "Grieta floor health", (floor - 1) * 0.04D, AttributeModifier.Operation.MULTIPLY_BASE));
+        double diff = difficultyHealth(zombie.level().getDifficulty());
+        double hpBonus = (1.0D + (floor - 1) * 0.05D) * diff - 1.0D;
+        if (health != null && Math.abs(hpBonus) > 1.0E-4) {
+            health.addPermanentModifier(new AttributeModifier(HEALTH_ID, "Grieta floor health", hpBonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
+        // Dano: +3% por piso
         AttributeInstance damage = zombie.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage != null && floor > 1) {
-            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * 0.02D, AttributeModifier.Operation.MULTIPLY_BASE));
+            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * 0.03D, AttributeModifier.Operation.MULTIPLY_BASE));
+        }
+        // Armadura (+1 cada 8 pisos) y aguante a los empujones (hasta 40%)
+        AttributeInstance armor = zombie.getAttribute(Attributes.ARMOR);
+        if (armor != null && floor >= 8) {
+            armor.addPermanentModifier(new AttributeModifier(ARMOR_ID, "Grieta floor armor", floor / 8, AttributeModifier.Operation.ADDITION));
+        }
+        AttributeInstance knock = zombie.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (knock != null && floor > 1) {
+            knock.addPermanentModifier(new AttributeModifier(KNOCK_ID, "Grieta floor knockback", Math.min(0.4D, floor * 0.004D), AttributeModifier.Operation.ADDITION));
         }
         zombie.setHealth(zombie.getMaxHealth());
     }
@@ -420,7 +456,13 @@ public final class TowerManager {
         if (explorer == null) return;
         Vec3 pos = TowerLayout.shopkeeper(floor);
         explorer.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
-        explorer.setup(ShopType.forFloor(floor), open, com.zombicity.menu.ShopCatalog.tierForFloor(floor));
+        ShopType type = ShopType.forFloor(floor);
+        int tier = com.zombicity.menu.ShopCatalog.tierForFloor(floor);
+        explorer.setup(type, open, tier);
+        // A veces trae una espada de La Grieta: depende del nivel, la dificultad y la suerte del equipo
+        float luck = 0.0F;
+        for (ServerPlayer p : players) luck = Math.max(luck, p.getLuck());
+        explorer.setSpecial(com.zombicity.menu.SwordRoll.roll(level.random, type, tier, level.getDifficulty(), luck));
         explorer.getPersistentData().putBoolean(TAG_WAVE, true);
         explorer.getPersistentData().putInt(TAG_FLOOR, floor);
         level.addFreshEntity(explorer);
@@ -429,6 +471,13 @@ public final class TowerManager {
         Component msg = Component.translatable(open ? "zombicity.shop.arrived" : "zombicity.shop.arrived_closed",
                 explorer.shopName()).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : players) p.displayClientMessage(msg, false);
+        com.zombicity.menu.SwordRoll.Special special = explorer.getSpecial();
+        if (special.present()) {
+            Component rumor = Component.translatable("zombicity.shop.sword_rumor", special.type().stack().getHoverName())
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
+            for (ServerPlayer p : players) p.displayClientMessage(rumor, false);
+            level.playSound(null, BlockPos.containing(pos), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.5F, 0.5F);
+        }
     }
 
     // ------------------------------------------------------------------ barra

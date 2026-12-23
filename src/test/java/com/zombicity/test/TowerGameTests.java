@@ -131,7 +131,8 @@ public class TowerGameTests {
         TowerManager.tick(g);
         check(h, team.floor == 1 && !team.cleared, "al llegar al piso 1 empieza el piso");
         List<Zombie> z1 = zombiesOn(g, 1);
-        check(h, z1.size() == 4 && team.waveSize == 4, "1 jugador: 4 zombis en el piso 1 (hay " + z1.size() + ")");
+        int w1 = TowerManager.baseWave(1);
+        check(h, z1.size() == w1 && team.waveSize == w1, "1 jugador: " + w1 + " zombis en el piso 1 (hay " + z1.size() + ")");
         check(h, zombiesOn(g, 2).isEmpty(), "en el piso 2 no hay zombis todavia");
         BlockPos seal1 = sealAbove(g, 1);
         check(h, seal1 != null && !GrietaSealBlock.canPass(p, seal1), "el sello no deja pasar con zombis vivos");
@@ -145,8 +146,8 @@ public class TowerGameTests {
         z1.forEach(z -> z.hurt(g.damageSources().playerAttack(p), 1000.0F));
         List<ItemEntity> drops = g.getEntitiesOfClass(ItemEntity.class, new AABB(-22, 60, -22, 22, 80, 22), ItemEntity::isAlive);
         int shards = drops.stream().mapToInt(i -> i.getItem().getCount()).sum();
-        check(h, drops.stream().allMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get())) && shards == 4,
-                "4 zombis normales sueltan exactamente 4 Pedazos de Grieta (" + shards + ")");
+        check(h, drops.stream().allMatch(i -> i.getItem().is(ModItems.GRIETA_SHARD.get())) && shards == w1,
+                w1 + " zombis normales sueltan exactamente " + w1 + " Pedazos de Grieta (" + shards + ")");
         check(h, drops.stream().allMatch(i -> i.lifespan == ShardDrops.LIFESPAN), "los pedazos se borran a los " + ShardDrops.LIFESPAN / 20 + " segundos");
         TowerManager.tick(g);
         check(h, team.cleared && team.maxCleared == 1 && GrietaSealBlock.canPass(p, seal1), "piso 1 despejado y el sello deja pasar");
@@ -166,7 +167,7 @@ public class TowerGameTests {
         moveTo(p, TowerLayout.arrival(5));
         TowerManager.tick(g);
         List<Zombie> z5 = zombiesOn(g, 5);
-        check(h, team.floor == 5 && team.waveSize == 8, "piso 5 nuevo: 8 zombis (" + team.waveSize + ")");
+        check(h, team.floor == 5 && team.waveSize == TowerManager.baseWave(5), "piso 5 nuevo: " + TowerManager.baseWave(5) + " zombis (" + team.waveSize + ")");
         long empowered = z5.stream().filter(z -> z.getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)).count();
         check(h, empowered <= 1, "como maximo 1 zombi potenciado con 1 jugador (" + empowered + ")");
         z5.forEach(Entity::discard);
@@ -291,7 +292,7 @@ public class TowerGameTests {
     private static void teamSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g, GrietaProgress team) {
         moveTo(a, TowerLayout.arrival(1));
         TowerManager.tick(g);
-        check(h, team.floor == 1 && team.waveSize == 8, "2 jugadores: el piso 1 tiene 8 zombis en vez de 4 (" + team.waveSize + ")");
+        check(h, team.floor == 1 && team.waveSize == 2 * TowerManager.baseWave(1), "2 jugadores: el piso 1 tiene el doble de zombis (" + team.waveSize + ")");
         List<Zombie> z1 = zombiesOn(g, 1);
         long empowered = z1.stream().filter(z -> z.getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)).count();
         check(h, empowered <= 2, "como maximo 1 potenciado por jugador (" + empowered + ")");
@@ -307,7 +308,7 @@ public class TowerGameTests {
         TowerManager.tick(g);
         TowerManager.tick(g);
         check(h, team.floor == 2 && TowerLayout.floorAt(b.getY()) == 2, "el que se quedo abajo aparece en el piso del equipo");
-        check(h, team.waveSize == 10, "piso 2 con 2 jugadores: 10 zombis (" + team.waveSize + ")");
+        check(h, team.waveSize == 2 * TowerManager.baseWave(2), "piso 2 con 2 jugadores: el doble de zombis (" + team.waveSize + ")");
 
         // Beto muere: el equipo sigue
         b.hurt(g.damageSources().fellOutOfWorld(), 1000.0F);
@@ -489,15 +490,19 @@ public class TowerGameTests {
         ItemStack t3sword = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 2).get(0).stack().get();
         check(h, t3sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) == 4,
                 "en armas III la espada viene encantada (filo IV)");
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 14));
-        check(h, !menu.buy(p, 1) && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 14, "con 14 pedazos no alcanza para el de curacion (15)");
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 11));
+        int healPrice = menu.offerAt(1).price();
+        check(h, healPrice == Math.round(15 * com.zombicity.menu.ShopCatalog.PRICE_SCALE), "la runa de curacion cuesta " + healPrice);
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), healPrice - 1));
+        check(h, !menu.buy(p, 1) && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == healPrice - 1,
+                "con " + (healPrice - 1) + " pedazos no alcanza para el de curacion");
+        int speedPrice = menu.offerAt(4).price();
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 1 + speedPrice));
         check(h, menu.buy(p, 1) && p.getInventory().countItem(ModItems.RUNE_HEAL.get()) == 1
-                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 10, "con 25 compra el de curacion y le cobran 15");
+                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == speedPrice, "compra el de curacion y le cobran " + healPrice);
         menu.clicked(4, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
         check(h, p.getInventory().countItem(ModItems.RUNE_SPEED.get()) == 1 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0
                 && menu.getCarried().isEmpty() && menu.getSlot(4).getItem().is(ModItems.RUNE_SPEED.get()),
-                "click en el hueco compra el de velocidad (10) y el de la vitrina se queda");
+                "click en el hueco compra el de velocidad (" + speedPrice + ") y el de la vitrina se queda");
         check(h, !menu.buy(p, 0), "un hueco vacio no vende nada");
         explorer.setShopOpen(false);
         p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64));
@@ -530,7 +535,7 @@ public class TowerGameTests {
         com.zombicity.stats.PlayerStats.setLevel(p, INT, 0);
         int total = 0;
         for (var st : com.zombicity.stats.PlayerStats.Stat.values()) total += st.totalPrice();
-        check(h, total > 3051, "maxear todo cuesta " + total + " pedazos: mas de lo que da subir los 100 pisos (~3051)");
+        check(h, total > 3628, "maxear todo cuesta " + total + " pedazos: mas de lo que da subir los 100 pisos (~3628)");
         // Fuerza: el mismo golpe pega mas
         Zombie dummy1 = EntityType.ZOMBIE.create(level), dummy2 = EntityType.ZOMBIE.create(level);
         for (Zombie d : List.of(dummy1, dummy2)) { d.moveTo(base.getX() + 0.5, base.getY(), base.getZ() - 2.5); d.setNoAi(true); level.addFreshEntity(d); }
@@ -727,5 +732,239 @@ public class TowerGameTests {
                 "una segunda muerte no borra ni duplica las mejoras");
         server.getPlayerList().remove(np2);
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ espadas
+
+    private static net.minecraft.world.entity.monster.Husk dummy(ServerLevel level, BlockPos base, double dx, double dz) {
+        net.minecraft.world.entity.monster.Husk husk = EntityType.HUSK.create(level);
+        husk.moveTo(base.getX() + 0.5 + dx, base.getY(), base.getZ() + 0.5 + dz, 180.0F, 0.0F);
+        husk.setNoAi(true);
+        level.addFreshEntity(husk);
+        return husk;
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "i_swords")
+    public static void riftSwords(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        ServerPlayer p = realPlayer(h, "espadachin");
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F); // mira hacia +Z
+        p.setYRot(0.0F);
+        p.getInventory().clearContent();
+        var MAIN = net.minecraft.world.InteractionHand.MAIN_HAND;
+
+        // --- Colmillo Oxidado: solo dano (7, mas que la de hierro)
+        double fang = ModItems.RUSTY_FANG.get().getDefaultAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum() + 1.0D;
+        double iron = Items.IRON_SWORD.getDefaultAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum() + 1.0D;
+        check(h, fang == 7.0D && fang > iron, "el Colmillo Oxidado pega " + fang + " (hierro: " + iron + ")");
+
+        // --- Filo de Obsidiana Ignea: onda de llamas hacia adelante
+        var front1 = dummy(level, base, 0, 3);
+        var front2 = dummy(level, base, 1.5, 5);
+        var behind = dummy(level, base, 0, -3);
+        p.setItemInHand(MAIN, new ItemStack(ModItems.BLAZE_OBSIDIAN_SWORD.get()));
+        p.getMainHandItem().use(level, p, MAIN);
+        AABB around = new AABB(base).inflate(10);
+        check(h, level.getEntitiesOfClass(com.zombicity.entity.FlameWave.class, around).size() == 1, "click derecho lanza una onda de llamas");
+        check(h, p.getCooldowns().isOnCooldown(ModItems.BLAZE_OBSIDIAN_SWORD.get()), "y queda en espera");
+        float fullHp = p.getHealth();
+        h.runAfterDelay(14, () -> {
+            check(h, front1.getHealth() <= front1.getMaxHealth() - 7 && front1.isOnFire()
+                    && front2.getHealth() <= front2.getMaxHealth() - 7 && front2.isOnFire(),
+                    "la onda quema a los de enfrente (" + front1.getHealth() + ", " + front2.getHealth() + ")");
+            check(h, behind.getHealth() == behind.getMaxHealth() && p.getHealth() == fullHp, "no toca a los de atras ni al jugador");
+            List.of(front1, front2, behind).forEach(Entity::discard);
+            vampire(h, level, base, p);
+        });
+    }
+
+    private static void vampire(GameTestHelper h, ServerLevel level, BlockPos base, ServerPlayer p) {
+        var victim = dummy(level, base, 0, 2);
+        ItemStack sword = new ItemStack(ModItems.VAMPIRE_SWORD.get());
+        p.setHealth(8.0F);
+        sword.hurtEnemy(victim, p);
+        AABB around = new AABB(base).inflate(10);
+        check(h, level.getEntitiesOfClass(com.zombicity.entity.LifeOrb.class, around).size() == 1
+                && victim.getHealth() == victim.getMaxHealth() - com.zombicity.item.sword.VampireSwordItem.DRAIN,
+                "la vampirica le roba vida y sale un orbe de vida");
+        check(h, p.getCooldowns().isOnCooldown(ModItems.VAMPIRE_SWORD.get()), "y entra en enfriamiento");
+        h.runAfterDelay(40, () -> {
+            check(h, p.getHealth() >= 8.0F + com.zombicity.item.sword.VampireSwordItem.HEAL - 0.01F
+                    && level.getEntitiesOfClass(com.zombicity.entity.LifeOrb.class, around).isEmpty(),
+                    "el orbe llega al jugador y lo cura (" + p.getHealth() + ")");
+            float hp = victim.getHealth();
+            sword.hurtEnemy(victim, p);
+            check(h, level.getEntitiesOfClass(com.zombicity.entity.LifeOrb.class, around).isEmpty() && victim.getHealth() == hp,
+                    "durante el enfriamiento no roba");
+            victim.discard();
+            ruby(h, level, base, p);
+        });
+    }
+
+    private static void ruby(GameTestHelper h, ServerLevel level, BlockPos base, ServerPlayer p) {
+        var a = dummy(level, base, 0, 2.5);
+        var b = dummy(level, base, 1.5, 3.5);
+        var c = dummy(level, base, -4, 2);
+        p.setHealth(p.getMaxHealth());
+        ItemStack sword = new ItemStack(ModItems.RUBY_SWORD.get());
+        for (int i = 0; i < 2; i++) sword.hurtEnemy(a, p);
+        check(h, com.zombicity.entity.RubyCrystal.on(a) == null, "con 2 golpes todavia no hay cristal");
+        sword.hurtEnemy(a, p);
+        check(h, com.zombicity.entity.RubyCrystal.on(a) != null && com.zombicity.magic.Freeze.isFrozen(a),
+                "el tercer golpe seguido lo encierra en rubi y lo congela");
+        // Combo cortado: si pasan mas de 3 segundos se empieza de cero
+        sword.hurtEnemy(c, p);
+        c.getPersistentData().putLong(com.zombicity.item.sword.RubySwordItem.TAG_LAST, level.getGameTime() - 100);
+        sword.hurtEnemy(c, p);
+        sword.hurtEnemy(c, p);
+        check(h, com.zombicity.entity.RubyCrystal.on(c) == null, "si se deja pasar mucho tiempo, el combo se corta");
+        AABB around = new AABB(base).inflate(10);
+        h.runAfterDelay(5, () -> {
+            check(h, a.isNoAi() && level.getEntitiesOfClass(com.zombicity.entity.RubyCrystal.class, around).size() == 1, "el cristal sigue ahi y el zombi quieto");
+            float hpA = a.getHealth(), hpB = b.getHealth(), hpP = p.getHealth();
+            sword.hurtEnemy(a, p);
+            check(h, level.getEntitiesOfClass(com.zombicity.entity.RubyBurst.class, around).size() == 1
+                    && com.zombicity.entity.RubyCrystal.on(a) == null, "pegarle al cristal lo hace explotar");
+            check(h, a.getHealth() < hpA - 8 && b.getHealth() < hpB - 4, "la explosion lastima al encerrado y a los de al lado ("
+                    + (hpA - a.getHealth()) + ", " + (hpB - b.getHealth()) + ")");
+            check(h, p.getHealth() == hpP, "la explosion no lastima al jugador");
+            h.runAfterDelay(3, () -> {
+                check(h, level.getEntitiesOfClass(com.zombicity.entity.RubyCrystal.class, around).isEmpty() && !com.zombicity.magic.Freeze.isFrozen(a),
+                        "el cristal se rompio y el zombi ya no esta congelado");
+                List.of(a, b, c).forEach(Entity::discard);
+                wither(h, level, base, p);
+            });
+        });
+    }
+
+    private static void wither(GameTestHelper h, ServerLevel level, BlockPos base, ServerPlayer p) {
+        var foe = dummy(level, base, 0, 7);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.WITHER_SWORD.get()));
+        p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        AABB around = new AABB(base).inflate(24);
+        List<com.zombicity.entity.AllyWither> allies = level.getEntitiesOfClass(com.zombicity.entity.AllyWither.class, around);
+        check(h, allies.size() == com.zombicity.item.sword.WitherSwordItem.ALLIES, "click derecho invoca 2 withers aliados");
+        check(h, p.getCooldowns().isOnCooldown(ModItems.WITHER_SWORD.get()), "y la espada queda en espera");
+        com.zombicity.entity.AllyWither ally = allies.get(0);
+        check(h, !ally.hurt(level.damageSources().playerAttack(p), 5.0F) && ally.getHealth() == ally.getMaxHealth(), "los jugadores no lastiman a los aliados");
+        float hpP = p.getHealth();
+        h.runAfterDelay(120, () -> {
+            check(h, !foe.isAlive() || foe.getHealth() < foe.getMaxHealth(), "los withers le disparan a los monstruos (" + foe.getHealth() + ")");
+            check(h, p.getHealth() >= hpP, "y nunca al jugador");
+            check(h, level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around,
+                    e -> e.getItem().is(Items.NETHER_STAR)).isEmpty(), "no sueltan estrellas del Nether");
+            for (var w : level.getEntitiesOfClass(com.zombicity.entity.AllyWither.class, around)) w.tickCount = com.zombicity.entity.AllyWither.LIFETIME;
+            h.runAfterDelay(3, () -> {
+                check(h, level.getEntitiesOfClass(com.zombicity.entity.AllyWither.class, around).isEmpty(), "a los 20 segundos se van");
+                level.getEntitiesOfClass(com.zombicity.entity.AllySkull.class, around).forEach(Entity::discard);
+                foe.discard();
+                swordShop(h, level, base, p);
+            });
+        });
+    }
+
+    private static void swordShop(GameTestHelper h, ServerLevel level, BlockPos base, ServerPlayer p) {
+        var roll = new Object() {
+            float chance(ShopType t, int tier, net.minecraft.world.Difficulty d, float luck) {
+                return com.zombicity.menu.SwordRoll.chance(t, tier, d, luck);
+            }
+        };
+        var N = net.minecraft.world.Difficulty.NORMAL;
+        check(h, roll.chance(ShopType.WEAPONS, 0, N, 0) > roll.chance(ShopType.FOOD, 0, N, 0), "la tienda de armas trae espada mas seguido");
+        check(h, roll.chance(ShopType.WEAPONS, 3, N, 0) > roll.chance(ShopType.WEAPONS, 0, N, 0), "las tiendas de arriba traen espada mas seguido");
+        check(h, roll.chance(ShopType.FOOD, 1, net.minecraft.world.Difficulty.HARD, 0) < roll.chance(ShopType.FOOD, 1, N, 0)
+                && roll.chance(ShopType.FOOD, 1, N, 0) < roll.chance(ShopType.FOOD, 1, net.minecraft.world.Difficulty.EASY, 0),
+                "en dificil salen menos y en facil mas");
+        check(h, roll.chance(ShopType.FOOD, 1, N, 3) > roll.chance(ShopType.FOOD, 1, N, 0), "la suerte hace que salgan mas");
+        var R = com.zombicity.menu.SwordRoll.Sword.RUBY;
+        var W = com.zombicity.menu.SwordRoll.Sword.WITHER;
+        check(h, com.zombicity.menu.SwordRoll.price(W, net.minecraft.world.Difficulty.HARD) > com.zombicity.menu.SwordRoll.price(W, N)
+                && com.zombicity.menu.SwordRoll.price(W, N) >= 1000, "las espadas son caras, y en dificil mas");
+        net.minecraft.util.RandomSource rnd = net.minecraft.util.RandomSource.create(99);
+        int[] low = new int[5], lucky = new int[5], plain = new int[5];
+        for (int i = 0; i < 4000; i++) {
+            low[com.zombicity.menu.SwordRoll.pick(rnd, 0, 0).ordinal()]++;
+            plain[com.zombicity.menu.SwordRoll.pick(rnd, 3, 0).ordinal()]++;
+            lucky[com.zombicity.menu.SwordRoll.pick(rnd, 3, 4).ordinal()]++;
+        }
+        check(h, low[R.ordinal()] == 0 && low[W.ordinal()] == 0 && low[0] > 2000, "en las primeras tiendas sale el Colmillo, nunca rubi ni wither");
+        check(h, lucky[W.ordinal()] > plain[W.ordinal()] * 1.3, "con suerte salen mas las raras (" + plain[W.ordinal()] + " -> " + lucky[W.ordinal()] + ")");
+        boolean free = true;
+        for (ShopType type : ShopType.values())
+            for (int tier = 0; tier < com.zombicity.menu.ShopCatalog.TIERS; tier++)
+                for (var o : com.zombicity.menu.ShopCatalog.offers(type, tier)) if (o.slot() == com.zombicity.menu.SwordRoll.SLOT) free = false;
+        check(h, free, "ningun catalogo usa el hueco de la espada");
+
+        // --- Explorador que trae espada
+        ExplorerEntity explorer = ModEntities.EXPLORER.get().create(level);
+        explorer.moveTo(base.getX() + 2.5, base.getY(), base.getZ() + 0.5);
+        explorer.setup(ShopType.FOOD, true, 2);
+        explorer.setSpecial(new com.zombicity.menu.SwordRoll.Special(R.ordinal(), 800));
+        level.addFreshEntity(explorer);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        explorer.saveWithoutId(tag);
+        ExplorerEntity copy = ModEntities.EXPLORER.get().create(level);
+        copy.load(tag);
+        check(h, copy.getSpecial().equals(explorer.getSpecial()), "la espada del explorador se guarda con el mundo");
+        p.getInventory().clearContent();
+        ShopMenu menu = new ShopMenu(2, p.getInventory(), explorer);
+        check(h, menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().is(ModItems.RUBY_SWORD.get())
+                && menu.offerAt(com.zombicity.menu.SwordRoll.SLOT).price() == 800, "la espada aparece en la vitrina con su precio");
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64 * 13));
+        check(h, menu.buy(p, com.zombicity.menu.SwordRoll.SLOT) && p.getInventory().countItem(ModItems.RUBY_SWORD.get()) == 1
+                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 64 * 13 - 800, "se compra con pedazos");
+        check(h, !explorer.getSpecial().present() && !menu.buy(p, com.zombicity.menu.SwordRoll.SLOT)
+                && menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().isEmpty(), "es unica: no se puede comprar dos veces");
+        explorer.discard();
+
+        // --- Torre mas dificil
+        check(h, TowerManager.baseWave(30) == 24 && TowerManager.maxEmpoweredPerPlayer(10) == 1
+                && TowerManager.maxEmpoweredPerPlayer(80) == 3, "mas zombis y mas potenciados arriba");
+        check(h, TowerManager.difficultyHealth(net.minecraft.world.Difficulty.HARD) > 1.0D
+                && TowerManager.difficultyHealth(net.minecraft.world.Difficulty.EASY) < 1.0D, "la vida de los zombis depende de la dificultad");
+        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 0).get(0).price() == Math.round(12 * com.zombicity.menu.ShopCatalog.PRICE_SCALE),
+                "la tienda subio de precio");
+        killAndRemove(p);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ momia
+
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "j_mummy")
+    public static void mummyBats(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        ServerPlayer p = realPlayer(h, "arqueologo");
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        p.getInventory().clearContent();
+        com.zombicity.entity.MummyZombie mummy = ModEntities.MUMMY_ZOMBIE.get().create(level);
+        mummy.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 6.5, 180.0F, 0.0F);
+        mummy.setNoAi(true);
+        level.addFreshEntity(mummy);
+        mummy.setTarget(p);
+        int made = mummy.releaseBats();
+        AABB around = new AABB(base).inflate(24);
+        var bats = level.getEntitiesOfClass(com.zombicity.entity.CurseBat.class, around);
+        check(h, made == 3 && bats.size() == 3 && mummy.livingBats() == 3, "la momia suelta 3 murcielagos (" + made + ")");
+        check(h, bats.stream().allMatch(b -> b.getTarget() == p), "los murcielagos van por el jugador");
+        check(h, com.zombicity.item.sword.RiftSwordItem.isFoe(bats.get(0), p), "los poderes de las espadas tambien les pegan");
+        for (int i = 0; i < 5; i++) mummy.releaseBats();
+        check(h, mummy.livingBats() == com.zombicity.entity.MummyZombie.MAX_BATS, "como maximo " + com.zombicity.entity.MummyZombie.MAX_BATS + " a la vez");
+        check(h, ShardDrops.amountFor(mummy) == 3, "la momia vale 3 pedazos");
+        float hp = p.getHealth();
+        h.runAfterDelay(120, () -> {
+            check(h, p.getHealth() < hp, "los murcielagos muerden al jugador (" + hp + " -> " + p.getHealth() + ")");
+            mummy.kill();
+            h.runAfterDelay(2, () -> {
+                check(h, level.getEntitiesOfClass(com.zombicity.entity.CurseBat.class, around).isEmpty(), "si la momia muere, sus murcielagos se deshacen");
+                var items = level.getEntitiesOfClass(ItemEntity.class, around, e -> !e.getItem().is(Items.ROTTEN_FLESH));
+                check(h, items.isEmpty(), "los murcielagos no sueltan nada " + items.stream().map(e -> e.getItem().toString()).toList());
+                killAndRemove(p);
+                h.succeed();
+            });
+        });
     }
 }

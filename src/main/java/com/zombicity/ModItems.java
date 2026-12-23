@@ -3,6 +3,11 @@ package com.zombicity;
 import com.zombicity.item.AncientTomeItem;
 import com.zombicity.item.RedDiamondItem;
 import com.zombicity.item.ZombieHammerItem;
+import com.zombicity.item.sword.FlameSwordItem;
+import com.zombicity.item.sword.RiftSwordItem;
+import com.zombicity.item.sword.RubySwordItem;
+import com.zombicity.item.sword.VampireSwordItem;
+import com.zombicity.item.sword.WitherSwordItem;
 import com.zombicity.magic.RuneItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -34,6 +39,23 @@ public final class ModItems {
     public static final RegistryObject<Item> ZOMBIE_HAMMER = ITEMS.register("zombie_hammer",
             () -> new ZombieHammerItem(new Item.Properties().rarity(Rarity.RARE)));
 
+    // ---- Espadas de La Grieta (solo en las tiendas, ver SwordRoll) ----
+    /** Colmillo Oxidado: la primera. Solo pega mas fuerte. */
+    public static final RegistryObject<Item> RUSTY_FANG = ITEMS.register("rusty_fang",
+            () -> new RiftSwordItem(600, 7, 1.6F, 2, new Item.Properties().rarity(Rarity.UNCOMMON)));
+    /** Filo de Obsidiana Ignea: onda de llamas con click derecho. */
+    public static final RegistryObject<Item> BLAZE_OBSIDIAN_SWORD = ITEMS.register("blaze_obsidian_sword",
+            () -> new FlameSwordItem(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    /** Espada Vampirica: roba vida y te cura (con enfriamiento). */
+    public static final RegistryObject<Item> VAMPIRE_SWORD = ITEMS.register("vampire_sword",
+            () -> new VampireSwordItem(new Item.Properties().rarity(Rarity.RARE)));
+    /** Espada de Rubi: combo de 3 golpes = cristal de rubi; golpe al cristal = explosion. */
+    public static final RegistryObject<Item> RUBY_SWORD = ITEMS.register("ruby_sword",
+            () -> new RubySwordItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    /** Espada del Wither: invoca 2 withers aliados. */
+    public static final RegistryObject<Item> WITHER_SWORD = ITEMS.register("wither_sword",
+            () -> new WitherSwordItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
     // ---- Runas (un solo uso) ----
     public static final RegistryObject<Item> RUNE_HEAL = rune("rune_heal", RuneItem.Kind.HEAL, Rarity.UNCOMMON);
     public static final RegistryObject<Item> RUNE_REGEN = rune("rune_regen", RuneItem.Kind.REGEN, Rarity.UNCOMMON);
@@ -63,6 +85,8 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.RUNNER_ZOMBIE, 0x4E8A3A, 0x1A1A1A, new Item.Properties()));
     public static final RegistryObject<Item> BRUTE_ZOMBIE_SPAWN_EGG = ITEMS.register("brute_zombie_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.BRUTE_ZOMBIE, 0x141414, 0x6E1414, new Item.Properties()));
+    public static final RegistryObject<Item> MUMMY_ZOMBIE_SPAWN_EGG = ITEMS.register("mummy_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MUMMY_ZOMBIE, 0xC9A66B, 0x3A2A1A, new Item.Properties()));
     public static final RegistryObject<Item> EXPLORER_SPAWN_EGG = ITEMS.register("explorer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.EXPLORER, 0x6B4A2B, 0xB02020, new Item.Properties()));
 

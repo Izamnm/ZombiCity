@@ -132,6 +132,13 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             for (ShopCatalog.Offer offer : menu.offers()) {
                 Slot slot = menu.getSlot(offer.slot());
                 int x = leftPos + slot.x, y = topPos + slot.y;
+                if (offer.slot() == com.zombicity.menu.SwordRoll.SLOT) {
+                    // La espada especial: marco dorado que late
+                    float pulse = 0.5F + 0.5F * net.minecraft.util.Mth.sin((System.currentTimeMillis() % 100000L) / 250.0F);
+                    int gold = ((int) (0x90 + 0x60 * pulse) << 24) | 0xFFC020;
+                    g.fill(x - 2, y - 2, x + 18, y + 18, gold);
+                    g.fill(x - 1, y - 1, x + 17, y + 17, 0xFF2A0C08);
+                }
                 g.fill(x - 1, y - 1, x + 17, y + 17, !free() && shards < offer.price() ? 0x60FF2020 : 0x4020FF60);
             }
         } else {
@@ -199,6 +206,9 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             ShopCatalog.Offer offer = menu.offerAt(hoveredSlot.index);
             if (offer != null) {
                 lines.add(Component.empty());
+                if (offer.slot() == com.zombicity.menu.SwordRoll.SLOT) {
+                    lines.add(Component.translatable("zombicity.shop.unique").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                }
                 lines.add(Component.translatable("zombicity.shop.price", offer.price()).withStyle(ChatFormatting.RED));
                 lines.add(Component.translatable(menu.isOpen() ? "zombicity.shop.click_to_buy" : "zombicity.shop.closed")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));

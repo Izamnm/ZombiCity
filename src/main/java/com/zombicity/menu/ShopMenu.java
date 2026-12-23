@@ -46,21 +46,27 @@ public class ShopMenu extends AbstractContainerMenu {
     private final int tier;
     private final Player player;
     private final DataSlot open = DataSlot.standalone();
+    /** 1 mientras la espada especial siga a la venta (se vende una sola vez). */
+    private final DataSlot specialLeft = DataSlot.standalone();
+    private final SwordRoll.Special special;
     private final DataSlot[] statLevels = new DataSlot[PlayerStats.Stat.values().length];
     private final Container stock = new SimpleContainer(SALE_SLOTS);
 
     public ShopMenu(int id, Inventory inv, ExplorerEntity explorer) {
-        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier());
+        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial());
     }
 
-    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier) {
+    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier, SwordRoll.Special special) {
         super(ModMenus.SHOP.get(), id);
         this.explorer = explorer;
         this.type = type;
         this.tier = tier;
+        this.special = special;
         this.player = inv.player;
         open.set(isOpen ? 1 : 0);
         addDataSlot(open);
+        specialLeft.set(special.present() ? 1 : 0);
+        addDataSlot(specialLeft);
         for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
             DataSlot slot = DataSlot.standalone();
             slot.set(PlayerStats.level(player, stat));
@@ -89,7 +95,8 @@ public class ShopMenu extends AbstractContainerMenu {
         ShopType type = ShopType.byId(buf.readVarInt());
         boolean isOpen = buf.readBoolean();
         int tier = buf.readVarInt();
-        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen, tier);
+        SwordRoll.Special special = new SwordRoll.Special(buf.readVarInt(), buf.readVarInt());
+        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen, tier, special);
     }
 
     public ShopType getShopType() {
@@ -100,12 +107,37 @@ public class ShopMenu extends AbstractContainerMenu {
         return tier;
     }
 
+    /** Lo del catalogo y, si queda, la espada especial. */
     public List<ShopCatalog.Offer> offers() {
-        return ShopCatalog.offers(type, tier);
+        List<ShopCatalog.Offer> offers = new java.util.ArrayList<>(ShopCatalog.offers(type, tier));
+        if (hasSpecial()) offers.add(specialOffer());
+        return offers;
     }
 
     public ShopCatalog.Offer offerAt(int slot) {
+        if (slot == SwordRoll.SLOT && hasSpecial()) return specialOffer();
         return ShopCatalog.offerAt(type, tier, slot);
+    }
+
+    public boolean hasSpecial() {
+        if (!special.present() || specialLeft.get() != 1) return false;
+        // En el servidor manda el explorador: si otro jugador ya se la llevo, ya no esta
+        return explorer == null || player.level().isClientSide || explorer.getSpecial().present();
+    }
+
+    /** Si otro jugador compro la espada mientras esta tienda estaba abierta, se quita de la vitrina. */
+    @Override
+    public void broadcastChanges() {
+        if (explorer != null && !player.level().isClientSide && specialLeft.get() == 1 && !explorer.getSpecial().present()) {
+            specialLeft.set(0);
+            stock.setItem(SwordRoll.SLOT, ItemStack.EMPTY);
+        }
+        super.broadcastChanges();
+    }
+
+    private ShopCatalog.Offer specialOffer() {
+        SwordRoll.Sword sword = special.type();
+        return new ShopCatalog.Offer(SwordRoll.SLOT, sword::stack, special.price());
     }
 
     public boolean isOpen() {
@@ -216,6 +248,13 @@ public class ShopMenu extends AbstractContainerMenu {
         }
         if (!pay(player, offer.price())) return false;
         ItemStack bought = offer.stack().get();
+        if (slot == SwordRoll.SLOT && hasSpecial()) {
+            // La espada es unica: se la lleva quien la compra
+            specialLeft.set(0);
+            stock.setItem(slot, ItemStack.EMPTY);
+            explorer.setSpecial(SwordRoll.Special.NONE);
+            player.level().playSound(null, explorer.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6F, 1.0F);
+        }
         if (!player.getInventory().add(bought)) player.drop(bought, false);
         player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);

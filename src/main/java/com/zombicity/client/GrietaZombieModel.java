@@ -1,6 +1,5 @@
 package com.zombicity.client;
 
-import com.zombicity.entity.NecromancerZombie;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,7 +15,7 @@ public class GrietaZombieModel<T extends Zombie> extends PlayerModel<T> {
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        if (entity instanceof NecromancerZombie necro && necro.isCasting()) {
+        if (entity instanceof com.zombicity.entity.Caster caster && caster.isCasting()) {
             // Brazos arriba mientras invoca (como los conjuradores)
             float wave = Mth.cos(ageInTicks * 0.6662F) * 0.25F;
             rightArm.xRot = wave;

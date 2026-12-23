@@ -50,6 +50,7 @@ public final class TowerEvents {
             TowerManager.leave(player);
         }
         if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
+        if (event.getEntity() instanceof com.zombicity.entity.MummyZombie mummy && !mummy.level().isClientSide) mummy.dispelBats();
         if (!event.getEntity().level().isClientSide) TowerManager.leaveEmpoweredTeam(event.getEntity());
     }
 

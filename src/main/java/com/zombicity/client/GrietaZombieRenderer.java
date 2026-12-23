@@ -26,6 +26,7 @@ public class GrietaZombieRenderer<T extends Zombie> extends HumanoidMobRenderer<
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)),
                 ctx.getModelManager()));
+        addLayer(new com.zombicity.client.fx.ZombieFxLayer<>(this));
         this.texture = new ResourceLocation(ZombiCity.MODID, "textures/entity/" + textureName + ".png");
     }
 

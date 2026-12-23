@@ -21,13 +21,13 @@ import java.util.UUID;
 public final class PlayerStats {
     public enum Stat {
         /** +1 de vida maxima (medio corazon) por nivel. */
-        HEALTH("health", 40, 4, 1.0F, ChatFormatting.RED),
+        HEALTH("health", 40, 5, 1.2F, ChatFormatting.RED),
         /** +5% de dano por nivel (cuerpo a cuerpo, flechas y runas). */
-        STRENGTH("strength", 30, 6, 2.0F, ChatFormatting.GOLD),
+        STRENGTH("strength", 30, 7, 2.5F, ChatFormatting.GOLD),
         /** +5% de velocidad por nivel, hasta x2.5. */
-        SPEED("speed", 30, 5, 1.5F, ChatFormatting.AQUA),
+        SPEED("speed", 30, 6, 1.8F, ChatFormatting.AQUA),
         /** +5% de probabilidad por nivel de que un zombi suelte un pedazo extra. */
-        INTELLIGENCE("intelligence", 10, 15, 10.0F, ChatFormatting.LIGHT_PURPLE);
+        INTELLIGENCE("intelligence", 10, 18, 12.0F, ChatFormatting.LIGHT_PURPLE);
 
         public final String id;
         public final int maxLevel;
