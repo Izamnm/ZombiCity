@@ -64,6 +64,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.CELESTIAL_BLOCK.get(), com.zombicity.client.boss.CelestialBlockRenderer::new);
         event.registerEntityRenderer(ModEntities.SHOCKWAVE.get(), com.zombicity.client.boss.ShockwaveRenderer::new);
         event.registerEntityRenderer(ModEntities.FALLEN_SOUL.get(), com.zombicity.client.boss.FallenSoulRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPECTRAL_WOLF.get(), SpectralWolfRenderer::new);
         event.registerEntityRenderer(ModEntities.MUMMY_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "mummy_zombie"));
         event.registerEntityRenderer(ModEntities.CURSE_BAT.get(), com.zombicity.client.fx.CurseBatRenderer::new);
         event.registerEntityRenderer(ModEntities.RUNE_CIRCLE.get(), com.zombicity.client.fx.RuneCircleRenderer::new);

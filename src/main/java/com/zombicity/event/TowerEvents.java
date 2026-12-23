@@ -155,7 +155,10 @@ public final class TowerEvents {
         }
         // Eventos del piso (tesoro, luna de sangre...) y Nueva partida+ multiplican; el ladron suelta lo robado
         int base = ShardDrops.amountFor(entity);
-        float fortune = event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity k
+        // Si lo mato tu lobo fantasma (o cualquier mascota tuya), cuenta tu fortuna
+        net.minecraft.world.entity.Entity killerEntity = event.getSource().getEntity();
+        if (killerEntity instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() != null) killerEntity = pet.getOwner();
+        float fortune = killerEntity instanceof net.minecraft.world.entity.LivingEntity k
                 ? com.zombicity.effect.ModEffects.fortuneMultiplier(k) : 1.0F;
         float mult = fortune * com.zombicity.tower.TowerManager.eventFor(entity).shardMultiplier
                 * (1 + com.zombicity.tower.GrietaProgress.get(entity.getServer()).corruption);

@@ -31,7 +31,7 @@ public class RuneItem extends Item {
         HEAL, REGEN, ABSORPTION, SPEED,
         FIRE_1, FIRE_2, FIRE_3,
         ICE_1, ICE_2, ICE_3,
-        FATE
+        FATE, WOLVES
     }
 
     private final Kind kind;
@@ -82,6 +82,16 @@ public class RuneItem extends Item {
             case ICE_2 -> shoot(level, player, true, 7.0F, 1);
             case ICE_3 -> shoot(level, player, true, 7.0F, 3);
             case FATE -> FateRune.roll(level, player, level.random);
+            case WOLVES -> {
+                // 3 lobos fantasma alrededor del jugador
+                for (int i = 0; i < 3; i++) {
+                    double a = Math.toRadians(player.getYRot() + 90 + (i - 1) * 60);
+                    com.zombicity.entity.SpectralWolf.summon(level, player, player.getX() + Math.cos(a) * 1.6D,
+                            player.getY(), player.getZ() + Math.sin(a) * 1.6D);
+                }
+                level.playSound(null, player.blockPosition(), SoundEvents.WOLF_HOWL, SoundSource.PLAYERS, 1.0F, 1.2F);
+                level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0F, 0.8F);
+            }
         }
         return true;
     }

@@ -475,9 +475,9 @@ public class TowerGameTests {
         explorer.setup(ShopType.ARCANE, true);
         level.addFreshEntity(explorer);
         ShopMenu menu = new ShopMenu(1, p.getInventory(), explorer);
-        check(h, menu.getSlot(1).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(14).getItem().is(ModItems.RUNE_FATE.get()),
+        check(h, menu.getSlot(1).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(15).getItem().is(ModItems.RUNE_FATE.get()),
                 "la tienda de runas muestra sus runas");
-        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 11 + 4, "vende 11 runas distintas (+ 4 pociones del estante)");
+        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 12 + 4, "vende 12 runas distintas (+ 4 pociones del estante)");
         // Todas las tiendas, en sus 4 niveles, tienen cosas validas
         boolean catalogOk = true;
         StringBuilder sizes = new StringBuilder();
@@ -1300,6 +1300,73 @@ public class TowerGameTests {
                 var weapons = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 0);
                 check(h, weapons.stream().filter(o -> o.stack().get().getItem() instanceof com.zombicity.item.potion.GrietaPotionItem).count() == 4,
                         "cualquier explorador trae 4 pociones basicas");
+
+                // Limite de compra: 3 de vida menor por jugador en cada explorador
+                com.zombicity.tower.ShardWallet.set(p, 500);
+                com.zombicity.entity.ExplorerEntity shop = ModEntities.EXPLORER.get().create(level);
+                shop.moveTo(base.getX() + 2.5, base.getY(), base.getZ() + 0.5);
+                shop.setup(ShopType.WEAPONS, true);
+                level.addFreshEntity(shop);
+                ShopMenu m = new ShopMenu(2, p.getInventory(), shop);
+                int healSlot = weapons.stream().filter(o -> o.stack().get().is(ModItems.POTION_HEAL_SMALL.get())).findFirst().get().slot();
+                boolean three = m.buy(p, healSlot) && m.buy(p, healSlot) && m.buy(p, healSlot);
+                int shardsBefore = com.zombicity.tower.ShardWallet.get(p);
+                boolean fourth = m.buy(p, healSlot);
+                check(h, three && !fourth && com.zombicity.tower.ShardWallet.get(p) == shardsBefore && m.left(healSlot) == 0,
+                        "se pueden comprar 3 de vida menor y la cuarta no (ni se cobra)");
+                check(h, new ShopMenu(3, p.getInventory(), shop).left(healSlot) == 0, "cerrar y abrir la tienda no repone el limite");
+                com.zombicity.entity.ExplorerEntity next = ModEntities.EXPLORER.get().create(level);
+                next.setup(ShopType.WEAPONS, true);
+                check(h, new ShopMenu(4, p.getInventory(), next).left(healSlot) == 3, "el siguiente explorador trae pociones nuevas");
+                net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+                shop.saveWithoutId(saved);
+                com.zombicity.entity.ExplorerEntity loaded = ModEntities.EXPLORER.get().create(level);
+                loaded.load(saved);
+                check(h, loaded.bought(p.getUUID(), healSlot) == 3, "el limite se guarda con el mundo");
+                shop.discard();
+                level.getServer().getPlayerList().remove(p);
+                h.succeed();
+            });
+        });
+    }
+
+
+    // ------------------------------------------------------------------ runa de los lobos
+
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "o_wolves")
+    public static void wolfRune(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "domador");
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        p.getAbilities().invulnerable = true;
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.RUNE_WOLVES.get()));
+        ModItems.RUNE_WOLVES.get().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        var box = new net.minecraft.world.phys.AABB(base).inflate(12);
+        java.util.List<com.zombicity.entity.SpectralWolf> wolves = level.getEntitiesOfClass(com.zombicity.entity.SpectralWolf.class, box, w -> w.getOwner() == p);
+        check(h, wolves.size() == 3 && p.getMainHandItem().isEmpty(), "la runa invoca 3 lobos fantasma y se gasta (" + wolves.size() + ")");
+        check(h, wolves.stream().allMatch(w -> w.isTame() && !w.isOrderedToSit()), "los lobos son tuyos y te siguen");
+        var tame = level.getServer().getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation("husbandry/tame_an_animal"));
+        check(h, tame == null || !p.getAdvancements().getOrStartProgress(tame).isDone(), "invocarlos no da el logro de domar un animal");
+        com.zombicity.entity.SpectralWolf first = wolves.get(0);
+        check(h, first.getMaxHealth() == 30.0F && first.getHealth() == 30.0F
+                && first.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == 6.0D,
+                "cada lobo tiene 30 de vida y 6 de dano (" + first.getMaxHealth() + ", " + first.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) + ")");
+        float hp = first.getHealth();
+        first.hurt(level.damageSources().playerAttack(p), 10.0F);
+        check(h, first.getHealth() == hp, "no puedes lastimar a tus lobos por accidente");
+
+        net.minecraft.world.entity.monster.Zombie zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        zombie.moveTo(base.getX() + 4.5, base.getY(), base.getZ() + 4.5);
+        zombie.setPersistenceRequired();
+        level.addFreshEntity(zombie);
+        float zhp = zombie.getHealth();
+        whenTrue(h, () -> !zombie.isAlive() || zombie.getHealth() < zhp, 200, () -> {
+            check(h, !zombie.isAlive() || zombie.getHealth() < zhp, "los lobos atacan a los zombis");
+            zombie.discard();
+            java.util.function.BooleanSupplier gone = () -> level.getEntitiesOfClass(com.zombicity.entity.SpectralWolf.class, box, w -> w.getOwner() == p).isEmpty();
+            whenTrue(h, gone, com.zombicity.entity.SpectralWolf.LIFETIME + 40, () -> {
+                check(h, gone.getAsBoolean(), "a los 20 s los lobos se desvanecen");
                 level.getServer().getPlayerList().remove(p);
                 h.succeed();
             });

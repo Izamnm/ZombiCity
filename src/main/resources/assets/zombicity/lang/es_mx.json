@@ -258,5 +258,18 @@
   "zombicity.potion.mystery.good": "Poción Misteriosa: ¡%s!",
   "zombicity.potion.mystery.bad": "Mala suerte... %s",
   "effect.zombicity.fortune": "Fortuna de la Grieta",
-  "effect.zombicity.invulnerable": "Invulnerable"
+  "effect.zombicity.invulnerable": "Invulnerable",
+  "item.zombicity.rune_wolves": "Runa de los Lobos",
+  "item.zombicity.rune_wolves.desc": "Invoca 3 lobos fantasma que pelean por ti durante 20 segundos.",
+  "entity.zombicity.spectral_wolf": "Lobo Fantasma",
+  "zombicity.stat.level": "Nv. %s/%s",
+  "zombicity.stat.how": "Gasta pedazos para subir de nivel",
+  "zombicity.stat.where": "Se suben con cualquier explorador",
+  "zombicity.stat.screen": "Tus stats",
+  "zombicity.stat.open": "Tus stats",
+  "zombicity.stat.back": "Volver",
+  "zombicity.stat.click": "Click para subir de nivel",
+  "zombicity.stat.poor": "No te alcanzan los pedazos",
+  "zombicity.shop.sold_out": "Agotada: este explorador ya no tiene más para ti",
+  "zombicity.shop.left": "Quedan %s de %s (por explorador)"
 }

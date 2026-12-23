@@ -15,6 +15,13 @@ public class ExplorerRenderer extends HumanoidMobRenderer<ExplorerEntity, Player
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
     }
 
+    /** Con su tienda abierta no se ve el nombre (si no, se dibuja encima de la pantalla y del retrato). */
+    @Override
+    protected boolean shouldShowName(ExplorerEntity entity) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof ShopScreen) return false;
+        return super.shouldShowName(entity);
+    }
+
     @Override
     public ResourceLocation getTextureLocation(ExplorerEntity entity) {
         return TEXTURE;

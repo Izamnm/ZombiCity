@@ -258,5 +258,18 @@
   "zombicity.potion.mystery.good": "Mystery Potion: %s!",
   "zombicity.potion.mystery.bad": "Bad luck... %s",
   "effect.zombicity.fortune": "Rift Fortune",
-  "effect.zombicity.invulnerable": "Invulnerable"
+  "effect.zombicity.invulnerable": "Invulnerable",
+  "item.zombicity.rune_wolves": "Rune of the Wolves",
+  "item.zombicity.rune_wolves.desc": "Summons 3 spectral wolves that fight for you for 20 seconds.",
+  "entity.zombicity.spectral_wolf": "Spectral Wolf",
+  "zombicity.stat.level": "Lv. %s/%s",
+  "zombicity.stat.how": "Spend shards to level up",
+  "zombicity.stat.where": "Level up at any Explorer",
+  "zombicity.stat.screen": "Your stats",
+  "zombicity.stat.open": "Your stats",
+  "zombicity.stat.back": "Back",
+  "zombicity.stat.click": "Click to level up",
+  "zombicity.stat.poor": "Not enough shards",
+  "zombicity.shop.sold_out": "Sold out: this explorer has no more for you",
+  "zombicity.shop.left": "%s of %s left (per explorer)"
 }

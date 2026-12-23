@@ -85,6 +85,7 @@ public final class ModItems {
     public static final RegistryObject<Item> RUNE_ICE_2 = rune("rune_ice_2", RuneItem.Kind.ICE_2, Rarity.RARE);
     public static final RegistryObject<Item> RUNE_ICE_3 = rune("rune_ice_3", RuneItem.Kind.ICE_3, Rarity.EPIC);
     public static final RegistryObject<Item> RUNE_FATE = rune("rune_fate", RuneItem.Kind.FATE, Rarity.EPIC);
+    public static final RegistryObject<Item> RUNE_WOLVES = rune("rune_wolves", RuneItem.Kind.WOLVES, Rarity.RARE);
     /** Solo para dibujar el proyectil de hielo (no se consigue). */
     // Pociones de La Grieta (click derecho, al instante)
     public static final RegistryObject<Item> POTION_HEAL_SMALL = ITEMS.register("potion_heal_small",

@@ -62,7 +62,7 @@ public final class PlayerStats {
         /** Que da el nivel {@code level} (para el tooltip). */
         public Component effect(int level) {
             return switch (this) {
-                case HEALTH -> Component.translatable("zombicity.stat.health.effect", level / 2.0F);
+                case HEALTH -> Component.translatable("zombicity.stat.health.effect", level % 2 == 0 ? String.valueOf(level / 2) : String.valueOf(level / 2.0F));
                 case STRENGTH -> Component.translatable("zombicity.stat.strength.effect", level * 5);
                 case SPEED -> Component.translatable("zombicity.stat.speed.effect", String.format("%.2f", 1.0F + level * 0.05F));
                 case INTELLIGENCE -> Component.translatable("zombicity.stat.intelligence.effect", level * 5);
@@ -84,6 +84,16 @@ public final class PlayerStats {
         return stats;
     }
 
+    /** El valor de la mejora sin texto, para el "→ siguiente" del panel: +1.5, +15%, x1.15, 15%. */
+    public static String shortValue(Stat stat, int level) {
+        return switch (stat) {
+            case HEALTH -> "+" + (level % 2 == 0 ? String.valueOf(level / 2) : String.valueOf(level / 2.0F));
+            case STRENGTH -> "+" + level * 5 + "%";
+            case SPEED -> "x" + String.format(java.util.Locale.ROOT, "%.2f", 1.0F + level * 0.05F);
+            case INTELLIGENCE -> level * 5 + "%";
+        };
+    }
+
     public static int level(Player player, Stat stat) {
         return Math.min(stat.maxLevel, data(player).getInt(stat.id));
     }
@@ -91,6 +101,7 @@ public final class PlayerStats {
     public static void setLevel(Player player, Stat stat, int level) {
         data(player).putInt(stat.id, Math.max(0, Math.min(stat.maxLevel, level)));
         apply(player);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.zombicity.tower.ShardWallet.sync(sp);
     }
 
     /** Pone los modificadores de vida y velocidad segun los niveles (se puede llamar las veces que sea). */

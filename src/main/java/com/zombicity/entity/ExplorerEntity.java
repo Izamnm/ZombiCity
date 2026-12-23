@@ -218,9 +218,30 @@ public class ExplorerEntity extends PathfinderMob {
         return SoundEvents.WANDERING_TRADER_HURT;
     }
 
+    /** Cuanto compro cada jugador de cada hueco con limite (las pociones). */
+    private final java.util.Map<java.util.UUID, int[]> bought = new java.util.HashMap<>();
+
+    public int bought(java.util.UUID player, int slot) {
+        int[] b = bought.get(player);
+        return b == null || slot < 0 || slot >= b.length ? 0 : b[slot];
+    }
+
+    public void addBought(java.util.UUID player, int slot) {
+        int[] b = bought.computeIfAbsent(player, k -> new int[com.zombicity.menu.ShopMenu.SALE_SLOTS]);
+        if (slot >= 0 && slot < b.length) b[slot]++;
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        bought.forEach((id, counts) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Player", id);
+            e.putIntArray("Counts", counts);
+            list.add(e);
+        });
+        tag.put("Bought", list);
         tag.putInt("ShopType", entityData.get(SHOP_TYPE));
         tag.putBoolean("ShopOpen", isShopOpen());
         tag.putInt("ShopTier", getTier());
@@ -231,6 +252,12 @@ public class ExplorerEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        bought.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Bought", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            int[] counts = java.util.Arrays.copyOf(e.getIntArray("Counts"), com.zombicity.menu.ShopMenu.SALE_SLOTS);
+            if (e.hasUUID("Player")) bought.put(e.getUUID("Player"), counts);
+        }
         entityData.set(SHOP_TYPE, tag.getInt("ShopType"));
         entityData.set(OPEN, !tag.contains("ShopOpen") || tag.getBoolean("ShopOpen"));
         entityData.set(TIER, tag.getInt("ShopTier"));

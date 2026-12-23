@@ -26,6 +26,9 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ZombiCity.MODID);
 
+    public static final RegistryObject<EntityType<com.zombicity.entity.SpectralWolf>> SPECTRAL_WOLF = ENTITIES.register("spectral_wolf",
+            () -> EntityType.Builder.<com.zombicity.entity.SpectralWolf>of(com.zombicity.entity.SpectralWolf::new, MobCategory.CREATURE)
+                    .sized(0.6F, 0.85F).clientTrackingRange(10).noSave().build("spectral_wolf"));
     public static final RegistryObject<EntityType<SnowyZombie>> SNOWY_ZOMBIE = ENTITIES.register("snowy_zombie",
             () -> EntityType.Builder.<SnowyZombie>of(SnowyZombie::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("snowy_zombie"));
@@ -131,6 +134,7 @@ public final class ModEntities {
                     .sized(0.8F, 1.2F).fireImmune().noSave().clientTrackingRange(8).build("fallen_soul"));
 
     static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(SPECTRAL_WOLF.get(), com.zombicity.entity.SpectralWolf.createAttributes().build());
         event.put(THIEF_ZOMBIE.get(), com.zombicity.entity.ThiefZombie.createAttributes().build());
         event.put(EXPLOSIVE_ZOMBIE.get(), com.zombicity.entity.ExplosiveZombie.createAttributes().build());
         event.put(SHIELD_ZOMBIE.get(), com.zombicity.entity.ShieldZombie.createAttributes().build());

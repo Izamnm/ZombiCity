@@ -36,20 +36,30 @@ public final class ShopCatalog {
      */
     public static final float PRICE_SCALE = 1.5F;
 
-    public record Offer(int slot, Supplier<ItemStack> stack, int price) {}
+    /** {@code limit}: cuantas puede comprar cada jugador en cada explorador (0 = sin limite). */
+    public record Offer(int slot, Supplier<ItemStack> stack, int price, int limit) {
+        public Offer(int slot, Supplier<ItemStack> stack, int price) {
+            this(slot, stack, price, 0);
+        }
+    }
 
     private static final Map<ShopType, List<List<Entry>>> CATALOG = new EnumMap<>(ShopType.class);
 
-    private record Entry(Supplier<ItemStack> stack, int price) {}
+    private record Entry(Supplier<ItemStack> stack, int price, int limit) {
+        Entry(Supplier<ItemStack> stack, int price) {
+            this(stack, price, 0);
+        }
+    }
 
     private ShopCatalog() {}
 
     private static final List<Entry> SHELF = List.of(
-            pot(ModItems.POTION_HEAL_SMALL, 6), pot(ModItems.POTION_HEAL, 12),
-            pot(ModItems.POTION_STRENGTH, 20), pot(ModItems.POTION_AGILITY, 10));
+            pot(ModItems.POTION_HEAL_SMALL, 6, 3), pot(ModItems.POTION_HEAL, 12, 2),
+            pot(ModItems.POTION_STRENGTH, 20, 1), pot(ModItems.POTION_AGILITY, 10, 1));
 
-    private static Entry pot(Supplier<Item> item, int price) {
-        return new Entry(() -> new ItemStack(item.get()), price);
+    /** Pocion con limite de compra por jugador en cada explorador (cada 5 pisos se renueva con el siguiente). */
+    private static Entry pot(Supplier<Item> item, int price, int limit) {
+        return new Entry(() -> new ItemStack(item.get()), price, limit);
     }
 
     /** Nivel de la tienda segun el piso: 0 para los pisos 1-25, 1 para 26-50, etc. */
@@ -69,7 +79,7 @@ public final class ShopCatalog {
             int inRow = row < rows - 1 ? 7 : entries.size() - row * 7;
             int col = (9 - inRow) / 2 + i % 7;
             int rowOffset = rows == 1 ? 1 : 0;
-            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE)));
+            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE), entries.get(i).limit()));
         }
         // Estante de pociones: todos los exploradores (menos el alquimista, que tiene todas) traen las basicas
         // en la fila de abajo, a los lados de la espada especial
@@ -77,7 +87,7 @@ public final class ShopCatalog {
             int[] slots = {19, 20, 24, 25};
             for (int i = 0; i < SHELF.size(); i++) {
                 Entry e = SHELF.get(i);
-                offers.add(new Offer(slots[i], e.stack(), Math.round(e.price() * PRICE_SCALE)));
+                offers.add(new Offer(slots[i], e.stack(), Math.round(e.price() * PRICE_SCALE), e.limit()));
             }
         }
         return offers;
@@ -109,6 +119,10 @@ public final class ShopCatalog {
 
     private static Entry potion(Item item, Potion potion, int price) {
         return new Entry(() -> PotionUtils.setPotion(new ItemStack(item), potion), price);
+    }
+
+    private static Entry limited(Entry e, int limit) {
+        return new Entry(e.stack(), e.price(), limit);
     }
 
     private static Entry rune(Supplier<Item> item, int price) {
@@ -188,20 +202,20 @@ public final class ShopCatalog {
                 rune(ModItems.RUNE_HEAL, 15), rune(ModItems.RUNE_REGEN, 15), rune(ModItems.RUNE_ABSORPTION, 20),
                 rune(ModItems.RUNE_SPEED, 10), rune(ModItems.RUNE_FIRE_1, 20), rune(ModItems.RUNE_FIRE_2, 40),
                 rune(ModItems.RUNE_FIRE_3, 70), rune(ModItems.RUNE_ICE_1, 20), rune(ModItems.RUNE_ICE_2, 40),
-                rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_FATE, 100));
+                rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_WOLVES, 45), rune(ModItems.RUNE_FATE, 100));
         CATALOG.put(ShopType.ARCANE, tiers(runes));
 
         // Alquimista: las pociones de La Grieta (click derecho, al instante). Las fuertes desde el piso 50
         CATALOG.put(ShopType.POTIONS, tiers(
-                List.of(pot(ModItems.POTION_HEAL_SMALL, 5), pot(ModItems.POTION_HEAL, 10), pot(ModItems.POTION_STRENGTH, 18),
-                        pot(ModItems.POTION_AGILITY, 8), pot(ModItems.POTION_LUCK, 20), pot(ModItems.POTION_MYSTERY, 10),
-                        pot(ModItems.POTION_INVULNERABLE, 45), potion(Items.POTION, Potions.FIRE_RESISTANCE, 12),
-                        potion(Items.POTION, Potions.NIGHT_VISION, 6)),
-                List.of(pot(ModItems.POTION_HEAL_SMALL, 5), pot(ModItems.POTION_HEAL, 10), pot(ModItems.POTION_HEAL_BIG, 25),
-                        pot(ModItems.POTION_STRENGTH, 18), pot(ModItems.POTION_FURY, 35), pot(ModItems.POTION_AGILITY, 8),
-                        pot(ModItems.POTION_AGILITY_BIG, 18), pot(ModItems.POTION_LUCK, 20), pot(ModItems.POTION_LUCK_BIG, 40),
-                        pot(ModItems.POTION_MYSTERY, 10), pot(ModItems.POTION_INVULNERABLE, 45),
-                        potion(Items.POTION, Potions.LONG_FIRE_RESISTANCE, 15), potion(Items.POTION, Potions.NIGHT_VISION, 6))));
+                List.of(pot(ModItems.POTION_HEAL_SMALL, 5, 5), pot(ModItems.POTION_HEAL, 10, 3), pot(ModItems.POTION_STRENGTH, 18, 2),
+                        pot(ModItems.POTION_AGILITY, 8, 2), pot(ModItems.POTION_LUCK, 20, 1), pot(ModItems.POTION_MYSTERY, 10, 2),
+                        pot(ModItems.POTION_INVULNERABLE, 45, 1), limited(potion(Items.POTION, Potions.FIRE_RESISTANCE, 12), 2),
+                        limited(potion(Items.POTION, Potions.NIGHT_VISION, 6), 2)),
+                List.of(pot(ModItems.POTION_HEAL_SMALL, 5, 5), pot(ModItems.POTION_HEAL, 10, 3), pot(ModItems.POTION_HEAL_BIG, 25, 1),
+                        pot(ModItems.POTION_STRENGTH, 18, 2), pot(ModItems.POTION_FURY, 35, 1), pot(ModItems.POTION_AGILITY, 8, 2),
+                        pot(ModItems.POTION_AGILITY_BIG, 18, 1), pot(ModItems.POTION_LUCK, 20, 1), pot(ModItems.POTION_LUCK_BIG, 40, 1),
+                        pot(ModItems.POTION_MYSTERY, 10, 2), pot(ModItems.POTION_INVULNERABLE, 45, 1),
+                        limited(potion(Items.POTION, Potions.LONG_FIRE_RESISTANCE, 15), 2), limited(potion(Items.POTION, Potions.NIGHT_VISION, 6), 2))));
         return CATALOG;
     }
 }

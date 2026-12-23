@@ -29,13 +29,11 @@ import java.util.List;
 public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     private static final ResourceLocation TEXTURE = new ResourceLocation(ZombiCity.MODID, "textures/gui/shop.png");
     private static final int PORTRAIT_W = 64, PORTRAIT_H = 92;
-    private static final int STATS_W = 132, STATS_H = 124, STATS_GAP = 4;
-    private static final ItemStack[] STAT_ICONS = {
-            new ItemStack(Items.GOLDEN_APPLE), new ItemStack(Items.IRON_SWORD),
-            new ItemStack(Items.SUGAR), new ItemStack(Items.ENCHANTED_BOOK)};
+    private static final int STATS_W = StatPanel.W, STATS_GAP = 4;
+    private static final ItemStack SHARD_ICON = new ItemStack(ModItems.GRIETA_SHARD.get());
     private Button payDiamonds;
     private Button payRedDiamond;
-    private final Button[] statButtons = new Button[PlayerStats.Stat.values().length];
+    private final ShopButton[] statButtons = new ShopButton[PlayerStats.Stat.values().length];
 
     public ShopScreen(ShopMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -49,28 +47,22 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         super.init();
         // Centrar todo el conjunto (retrato + tienda + mejoras)
         leftPos -= (STATS_W + STATS_GAP - PORTRAIT_W - 4) / 2;
-        payDiamonds = addRenderableWidget(Button.builder(
-                        Component.translatable("zombicity.shop.pay_diamonds", ShopMenu.DIAMOND_PRICE),
-                        b -> pressButton(ShopMenu.BUTTON_PAY_DIAMONDS))
-                .bounds(leftPos + 18, topPos + 36, 140, 16).build());
-        payRedDiamond = addRenderableWidget(Button.builder(
-                        Component.translatable("zombicity.shop.pay_red_diamond"),
-                        b -> pressButton(ShopMenu.BUTTON_PAY_RED_DIAMOND))
-                .bounds(leftPos + 18, topPos + 54, 140, 16).build());
+        payDiamonds = addRenderableWidget(new ShopButton(leftPos + 18, topPos + 35, 140, 17,
+                Component.translatable("zombicity.shop.pay_diamonds", ShopMenu.DIAMOND_PRICE),
+                b -> pressButton(ShopMenu.BUTTON_PAY_DIAMONDS)).icon(new ItemStack(Items.DIAMOND)));
+        payRedDiamond = addRenderableWidget(new ShopButton(leftPos + 18, topPos + 54, 140, 17,
+                Component.translatable("zombicity.shop.pay_red_diamond"),
+                b -> pressButton(ShopMenu.BUTTON_PAY_RED_DIAMOND)).icon(new ItemStack(ModItems.RED_DIAMOND.get())));
         for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
             int i = stat.ordinal();
-            statButtons[i] = addRenderableWidget(Button.builder(Component.literal("+"), b -> pressButton(ShopMenu.BUTTON_STAT + i))
-                    .bounds(statsX() + STATS_W - 38, statRowY(i) + 4, 32, 14).build());
+            statButtons[i] = addRenderableWidget(new ShopButton(StatPanel.buttonX(statsX()), StatPanel.buttonY(topPos, i),
+                    StatPanel.BUTTON_W, StatPanel.BUTTON_H, Component.literal("+"), b -> pressButton(ShopMenu.BUTTON_STAT + i)));
         }
         updateButtons();
     }
 
     private int statsX() {
         return leftPos + imageWidth + STATS_GAP;
-    }
-
-    private int statRowY(int i) {
-        return topPos + 18 + i * 26;
     }
 
     private void pressButton(int button) {
@@ -92,20 +84,16 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         payDiamonds.visible = closed;
         payRedDiamond.visible = closed;
         for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
-            Button b = statButtons[stat.ordinal()];
+            ShopButton b = statButtons[stat.ordinal()];
             int level = menu.statLevel(stat);
             boolean maxed = level >= stat.maxLevel;
             int price = maxed ? 0 : stat.price(level);
             b.setMessage(maxed ? Component.translatable("zombicity.stat.max") : Component.literal(String.valueOf(price)));
+            b.icon(maxed ? null : SHARD_ICON);
             b.active = !maxed && (free() || shards() >= price);
-            List<Component> tip = new ArrayList<>();
-            tip.add(stat.displayName());
-            tip.add(Component.translatable("zombicity.stat." + stat.id + ".desc").withStyle(ChatFormatting.GRAY));
-            tip.add(Component.translatable("zombicity.stat.now", stat.effect(level)).withStyle(ChatFormatting.WHITE));
-            if (!maxed) {
-                tip.add(Component.translatable("zombicity.stat.next", stat.effect(level + 1)).withStyle(ChatFormatting.GREEN));
-                tip.add(Component.translatable("zombicity.shop.price", price).withStyle(ChatFormatting.RED));
-            }
+            List<Component> tip = StatPanel.tooltip(stat, level, true);
+            if (!maxed) tip.add(Component.translatable(b.active ? "zombicity.stat.click" : "zombicity.stat.poor")
+                    .withStyle(b.active ? ChatFormatting.YELLOW : ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
             MutableTooltip.set(b, tip);
         }
     }
@@ -121,6 +109,12 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
+        // Explicacion de la mejora al pasar por su fila (el boton ya tiene la suya)
+        int row = StatPanel.rowAt(statsX(), topPos, mouseX, mouseY);
+        if (row >= 0 && mouseX < StatPanel.buttonX(statsX()) - 2) {
+            PlayerStats.Stat stat = PlayerStats.Stat.values()[row];
+            g.renderComponentTooltip(font, StatPanel.tooltip(stat, menu.statLevel(stat), true), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -139,7 +133,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
                     g.fill(x - 2, y - 2, x + 18, y + 18, gold);
                     g.fill(x - 1, y - 1, x + 17, y + 17, 0xFF2A0C08);
                 }
-                g.fill(x - 1, y - 1, x + 17, y + 17, !free() && shards < offer.price() ? 0x60FF2020 : 0x4020FF60);
+                boolean soldOut = offer.limit() > 0 && menu.left(offer.slot()) <= 0;
+                g.fill(x - 1, y - 1, x + 17, y + 17, soldOut ? 0x80101010 : !free() && shards < offer.price() ? 0x60FF2020 : 0x4020FF60);
             }
         } else {
             // Tienda cerrada: se oscurecen los huecos y encima van los botones de pago
@@ -158,32 +153,35 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         }
 
         // Panel de mejoras (mismos colores que la textura de la tienda)
-        int sx = statsX(), sy = topPos;
-        g.fill(sx, sy, sx + STATS_W, sy + STATS_H, 0xFF140606);
-        g.fill(sx + 1, sy + 1, sx + STATS_W - 1, sy + STATS_H - 1, 0xFFE6BE5A);
-        g.fill(sx + 2, sy + 2, sx + STATS_W - 2, sy + STATS_H - 2, 0xFF461C16);
-        for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
-            int i = stat.ordinal();
-            int ry = statRowY(i);
-            g.fill(sx + 5, ry, sx + STATS_W - 5, ry + 22, 0xFF230C0A);
-            g.renderItem(STAT_ICONS[i], sx + 8, ry + 3);
-            int level = menu.statLevel(stat);
-            g.drawString(font, stat.displayName(), sx + 27, ry + 3, 0xFFFFFF, false);
-            g.drawString(font, level + "/" + stat.maxLevel, sx + 27, ry + 12, 0xC9B79C, false);
-            // barrita de progreso
-            int barX = sx + 55, barW = STATS_W - 55 - 42;
-            g.fill(barX, ry + 14, barX + barW, ry + 17, 0xFF3A1A14);
-            g.fill(barX, ry + 14, barX + barW * level / stat.maxLevel, ry + 17, 0xFF000000 | colorOf(stat));
-        }
+        StatPanel.render(g, font, statsX(), topPos, menu::statLevel, true, Component.translatable("zombicity.stat.how"));
     }
 
-    private static int colorOf(PlayerStats.Stat stat) {
-        Integer c = stat.color.getColor();
-        return c == null ? 0xFFFFFF : c;
+    /** Encima de los objetos: lo agotado se tapa y las pociones muestran cuantas quedan. */
+    private void renderStockOverlay(GuiGraphics g) {
+        if (!menu.isOpen()) return;
+        for (ShopCatalog.Offer offer : menu.offers()) {
+            if (offer.limit() <= 0) continue;
+            Slot slot = menu.getSlot(offer.slot());
+            int x = slot.x, y = slot.y, n = menu.left(offer.slot());
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            if (n <= 0) {
+                g.fill(x, y, x + 16, y + 16, 0xB0140404);
+                g.drawString(font, "x", x + 5, y + 4, 0xFF5555, true);
+            } else {
+                String s = String.valueOf(n);
+                g.pose().translate(x + 1, y + 1, 0);
+                g.pose().scale(0.75F, 0.75F, 1);
+                g.fill(-1, -1, font.width(s) + 1, 8, 0xC0140404);
+                g.drawString(font, s, 0, 0, n == 1 ? 0xFFD54A : 0x9CFF9C, false);
+            }
+            g.pose().popPose();
+        }
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        renderStockOverlay(g);
         g.drawString(font, title, 8, 6, 0xF0D9A0, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xC9B79C, false);
         g.renderItem(new ItemStack(ModItems.GRIETA_SHARD.get()), 7, 74);
@@ -192,10 +190,6 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             Component soon = Component.translatable("zombicity.shop.coming_soon");
             g.drawString(font, soon, (imageWidth - font.width(soon)) / 2, 40, 0x8A7B66, false);
         }
-        // Titulo del panel de mejoras
-        Component statsTitle = Component.translatable("zombicity.stat.title");
-        int sxRel = imageWidth + STATS_GAP;
-        g.drawString(font, statsTitle, sxRel + (STATS_W - font.width(statsTitle)) / 2, 6, 0xF0D9A0, false);
     }
 
     /** El precio va en el tooltip del objeto. */
@@ -210,6 +204,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
                     lines.add(Component.translatable("zombicity.shop.unique").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 }
                 lines.add(Component.translatable("zombicity.shop.price", offer.price()).withStyle(ChatFormatting.RED));
+                if (offer.limit() > 0) {
+                    int n = menu.left(offer.slot());
+                    lines.add(n > 0 ? Component.translatable("zombicity.shop.left", n, offer.limit()).withStyle(ChatFormatting.YELLOW)
+                            : Component.translatable("zombicity.shop.sold_out").withStyle(ChatFormatting.DARK_RED));
+                }
                 lines.add(Component.translatable(menu.isOpen() ? "zombicity.shop.click_to_buy" : "zombicity.shop.closed")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }

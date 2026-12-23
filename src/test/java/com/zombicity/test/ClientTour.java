@@ -123,6 +123,22 @@ public final class ClientTour {
                     }
                 }
                 case "close" -> mc.setScreen(null);
+                case "buy" -> {
+                    // click en un hueco de la pantalla abierta (compra en la tienda)
+                    if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+                        mc.gameMode.handleInventoryMouseClick(cs.getMenu().containerId, Integer.parseInt(arg), 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
+                }
+                case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                case "pressstats" -> {
+                    // pulsa el boton de stats del inventario (como lo haria el jugador)
+                    if (mc.screen != null) for (var c : mc.screen.children())
+                        if (c instanceof com.zombicity.client.ShopButton b) { b.onPress(); break; }
+                }
+                case "mouse" -> {
+                    // mueve el raton (en pixeles de la interfaz) para ver tooltips
+                    double scale = mc.getWindow().getGuiScale();
+                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), Double.parseDouble(arg.split(" ")[0]) * scale, Double.parseDouble(arg.split(" ")[1]) * scale);
+                }
                 case "dump" -> {
                     for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.minecraft.world.entity.LivingEntity l && l != mc.player && l.distanceTo(mc.player) < 40) {

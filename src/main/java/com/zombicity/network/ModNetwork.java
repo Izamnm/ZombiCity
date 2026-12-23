@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ZombiCity.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -40,23 +40,27 @@ public final class ModNetwork {
     }
 
     public static void sendShards(ServerPlayer player, int shards) {
+        int[] stats = new int[com.zombicity.stats.PlayerStats.Stat.values().length];
+        for (var stat : com.zombicity.stats.PlayerStats.Stat.values()) stats[stat.ordinal()] = com.zombicity.stats.PlayerStats.level(player, stat);
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShardsPacket(shards));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShardsPacket(shards, stats));
     }
 
-    /** Cuantos Pedazos de Grieta (puntos) tiene el jugador. */
-    public record ShardsPacket(int shards) {
+    /** Cuantos Pedazos de Grieta (puntos) tiene el jugador, y sus niveles de mejora. */
+    public record ShardsPacket(int shards, int[] stats) {
         static void encode(ShardsPacket msg, FriendlyByteBuf buf) {
             buf.writeVarInt(msg.shards);
+            buf.writeVarIntArray(msg.stats);
         }
 
         static ShardsPacket decode(FriendlyByteBuf buf) {
-            return new ShardsPacket(buf.readVarInt());
+            return new ShardsPacket(buf.readVarInt(), buf.readVarIntArray(16));
         }
 
         static void handle(ShardsPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ClientGrietaState.setShards(msg.shards, System.currentTimeMillis() / 50L);
+            ClientGrietaState.setStats(msg.stats);
             ctx.get().setPacketHandled(true);
         }
     }

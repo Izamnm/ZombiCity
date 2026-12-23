@@ -31,6 +31,18 @@ public final class ClientGrietaState {
         shards = value;
     }
 
+    private static volatile int[] stats = new int[0];
+
+    /** Nivel de una mejora del jugador local (lo manda el servidor). */
+    public static int stat(int ordinal) {
+        int[] s = stats;
+        return ordinal < s.length ? s[ordinal] : 0;
+    }
+
+    static void setStats(int[] value) {
+        stats = value;
+    }
+
     public static int openStairFloor() {
         return openStairFloor;
     }

@@ -51,6 +51,8 @@ public class ShopMenu extends AbstractContainerMenu {
     private final SwordRoll.Special special;
     private final DataSlot[] statLevels = new DataSlot[PlayerStats.Stat.values().length];
     private final Container stock = new SimpleContainer(SALE_SLOTS);
+    /** Cuantas quedan de cada hueco con limite (para este jugador en este explorador). */
+    private final DataSlot[] left = new DataSlot[SALE_SLOTS];
 
     public ShopMenu(int id, Inventory inv, ExplorerEntity explorer) {
         this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial());
@@ -73,7 +75,14 @@ public class ShopMenu extends AbstractContainerMenu {
             statLevels[stat.ordinal()] = slot;
             addDataSlot(slot);
         }
-        for (ShopCatalog.Offer offer : offers()) stock.setItem(offer.slot(), offer.stack().get());
+        for (int i = 0; i < SALE_SLOTS; i++) {
+            left[i] = DataSlot.standalone();
+            addDataSlot(left[i]);
+        }
+        for (ShopCatalog.Offer offer : offers()) {
+            stock.setItem(offer.slot(), offer.stack().get());
+            if (offer.limit() > 0) left[offer.slot()].set(Math.max(0, offer.limit() - (explorer == null ? 0 : explorer.bought(player.getUUID(), offer.slot()))));
+        }
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -142,6 +151,11 @@ public class ShopMenu extends AbstractContainerMenu {
 
     public boolean isOpen() {
         return open.get() == 1;
+    }
+
+    /** Cuantas quedan por comprar de ese hueco (solo tiene sentido si la oferta tiene limite). */
+    public int left(int slot) {
+        return slot >= 0 && slot < SALE_SLOTS ? left[slot].get() : 0;
     }
 
     /** Nivel de la mejora (sincronizado con el cliente mientras la tienda esta abierta). */
@@ -244,7 +258,16 @@ public class ShopMenu extends AbstractContainerMenu {
             player.displayClientMessage(Component.translatable("zombicity.shop.closed").withStyle(ChatFormatting.RED), true);
             return false;
         }
+        if (offer.limit() > 0 && left(slot) <= 0) {
+            player.displayClientMessage(Component.translatable("zombicity.shop.sold_out").withStyle(ChatFormatting.RED), true);
+            player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return false;
+        }
         if (!pay(player, offer.price())) return false;
+        if (offer.limit() > 0) {
+            explorer.addBought(player.getUUID(), slot);
+            left[slot].set(left(slot) - 1);
+        }
         ItemStack bought = offer.stack().get();
         if (slot == SwordRoll.SLOT && hasSpecial()) {
             // La espada es unica: se la lleva quien la compra
