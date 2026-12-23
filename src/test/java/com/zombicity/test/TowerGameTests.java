@@ -1215,9 +1215,26 @@ public class TowerGameTests {
                 check(h, ModWorldGen.isGrieta(back.level()) && com.zombicity.tower.ShardWallet.get(back) == 35,
                         "su companero toca el alma: vuelve a la torre y recupera los pedazos");
                 back.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
-                killAndRemove(back);
-                killAndRemove(b);
-                h.succeed();
+                // Ahora lo rescatan MIENTRAS sigue en la pantalla de muerte: al reaparecer vuelve con sus pedazos
+                h.runAfterDelay(80, () -> {
+                    back.hurt(g.damageSources().fellOutOfWorld(), 10000.0F);
+                    List<com.zombicity.entity.FallenSoul> souls2 = new java.util.ArrayList<>();
+                    g.getEntities(ModEntities.FALLEN_SOUL.get(), e -> back.getUUID().equals(((com.zombicity.entity.FallenSoul) e).getOwner()))
+                            .forEach(e -> souls2.add((com.zombicity.entity.FallenSoul) e));
+                    check(h, !back.isAlive() && souls2.size() == 1, "vuelve a morir y deja otra alma");
+                    b.teleportTo(g, souls2.get(0).getX(), souls2.get(0).getY(), souls2.get(0).getZ(), 0, 0);
+                    souls2.get(0).interact(b, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    ServerPlayer again = back.server.getPlayerList().respawn(back, false);
+                    h.runAfterDelay(5, () -> {
+                        check(h, ModWorldGen.isGrieta(again.level()) && com.zombicity.tower.ShardWallet.get(again) == 35,
+                                "rescatado estando muerto: al reaparecer vuelve a la torre con sus pedazos ("
+                                        + com.zombicity.tower.ShardWallet.get(again) + ", grieta=" + ModWorldGen.isGrieta(again.level()) + ")");
+                        again.hasChangedDimension();
+                        killAndRemove(again);
+                        killAndRemove(b);
+                        h.succeed();
+                    });
+                });
             });
         }
     }

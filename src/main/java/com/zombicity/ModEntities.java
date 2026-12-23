@@ -131,7 +131,7 @@ public final class ModEntities {
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("shield_zombie"));
     public static final RegistryObject<EntityType<com.zombicity.entity.FallenSoul>> FALLEN_SOUL = ENTITIES.register("fallen_soul",
             () -> EntityType.Builder.<com.zombicity.entity.FallenSoul>of(com.zombicity.entity.FallenSoul::new, MobCategory.MISC)
-                    .sized(0.8F, 1.2F).fireImmune().noSave().clientTrackingRange(8).build("fallen_soul"));
+                    .sized(0.8F, 1.2F).fireImmune().clientTrackingRange(8).build("fallen_soul"));
 
     static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(SPECTRAL_WOLF.get(), com.zombicity.entity.SpectralWolf.createAttributes().build());

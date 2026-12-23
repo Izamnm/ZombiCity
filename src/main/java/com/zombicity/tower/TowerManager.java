@@ -68,6 +68,12 @@ public final class TowerManager {
 
     private TowerManager() {}
 
+    /** Al cerrar el mundo se suelta la barra (si no, en un jugador se queda con los jugadores del mundo anterior). */
+    public static void onServerStopped() {
+        if (bar != null) bar.removeAllPlayers();
+        bar = null;
+    }
+
     // ------------------------------------------------------------------ equipo
 
     private static boolean plays(ServerPlayer p) {

@@ -258,9 +258,40 @@ Se usan **al instante con click derecho** (sin animación de beber). Se apilan d
 
 \* En el juego cuestan 50 % más. Las de vida no se gastan si ya tienes la vida llena.
 
+**Límite de compra:** cada explorador vende pocas por jugador (por ejemplo 3 de vida menor, 1 de invulnerabilidad).
+El número verde en la esquina del objeto dice cuántas te quedan; con el siguiente explorador (cada 5 pisos) se renueva.
+
+| | Estante (todos) | Alquimista |
+|---|---|---|
+| Vida Menor | 3 | 5 |
+| Vida | 2 | 3 |
+| Fuerza / Agilidad | 1 / 1 | 2 / 2 |
+| Corazón Embotellado, Furia, Agilidad Mayor, Fortuna (ambas), Invulnerabilidad | – | 1 c/u |
+| Misteriosa, resistencia al fuego, visión nocturna | – | 2 c/u |
+
 **Dónde se compran**
 - **Todos los exploradores** (cada 5 pisos) traen un **estante con las 4 básicas** (vida menor, vida, fuerza, agilidad) en la fila de abajo.
 - El **Alquimista** (pisos 25, 50, 75, 100) vende todas; las mayores desde el piso 50.
+
+## Runa de los Lobos y stats (v0.9.3)
+- **Runa de los Lobos** (tienda Rúnica): invoca **3 lobos fantasma** azules que pelean a tu lado 20 segundos
+  (30 de vida y 6 de daño cada uno). No te atacan ni puedes lastimarlos por accidente, y lo que matan cuenta para tu Fortuna.
+- **Panel de mejoras más claro**: cada mejora dice lo que da ahora → lo que dará en el siguiente nivel, con barra y nivel;
+  al pasar el ratón explica qué hace. Los botones tienen los colores de la tienda.
+- **Botón de stats en el inventario** (al lado del libro de recetas, el de las barritas de colores): abre tus mejoras y tus pedazos.
+  Se suben con cualquier explorador.
+- El nombre del explorador ya no se dibuja encima de su tienda.
+
+### Tiendas
+| Tienda | Pisos | Qué vende |
+|---|---|---|
+| **Armas** | 5, 30, 55, 80 | Espadas, hachas, arcos, ballestas, flechas y escudo (de hierro a netherita encantada) |
+| **Comida** | 10, 35, 60, 85 | Comida, zanahorias y manzanas doradas; manzana encantada desde el piso 60 |
+| **Equipo** | 15, 40, 65, 90 | Armaduras (hierro → diamante → netherita encantada); tótem desde el piso 65 |
+| **Rúnica** | 20, 45, 70, 95 | Las 12 runas: vida, regeneración, absorción, velocidad, fuego I-III, hielo I-III, lobos y destino |
+| **Alquimista** | 25, 50, 75, 100 | Todas las pociones de La Grieta (las mayores desde el piso 50) |
+
+Todas (menos el Alquimista) traen además el estante con las 4 pociones básicas, y a veces una espada especial de La Grieta.
 
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,

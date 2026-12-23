@@ -43,6 +43,15 @@ public final class ClientGrietaState {
         stats = value;
     }
 
+    /** Al salir de un mundo o servidor se olvida todo (el siguiente manda lo suyo al entrar). */
+    public static void reset() {
+        openStairFloor = -1;
+        shards = 0;
+        gained = 0;
+        gainedAt = -1000;
+        stats = new int[0];
+    }
+
     public static int openStairFloor() {
         return openStairFloor;
     }

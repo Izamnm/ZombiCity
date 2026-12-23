@@ -74,7 +74,9 @@ public class SpectralWolf extends Wolf {
         super.registerGoals();
         // Ademas de defender a su dueno, va solo por los monstruos cercanos
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
-                e -> e instanceof Enemy && com.zombicity.item.sword.RiftSwordItem.isFoe(e, getOwner())));
+                e -> e instanceof Enemy && com.zombicity.item.sword.RiftSwordItem.isFoe(e, getOwner())
+                        // los neutrales tranquilos (piglins zombi, endermans) no: se enojaria toda la horda
+                        && !(e instanceof net.minecraft.world.entity.NeutralMob n && !n.isAngry())));
     }
 
     @Override

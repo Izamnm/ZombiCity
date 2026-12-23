@@ -294,9 +294,15 @@ public class ShopMenu extends AbstractContainerMenu {
     }
 
     /** Hueco de venta: solo se mira; para comprar se hace click (ver {@link #clicked}). */
-    private static class DisplaySlot extends Slot {
+    private class DisplaySlot extends Slot {
         DisplaySlot(Container container, int index, int x, int y) {
             super(container, index, x, y);
+        }
+
+        /** Con la tienda cerrada la vitrina no se ve (si no, los objetos se dibujan encima de los botones de pago). */
+        @Override
+        public boolean isActive() {
+            return isOpen();
         }
 
         @Override

@@ -81,11 +81,15 @@ public class FallenSoul extends Entity {
             player.displayClientMessage(Component.translatable("zombicity.soul.offline").withStyle(ChatFormatting.GRAY), true);
             return InteractionResult.CONSUME;
         }
-        if (dead.isAlive() && !com.zombicity.world.ModWorldGen.isGrieta(dead.level())) {
+        if (dead.isAlive()) {
+            // Ya habia reaparecido: vuelve a La Grieta (si no esta ya ahi) con sus pedazos
             bringBack(dead, shards);
-        } else if (!dead.isAlive()) {
+        } else {
             // Todavia esta en la pantalla de muerte: vuelve al reaparecer
-            dead.getPersistentData().putInt(TAG_REVIVE, shards + 1);
+            // (en la parte de los datos que pasa al cuerpo nuevo al reaparecer; el resto se pierde)
+            net.minecraft.nbt.CompoundTag persisted = dead.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            persisted.putInt(TAG_REVIVE, shards + 1);
+            dead.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         }
         server.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 0.5D, getZ(), 40, 0.4D, 0.6D, 0.4D, 0.3D);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
@@ -107,9 +111,18 @@ public class FallenSoul extends Entity {
         return dist < 64 * 64;
     }
 
+    /** Se guarda con el mundo: si alguien sale y vuelve a entrar, el alma (y sus pedazos) siguen ahi. */
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        shards = tag.getInt("Shards");
+        tickCount = tag.getInt("Age");
+    }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        if (owner != null) tag.putUUID("Owner", owner);
+        tag.putInt("Shards", shards);
+        tag.putInt("Age", tickCount);
+    }
 }

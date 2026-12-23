@@ -81,7 +81,7 @@ public final class TowerEvents {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        var data = player.getPersistentData();
+        var data = player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
         if (!data.contains(com.zombicity.entity.FallenSoul.TAG_REVIVE)) return;
         int shards = data.getInt(com.zombicity.entity.FallenSoul.TAG_REVIVE) - 1;
         data.remove(com.zombicity.entity.FallenSoul.TAG_REVIVE);
@@ -106,6 +106,11 @@ public final class TowerEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) TowerManager.onLogin(player);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        TowerManager.onServerStopped();
     }
 
     @SubscribeEvent
