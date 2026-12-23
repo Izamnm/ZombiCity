@@ -59,6 +59,28 @@ public final class ClientTour {
                         });
                     }
                 }
+                case "celestial", "shockwave" -> {
+                    // celestial KIND dx dz [carga] / shockwave radio: los lanza la Sombra mas cercana (solo para las capturas)
+                    IntegratedServer server = mc.getSingleplayerServer();
+                    String[] a = arg.split(" ");
+                    String what = parts[0];
+                    if (server != null) server.execute(() -> {
+                        ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        if (sp == null) return;
+                        var bosses = sp.serverLevel().getEntitiesOfClass(com.zombicity.entity.boss.GrietaBoss.class, sp.getBoundingBox().inflate(40));
+                        if (bosses.isEmpty()) return;
+                        var boss = bosses.get(0);
+                        if (what.equals("celestial")) {
+                            var kind = com.zombicity.entity.boss.CelestialBlock.Kind.valueOf(a[0]);
+                            net.minecraft.world.phys.Vec3 t = new net.minecraft.world.phys.Vec3(sp.getX() + Double.parseDouble(a[1]), boss.getY(), sp.getZ() + Double.parseDouble(a[2]));
+                            int charge = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+                            com.zombicity.entity.boss.CelestialBlock.launch(sp.serverLevel(), boss, kind, t, charge,
+                                    a.length > 4 ? Integer.parseInt(a[4]) : 0, a.length > 5 ? Integer.parseInt(a[5]) : 1, 1.0F);
+                        } else {
+                            com.zombicity.entity.boss.Shockwave.spawn(sp.serverLevel(), boss, boss.position(), Float.parseFloat(a[0]), 0.0F, 0xE01020, 0);
+                        }
+                    });
+                }
                 case "look" -> {
                     String[] a = arg.split(" ");
                     mc.player.setYRot(Float.parseFloat(a[0]));

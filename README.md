@@ -169,6 +169,71 @@ Los poderes **nunca lastiman a jugadores**, ni al explorador, ni a los withers a
 - **Suerte** (poción de suerte, atributo Suerte del mejor jugador del equipo): cada punto suma 20 % de probabilidad y hace más probables las raras.
 - Qué espada sale según el nivel: I casi siempre el Colmillo (nunca rubí ni wither); II vampírica e ígnea; III y IV rubí y wither.
 
+## Paso 4: jefes, final y Nueva partida+ (v0.9)
+
+> **Si ya tenías un mundo con La Grieta:** la torre ahora es más alta. Borra la carpeta
+> `saves/<tu mundo>/dimensions/zombicity` (con el juego cerrado) para que se vuelva a generar. Tu inventario y tus niveles no se pierden.
+
+### Torre más alta y azotea
+- Cada piso mide ahora **10 bloques** (antes 8): techos más altos, candelabros y bóvedas.
+- El **piso 100 es la azotea, al aire libre**: parapeto con almenas, torreones con fuego de almas,
+  4 obeliscos, braseros y un círculo ritual con una estrella de sangre en el piso. Ahí se pelea contra el jefe final.
+
+### Jefes (cada 25 pisos)
+Cada jefe tiene **barra de jefe propia** (marco gótico con su emblema, relleno de su color, estela blanca del daño
+recién hecho y marca en la mitad), **música de batalla**, **risa malvada** y una **fase 2** al bajar de la mitad de vida
+(se transforma 3 s, ríe y se vuelve más rápido y agresivo). Su vida sube con los jugadores del equipo y con la dificultad.
+
+| Piso | Jefe | Cómo pelea |
+|---|---|---|
+| 25 | **El Faraón Inmortal** | Murciélagos, tormenta de arena (te jala y ciega), maldiciones en el piso. En fase 2 y al 25 % se mete a un **sarcófago** invulnerable, se cura y suelta momias |
+| 50 | **El Archinigromante** | Lo protegen **4 Cristales de Almas** (rayos morados): mientras vivan, recibe 85 % menos de daño. Invoca zombis, lluvia de runas, roba vida y se teletransporta. En fase 2 vuelve a poner cristales |
+| 75 | **El Coloso Fundido** | Gigante con martillo y grietas de lava. **Ondas de choque** en el piso (¡salta para esquivarlas!), salto aplastante, lanza rocas y embiste |
+| 100 | **La Sombra Sonriente** (la skin que mandaste) | **Tiene los poderes de todos**: onda de llamas, robo de vida, prisión de rubí, calaveras de wither, murciélagos, zombis, ondas de choque, nova de hielo y teletransporte. Su poder especial: **lanza bloques 3D de lava, piedra, lunas y soles** que orbitan sobre ella y caen donde marca un círculo: la lava deja un charco que quema, la piedra empuja, la luna te hace levitar y el sol explota. En fase 2 oscurece la pantalla y hace **lluvia de bloques** |
+
+**Botín** (sin exagerar): Pedazos de Grieta, diamantes rojos y una **Esencia de Jefe**. La Sombra además suelta:
+- **Filo de la Sombra** (la espada morada que mandaste; solo se consigue así). Daño 11, marchita al golpear.
+  Click derecho: **2 necrófagos de sombra** (3 en nivel III) con la skin del jefe. Su toque **mata al instante** a los monstruos comunes,
+  pero cada uno solo mata **3** y dura **12 s**. A los jefes y cristales solo les quitan 15. Espera de 45 s.
+- **Corona de La Grieta**: casco que nunca se rompe, con visión nocturna y resistencia al fuego.
+
+### Final y Nueva partida+
+Al vencer a la Sombra: **¡VICTORIA!**, fuegos artificiales y la Grieta **se corrompe**: empieza la **Nueva partida+**.
+La torre vuelve al piso 1 y en cada vuelta (Grieta Corrupta 1, 2, 3...) los zombis y jefes tienen **+50 % de vida y +25 % de daño**,
+pero **sueltan el doble (o el triple...) de pedazos** y los jefes, el doble de botín.
+
+### Forja de espadas (I → II → III)
+Agáchate y haz click derecho a cualquier **Explorador** con una espada de La Grieta en la mano:
+- **II**: la mitad de su precio en pedazos. **III**: tres cuartos de su precio + **1 Esencia de Jefe**.
+- Cada nivel: **+1.5 de daño**, el poder recarga **15 % más rápido** y se vuelve más fuerte
+  (la ígnea lanza 3 ondas en III, la vampírica cura más, el wither invoca uno más, el rubí necesita un golpe menos, el Filo de la Sombra da 3 necrófagos).
+
+### Eventos de piso (15 % desde el piso 6)
+| Evento | Qué pasa |
+|---|---|
+| **Oscuridad** | Casi no ves nada. Pedazos ×1.5 |
+| **Luna de Sangre** | Zombis más rápidos y fuertes. Pedazos ×2 |
+| **¡Horda!** | El doble de zombis |
+| **Piso del Tesoro** | La mitad de zombis (con casco de oro), pedazos ×3 |
+
+### Zombis nuevos
+| Zombi | Desde | Qué hace | Pedazos |
+|---|---|---|---|
+| **Zombi Ladrón** (sombrero de bruja) | piso 9 | Te roba 5 pedazos al pegarte y **huye**. Si lo matas te los devuelve | 1 + lo robado |
+| **Zombi Explosivo** (verde tóxico) | piso 14 | Se hincha, parpadea y **explota** cerca de ti (no rompe bloques) | 2 |
+| **Zombi Escudero** (la skin vieja del tanque) | piso 20 | Escudo: **bloquea los golpes de frente**. Atácalo por la espalda o con magia | 2 |
+
+El **Zombi Bruto (tanque)** ahora usa la skin nueva del uniforme azul #10.
+
+### Morir en La Grieta
+- Pierdes **la mitad de tus Pedazos de Grieta** (lo demás se queda, keepInventory sigue).
+- Si tu equipo sigue adentro, queda tu **alma** 30 s: si un compañero la toca, **vuelves a la torre con ellos y recuperas los pedazos**.
+
+### Más
+- **Contador de pedazos** junto a la barra rápida (solo en La Grieta).
+- **Música y sonidos de ambiente** propios en La Grieta.
+- **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
+
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
@@ -178,6 +243,9 @@ ni llegadas en ningún piso, la receta del códice, el nigromante (invoca solo, 
 una partida en equipo con 3 jugadores, las 5 espadas (onda de llamas, robo de vida con enfriamiento,
 cristal y explosión de rubí, withers aliados que no lastiman al jugador y se van solos), el sorteo de espadas
 de la tienda (tipo, nivel, dificultad y suerte, compra única), la dificultad nueva y la momia con sus murciélagos.
+Desde v0.9 también: el Faraón en el piso 25 (barra, botín, piso despejado), la Sombra en la azotea al aire libre,
+que un bloque celeste lastime al caer, el botín de la Sombra, la Nueva partida+ (zombis más fuertes y doble de pedazos),
+la forja I→III, el límite de los necrófagos, el piso del tesoro, el ladrón, la penalización al morir y rescatar el alma.
 
 ## Compilar
 Necesitas Java 17.

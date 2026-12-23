@@ -35,7 +35,7 @@ public class ShockwaveRenderer extends EntityRenderer<Shockwave> {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEX));
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
-        float h = 0.9F;
+        float h = 1.3F;
         float t = w.tickCount + pt;
         for (int i = 0; i < SEG; i++) {
             float a0 = Mth.TWO_PI * i / SEG, a1 = Mth.TWO_PI * (i + 1) / SEG;
@@ -46,6 +46,11 @@ public class ShockwaveRenderer extends EntityRenderer<Shockwave> {
             put(vc, m, n, x0 * r, h, z0 * r, u0, 0, cr, cg, cb, 0);
             put(vc, m, n, x1 * r, h, z1 * r, u1, 0, cr, cg, cb, 0);
             put(vc, m, n, x1 * r, 0, z1 * r, u1, 1, cr, cg, cb, a);
+            // nucleo blanco y caliente en la base
+            put(vc, m, n, x0 * r, 0, z0 * r, u0, 1, 1, 1, 1, a);
+            put(vc, m, n, x0 * r, 0.35F, z0 * r, u0, 0.6F, 1, 1, 1, 0);
+            put(vc, m, n, x1 * r, 0.35F, z1 * r, u1, 0.6F, 1, 1, 1, 0);
+            put(vc, m, n, x1 * r, 0, z1 * r, u1, 1, 1, 1, 1, a);
             // suelo agrietado (franja por dentro del anillo)
             float ri = Math.max(0, r - 1.2F);
             put(vc, m, n, x0 * ri, 0.03F, z0 * ri, u0, 0.5F, cr, cg, cb, 0);
@@ -58,6 +63,12 @@ public class ShockwaveRenderer extends EntityRenderer<Shockwave> {
 
     private static void put(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, float r, float g, float b, float a) {
         vc.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FxDraw.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();
+    }
+
+    /** El anillo es mucho mas grande que la entidad: se dibuja aunque el centro quede fuera de la vista. */
+    @Override
+    public boolean shouldRender(Shockwave w, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return w.distanceToSqr(x, y, z) < 64 * 64;
     }
 
     @Override
