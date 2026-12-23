@@ -20,6 +20,7 @@ public class ZombiCity {
 
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        com.zombicity.effect.ModEffects.EFFECTS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModMenus.MENUS.register(modBus);

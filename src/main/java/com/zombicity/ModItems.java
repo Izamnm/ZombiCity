@@ -86,6 +86,30 @@ public final class ModItems {
     public static final RegistryObject<Item> RUNE_ICE_3 = rune("rune_ice_3", RuneItem.Kind.ICE_3, Rarity.EPIC);
     public static final RegistryObject<Item> RUNE_FATE = rune("rune_fate", RuneItem.Kind.FATE, Rarity.EPIC);
     /** Solo para dibujar el proyectil de hielo (no se consigue). */
+    // Pociones de La Grieta (click derecho, al instante)
+    public static final RegistryObject<Item> POTION_HEAL_SMALL = ITEMS.register("potion_heal_small",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.HEAL_SMALL, new Item.Properties()));
+    public static final RegistryObject<Item> POTION_HEAL = ITEMS.register("potion_heal",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.HEAL, new Item.Properties()));
+    public static final RegistryObject<Item> POTION_HEAL_BIG = ITEMS.register("potion_heal_big",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.HEAL_BIG, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> POTION_STRENGTH = ITEMS.register("potion_strength",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.STRENGTH, new Item.Properties()));
+    public static final RegistryObject<Item> POTION_FURY = ITEMS.register("potion_fury",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.FURY, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> POTION_AGILITY = ITEMS.register("potion_agility",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.AGILITY, new Item.Properties()));
+    public static final RegistryObject<Item> POTION_AGILITY_BIG = ITEMS.register("potion_agility_big",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.AGILITY_BIG, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> POTION_LUCK = ITEMS.register("potion_luck",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.LUCK, new Item.Properties()));
+    public static final RegistryObject<Item> POTION_LUCK_BIG = ITEMS.register("potion_luck_big",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.LUCK_BIG, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> POTION_MYSTERY = ITEMS.register("potion_mystery",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.MYSTERY, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> POTION_INVULNERABLE = ITEMS.register("potion_invulnerable",
+            () -> new com.zombicity.item.potion.GrietaPotionItem(com.zombicity.item.potion.GrietaPotionItem.Kind.INVULNERABLE, new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+
     public static final RegistryObject<Item> FROST_CHARGE = ITEMS.register("frost_charge", () -> new Item(new Item.Properties()));
 
     private static RegistryObject<Item> rune(String name, RuneItem.Kind kind, Rarity rarity) {

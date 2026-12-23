@@ -19,6 +19,17 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ANCIENT_TOME.get());
                 output.accept(ModItems.GRIETA_SHARD.get());
                 output.accept(ModItems.ZOMBIE_HAMMER.get());
+                output.accept(ModItems.POTION_HEAL_SMALL.get());
+                output.accept(ModItems.POTION_HEAL.get());
+                output.accept(ModItems.POTION_HEAL_BIG.get());
+                output.accept(ModItems.POTION_STRENGTH.get());
+                output.accept(ModItems.POTION_FURY.get());
+                output.accept(ModItems.POTION_AGILITY.get());
+                output.accept(ModItems.POTION_AGILITY_BIG.get());
+                output.accept(ModItems.POTION_LUCK.get());
+                output.accept(ModItems.POTION_LUCK_BIG.get());
+                output.accept(ModItems.POTION_MYSTERY.get());
+                output.accept(ModItems.POTION_INVULNERABLE.get());
                 output.accept(ModItems.RUSTY_FANG.get());
                 output.accept(ModItems.VAMPIRE_SWORD.get());
                 output.accept(ModItems.BLAZE_OBSIDIAN_SWORD.get());

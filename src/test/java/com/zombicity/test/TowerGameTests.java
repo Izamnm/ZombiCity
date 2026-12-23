@@ -477,7 +477,7 @@ public class TowerGameTests {
         ShopMenu menu = new ShopMenu(1, p.getInventory(), explorer);
         check(h, menu.getSlot(1).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(14).getItem().is(ModItems.RUNE_FATE.get()),
                 "la tienda de runas muestra sus runas");
-        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 11, "vende 11 runas distintas");
+        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 11 + 4, "vende 11 runas distintas (+ 4 pociones del estante)");
         // Todas las tiendas, en sus 4 niveles, tienen cosas validas
         boolean catalogOk = true;
         StringBuilder sizes = new StringBuilder();
@@ -1220,6 +1220,90 @@ public class TowerGameTests {
                 h.succeed();
             });
         }
+    }
+
+
+    // ------------------------------------------------------------------ pociones
+
+    private static void usePotion(ServerPlayer p, net.minecraft.world.item.Item item) {
+        p.getCooldowns().removeCooldown(item);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item, 2));
+        item.use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "n_potions")
+    public static void grietaPotions(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "alquimista");
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        h.runAfterDelay(70, () -> { // los jugadores recien llegados son invulnerables 3 s
+            // Vida: se usa al instante con click derecho y se gasta
+            p.setHealth(4.0F);
+            usePotion(p, ModItems.POTION_HEAL_SMALL.get());
+            check(h, p.getHealth() == 10.0F && p.getMainHandItem().getCount() == 1, "la de vida menor cura 3 corazones al instante y se gasta (" + p.getHealth() + ")");
+            p.setHealth(p.getMaxHealth());
+            usePotion(p, ModItems.POTION_HEAL.get());
+            check(h, p.getMainHandItem().getCount() == 2, "con la vida llena no se gasta la de vida");
+            p.setHealth(2.0F);
+            usePotion(p, ModItems.POTION_HEAL_BIG.get());
+            check(h, p.getHealth() == p.getMaxHealth() && p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION), "el corazon embotellado cura todo y da corazones dorados");
+
+            usePotion(p, ModItems.POTION_STRENGTH.get());
+            usePotion(p, ModItems.POTION_AGILITY.get());
+            check(h, p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED)
+                    && p.hasEffect(net.minecraft.world.effect.MobEffects.JUMP), "fuerza y agilidad dan sus efectos");
+
+            // Suerte: +50 % de pedazos
+            usePotion(p, ModItems.POTION_LUCK.get());
+            check(h, com.zombicity.effect.ModEffects.fortuneMultiplier(p) == 1.5F && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.LUCK) >= 1.0D,
+                    "la de fortuna da +50 % de pedazos y +1 de suerte");
+            usePotion(p, ModItems.POTION_LUCK_BIG.get());
+            check(h, com.zombicity.effect.ModEffects.fortuneMultiplier(p) == 2.0F, "la de fortuna mayor da +100 %");
+
+            // Misteriosa: algo pasa siempre
+            int before = p.getActiveEffects().size();
+            p.removeAllEffects();
+            boolean any = false;
+            for (int i = 0; i < 10 && !any; i++) {
+                p.removeAllEffects();
+                p.setHealth(10.0F);
+                usePotion(p, ModItems.POTION_MYSTERY.get());
+                any = !p.getActiveEffects().isEmpty() || p.getHealth() > 10.0F;
+            }
+            check(h, any, "la misteriosa da un efecto al azar");
+            p.removeAllEffects();
+
+            // Invulnerabilidad: 4 s sin dano, y luego espera larga
+            p.setHealth(p.getMaxHealth());
+            usePotion(p, ModItems.POTION_INVULNERABLE.get());
+            float hp = p.getHealth();
+            p.hurt(level.damageSources().generic(), 10.0F);
+            check(h, p.getHealth() == hp && p.hasEffect(com.zombicity.effect.ModEffects.INVULNERABLE.get()), "con la de invulnerabilidad nada te hace dano");
+            check(h, p.getCooldowns().isOnCooldown(ModItems.POTION_INVULNERABLE.get()), "y queda en espera (no se puede encadenar)");
+            ItemStack inv = new ItemStack(ModItems.POTION_INVULNERABLE.get(), 2);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, inv);
+            check(h, p.getCooldowns().isOnCooldown(inv.getItem()), "durante la espera no se puede tomar otra");
+            check(h, p.getEffect(com.zombicity.effect.ModEffects.INVULNERABLE.get()).getDuration() <= com.zombicity.item.potion.GrietaPotionItem.INVULNERABLE_TICKS,
+                    "la invulnerabilidad dura " + com.zombicity.item.potion.GrietaPotionItem.INVULNERABLE_TICKS / 20 + " s");
+            h.runAfterDelay(2, () -> {
+                // (el jugador de prueba no avanza sus efectos solo: se le quita a mano para ver que vuelve el dano)
+                p.removeEffect(com.zombicity.effect.ModEffects.INVULNERABLE.get());
+                p.invulnerableTime = 0;
+                p.hurt(level.damageSources().generic(), 4.0F);
+                check(h, p.getHealth() < hp, "sin el efecto vuelve a recibir dano");
+
+                // Tiendas: el alquimista vende todas, los demas traen el estante de pociones
+                var potionShop = com.zombicity.menu.ShopCatalog.offers(ShopType.POTIONS, 1);
+                check(h, potionShop.stream().anyMatch(o -> o.stack().get().is(ModItems.POTION_INVULNERABLE.get()))
+                        && potionShop.stream().anyMatch(o -> o.stack().get().is(ModItems.POTION_MYSTERY.get())), "el alquimista vende las pociones de La Grieta");
+                var weapons = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 0);
+                check(h, weapons.stream().filter(o -> o.stack().get().getItem() instanceof com.zombicity.item.potion.GrietaPotionItem).count() == 4,
+                        "cualquier explorador trae 4 pociones basicas");
+                level.getServer().getPlayerList().remove(p);
+                h.succeed();
+            });
+        });
     }
 
 }

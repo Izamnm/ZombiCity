@@ -44,6 +44,14 @@ public final class ShopCatalog {
 
     private ShopCatalog() {}
 
+    private static final List<Entry> SHELF = List.of(
+            pot(ModItems.POTION_HEAL_SMALL, 6), pot(ModItems.POTION_HEAL, 12),
+            pot(ModItems.POTION_STRENGTH, 20), pot(ModItems.POTION_AGILITY, 10));
+
+    private static Entry pot(Supplier<Item> item, int price) {
+        return new Entry(() -> new ItemStack(item.get()), price);
+    }
+
     /** Nivel de la tienda segun el piso: 0 para los pisos 1-25, 1 para 26-50, etc. */
     public static int tierForFloor(int floor) {
         return Math.max(0, Math.min(TIERS - 1, (floor - 1) / 25));
@@ -62,6 +70,15 @@ public final class ShopCatalog {
             int col = (9 - inRow) / 2 + i % 7;
             int rowOffset = rows == 1 ? 1 : 0;
             offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE)));
+        }
+        // Estante de pociones: todos los exploradores (menos el alquimista, que tiene todas) traen las basicas
+        // en la fila de abajo, a los lados de la espada especial
+        if (type != ShopType.POTIONS) {
+            int[] slots = {19, 20, 24, 25};
+            for (int i = 0; i < SHELF.size(); i++) {
+                Entry e = SHELF.get(i);
+                offers.add(new Offer(slots[i], e.stack(), Math.round(e.price() * PRICE_SCALE)));
+            }
         }
         return offers;
     }
@@ -174,19 +191,17 @@ public final class ShopCatalog {
                 rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_FATE, 100));
         CATALOG.put(ShopType.ARCANE, tiers(runes));
 
-        List<Entry> strongPotions = List.of(
-                potion(Items.POTION, Potions.STRONG_HEALING, 20), potion(Items.SPLASH_POTION, Potions.STRONG_HEALING, 20),
-                potion(Items.LINGERING_POTION, Potions.STRONG_HEALING, 45), potion(Items.POTION, Potions.STRONG_REGENERATION, 35),
-                potion(Items.POTION, Potions.STRONG_STRENGTH, 40), potion(Items.POTION, Potions.STRONG_SWIFTNESS, 25),
-                potion(Items.POTION, Potions.LONG_FIRE_RESISTANCE, 20), potion(Items.POTION, Potions.STRONG_TURTLE_MASTER, 40));
+        // Alquimista: las pociones de La Grieta (click derecho, al instante). Las fuertes desde el piso 50
         CATALOG.put(ShopType.POTIONS, tiers(
-                // I (piso 25). Ojo: la curacion arrojadiza le hace dano a los zombis
-                List.of(potion(Items.POTION, Potions.HEALING, 12), potion(Items.POTION, Potions.STRONG_HEALING, 22),
-                        potion(Items.SPLASH_POTION, Potions.STRONG_HEALING, 25), potion(Items.POTION, Potions.REGENERATION, 18),
-                        potion(Items.POTION, Potions.STRENGTH, 25), potion(Items.POTION, Potions.SWIFTNESS, 12),
-                        potion(Items.POTION, Potions.FIRE_RESISTANCE, 15), potion(Items.POTION, Potions.NIGHT_VISION, 8),
-                        potion(Items.POTION, Potions.TURTLE_MASTER, 30)),
-                strongPotions));
+                List.of(pot(ModItems.POTION_HEAL_SMALL, 5), pot(ModItems.POTION_HEAL, 10), pot(ModItems.POTION_STRENGTH, 18),
+                        pot(ModItems.POTION_AGILITY, 8), pot(ModItems.POTION_LUCK, 20), pot(ModItems.POTION_MYSTERY, 10),
+                        pot(ModItems.POTION_INVULNERABLE, 45), potion(Items.POTION, Potions.FIRE_RESISTANCE, 12),
+                        potion(Items.POTION, Potions.NIGHT_VISION, 6)),
+                List.of(pot(ModItems.POTION_HEAL_SMALL, 5), pot(ModItems.POTION_HEAL, 10), pot(ModItems.POTION_HEAL_BIG, 25),
+                        pot(ModItems.POTION_STRENGTH, 18), pot(ModItems.POTION_FURY, 35), pot(ModItems.POTION_AGILITY, 8),
+                        pot(ModItems.POTION_AGILITY_BIG, 18), pot(ModItems.POTION_LUCK, 20), pot(ModItems.POTION_LUCK_BIG, 40),
+                        pot(ModItems.POTION_MYSTERY, 10), pot(ModItems.POTION_INVULNERABLE, 45),
+                        potion(Items.POTION, Potions.LONG_FIRE_RESISTANCE, 15), potion(Items.POTION, Potions.NIGHT_VISION, 6))));
         return CATALOG;
     }
 }

@@ -239,6 +239,29 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
 
+## Pociones de La Grieta (v0.9.2)
+Se usan **al instante con click derecho** (sin animación de beber). Se apilan de a 16.
+
+| Poción | Efecto | Precio base* |
+|---|---|---|
+| **Vida Menor** | Cura 3 corazones | 5 |
+| **Vida** | Cura 6 corazones + regeneración 5 s | 10 |
+| **Corazón Embotellado** | Cura toda la vida + 2 corazones dorados 60 s | 25 |
+| **Fuerza** | Fuerza I por 60 s | 18 |
+| **Furia** | Fuerza II por 45 s | 35 |
+| **Agilidad** | Velocidad y salto por 90 s | 8 |
+| **Agilidad Mayor** | Velocidad II, salto II y prisa por 60 s | 18 |
+| **Fortuna de la Grieta** | **+50 % de Pedazos de Grieta** en lo que mates y +1 de suerte (mejores espadas en la tienda) por 2 min | 20 |
+| **Fortuna Mayor** | +100 % de pedazos y +2 de suerte por 2 min | 40 |
+| **Misteriosa** | Un efecto al azar: 80 % bueno (fuerza II, velocidad II, fortuna, invulnerabilidad, resistencia...), 20 % malo (lentitud, ceguera, levitación...) | 10 |
+| **Invulnerabilidad** | **Nada te hace daño por 4 s**. Espera de 60 s para la siguiente | 45 |
+
+\* En el juego cuestan 50 % más. Las de vida no se gastan si ya tienes la vida llena.
+
+**Dónde se compran**
+- **Todos los exploradores** (cada 5 pisos) traen un **estante con las 4 básicas** (vida menor, vida, fuerza, agilidad) en la fila de abajo.
+- El **Alquimista** (pisos 25, 50, 75, 100) vende todas; las mayores desde el piso 50.
+
 ## Pruebas automáticas
 `./gradlew runGameTestServer` sube la torre con un jugador de prueba y revisa: zombis por piso, sellos,
 no poder bajar, Pedazos de Grieta, explorador, pagos de la tienda, reinicio al morir, martillo, nieve,
@@ -250,7 +273,7 @@ cristal y explosión de rubí, withers aliados que no lastiman al jugador y se v
 de la tienda (tipo, nivel, dificultad y suerte, compra única), la dificultad nueva y la momia con sus murciélagos.
 Desde v0.9 también: el Faraón en el piso 25 (barra, botín, piso despejado), la Sombra en la azotea al aire libre,
 que un bloque celeste lastime al caer, el botín de la Sombra, la Nueva partida+ (zombis más fuertes y doble de pedazos),
-la forja I→III, el límite de los necrófagos, el piso del tesoro, el ladrón, la penalización al morir y rescatar el alma.
+la forja I→III, todas las pociones (y el estante de los exploradores), el límite de los necrófagos, el piso del tesoro, el ladrón, la penalización al morir y rescatar el alma.
 
 ## Compilar
 Necesitas Java 17.
