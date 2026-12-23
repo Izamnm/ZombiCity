@@ -451,7 +451,8 @@ public abstract class GrietaBoss extends Zombie implements Caster {
             loot.add(new ItemStack(ModItems.GRIETA_SHARD.get(), n));
             shards -= n;
         }
-        loot.add(new ItemStack(ModItems.RED_DIAMOND.get(), kind().redDiamonds));
+        // En la Grieta Corrupta (NG+) los diamantes rojos se multiplican igual que los pedazos
+        loot.add(new ItemStack(ModItems.RED_DIAMOND.get(), kind().redDiamonds * (1 + corruption)));
         loot.add(new ItemStack(ModItems.BOSS_ESSENCE.get(), 1));
         return loot;
     }

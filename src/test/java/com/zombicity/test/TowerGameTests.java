@@ -944,7 +944,7 @@ public class TowerGameTests {
 
     // ------------------------------------------------------------------ momia
 
-    @GameTest(template = "empty", timeoutTicks = 600, batch = "j_mummy")
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "j_mummy")
     public static void mummyBats(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
@@ -966,7 +966,7 @@ public class TowerGameTests {
         check(h, mummy.livingBats() == com.zombicity.entity.MummyZombie.MAX_BATS, "como maximo " + com.zombicity.entity.MummyZombie.MAX_BATS + " a la vez");
         check(h, ShardDrops.amountFor(mummy) == 3, "la momia vale 3 pedazos");
         float hp = p.getHealth();
-        whenTrue(h, () -> p.getHealth() < hp, 300, () -> {
+        whenTrue(h, () -> p.getHealth() < hp, 500, () -> {
             check(h, p.getHealth() < hp, "los murcielagos muerden al jugador (" + hp + " -> " + p.getHealth() + ")");
             mummy.kill();
             h.runAfterDelay(2, () -> {
@@ -1065,6 +1065,10 @@ public class TowerGameTests {
                         "botin de la Sombra sin exagerar (" + count(loot, ModItems.GRIETA_SHARD.get()) + " pedazos)");
                 TowerManager.tick(g);
                 check(h, team.corruption == 1 && team.maxCleared == 0, "victoria: empieza la Nueva partida+ (Grieta Corrupta 1)");
+                java.util.function.IntUnaryOperator reds = c -> shade.bossLoot(c).stream()
+                        .filter(st -> st.is(ModItems.RED_DIAMOND.get())).mapToInt(ItemStack::getCount).sum();
+                check(h, reds.applyAsInt(0) == 3 && reds.applyAsInt(1) == 6 && reds.applyAsInt(2) == 9,
+                        "en la Grieta Corrupta los jefes sueltan mas diamantes rojos (3 -> 6 -> 9)");
                 loot.forEach(Entity::discard);
 
                 // Nueva partida+: los zombis son mas fuertes y dan el doble

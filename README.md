@@ -273,6 +273,10 @@ El número verde en la esquina del objeto dice cuántas te quedan; con el siguie
 - **Todos los exploradores** (cada 5 pisos) traen un **estante con las 4 básicas** (vida menor, vida, fuerza, agilidad) en la fila de abajo.
 - El **Alquimista** (pisos 25, 50, 75, 100) vende todas; las mayores desde el piso 50.
 
+## Diamantes rojos en la Grieta Corrupta (v0.9.5)
+Los jefes sueltan diamantes rojos (Faraón 1, Archinigromante 2, Coloso 3, Sombra 3). En la **Grieta Corrupta**
+se multiplican igual que los pedazos: ×2 en NG+1, ×3 en NG+2, etc. (la Sombra: 3 → 6 → 9).
+
 ## Atajos y el Mercader (v0.9.4)
 - **Si sales de La Grieta, al volver empiezas abajo** (en la isla). Si tu equipo sigue adentro, apareces con ellos.
 - **Portales de atajo en la isla**, a la izquierda del camino de llegada: **piso 25 (dorado), 50 (morado) y 75 (naranja)**.
