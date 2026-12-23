@@ -213,15 +213,13 @@ public class ShopMenu extends AbstractContainerMenu {
     /** Cobra pedazos de grieta (gratis en creativo). */
     private boolean pay(Player player, int price) {
         if (player.getAbilities().instabuild) return true;
-        Inventory inv = player.getInventory();
-        int shards = inv.countItem(ModItems.GRIETA_SHARD.get());
+        int shards = com.zombicity.tower.ShardWallet.get(player);
         if (shards < price) {
             player.displayClientMessage(Component.translatable("zombicity.shop.missing", price - shards).withStyle(ChatFormatting.RED), true);
             if (explorer != null) player.level().playSound(null, explorer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
             return false;
         }
-        inv.clearOrCountMatchingItems(stack -> stack.is(ModItems.GRIETA_SHARD.get()), price, player.inventoryMenu.getCraftSlots());
-        return true;
+        return com.zombicity.tower.ShardWallet.spend(player, price);
     }
 
     // ------------------------------------------------------------------ compras de la vitrina

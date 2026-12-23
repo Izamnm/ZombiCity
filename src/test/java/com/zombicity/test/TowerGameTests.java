@@ -110,6 +110,12 @@ public class TowerGameTests {
         else h.runAfterDelay(10, () -> whenTowerReady(h, g, then, waited + 10));
     }
 
+    /** Espera (hasta max ticks) a que pase algo que depende de la IA, y luego sigue (la revision la hace then). */
+    private static void whenTrue(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
+        if (cond.getAsBoolean() || max <= 0) then.run();
+        else h.runAfterDelay(10, () -> whenTrue(h, cond, max - 10, then));
+    }
+
     private static void loadTower(ServerLevel g) {
         for (int cx = -2; cx <= 1; cx++)
             for (int cz = -2; cz <= 1; cz++) g.setChunkForced(cx, cz, true);
@@ -495,20 +501,20 @@ public class TowerGameTests {
                 "en armas III la espada viene encantada (filo IV)");
         int healPrice = menu.offerAt(1).price();
         check(h, healPrice == Math.round(15 * com.zombicity.menu.ShopCatalog.PRICE_SCALE), "la runa de curacion cuesta " + healPrice);
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), healPrice - 1));
-        check(h, !menu.buy(p, 1) && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == healPrice - 1,
+        com.zombicity.tower.ShardWallet.add(p, healPrice - 1);
+        check(h, !menu.buy(p, 1) && com.zombicity.tower.ShardWallet.get(p) == healPrice - 1,
                 "con " + (healPrice - 1) + " pedazos no alcanza para el de curacion");
         int speedPrice = menu.offerAt(4).price();
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 1 + speedPrice));
+        com.zombicity.tower.ShardWallet.add(p, 1 + speedPrice);
         check(h, menu.buy(p, 1) && p.getInventory().countItem(ModItems.RUNE_HEAL.get()) == 1
-                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == speedPrice, "compra el de curacion y le cobran " + healPrice);
+                && com.zombicity.tower.ShardWallet.get(p) == speedPrice, "compra el de curacion y le cobran " + healPrice);
         menu.clicked(4, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
-        check(h, p.getInventory().countItem(ModItems.RUNE_SPEED.get()) == 1 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0
+        check(h, p.getInventory().countItem(ModItems.RUNE_SPEED.get()) == 1 && com.zombicity.tower.ShardWallet.get(p) == 0
                 && menu.getCarried().isEmpty() && menu.getSlot(4).getItem().is(ModItems.RUNE_SPEED.get()),
                 "click en el hueco compra el de velocidad (" + speedPrice + ") y el de la vitrina se queda");
         check(h, !menu.buy(p, 0), "un hueco vacio no vende nada");
         explorer.setShopOpen(false);
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64));
+        com.zombicity.tower.ShardWallet.add(p, 64);
         ShopMenu closed = new ShopMenu(2, p.getInventory(), explorer);
         check(h, !closed.buy(p, 3), "con la tienda cerrada no se puede comprar");
 
@@ -518,13 +524,13 @@ public class TowerGameTests {
         var STRENGTH = com.zombicity.stats.PlayerStats.Stat.STRENGTH;
         var INT = com.zombicity.stats.PlayerStats.Stat.INTELLIGENCE;
         p.getInventory().clearContent();
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 9));
+        com.zombicity.tower.ShardWallet.set(p, 9);
         float maxHp = p.getMaxHealth();
         check(h, closed.buyStat(p, HEALTH) && p.getMaxHealth() == maxHp + 1.0F
-                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 9 - HEALTH.price(0),
+                && com.zombicity.tower.ShardWallet.get(p) == 9 - HEALTH.price(0),
                 "comprar salud da medio corazon (" + maxHp + " -> " + p.getMaxHealth() + ") y cuesta " + HEALTH.price(0));
         check(h, closed.statLevel(HEALTH) == 1 && HEALTH.price(1) > HEALTH.price(0), "el siguiente nivel cuesta mas");
-        check(h, !closed.buyStat(p, HEALTH) || p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) >= 0, "sin pedazos no sube");
+        check(h, !closed.buyStat(p, HEALTH) || com.zombicity.tower.ShardWallet.get(p) >= 0, "sin pedazos no sube");
         int hpLevel = com.zombicity.stats.PlayerStats.level(p, HEALTH);
         check(h, hpLevel <= 2, "no se regala nada (" + hpLevel + ")");
         double baseSpeed = p.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -694,7 +700,7 @@ public class TowerGameTests {
         com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.INTELLIGENCE, 2);
         p.getInventory().clearContent();
         p.getInventory().add(new ItemStack(Items.DIAMOND_SWORD));
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 37));
+        com.zombicity.tower.ShardWallet.add(p, 37);
         double baseSpeed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).getBaseValue();
 
         // Muere de verdad (con keepInventory apagado a proposito: el mod lo vuelve a prender)
@@ -717,7 +723,7 @@ public class TowerGameTests {
         check(h, Math.abs(speed - baseSpeed * 1.5D) < 1.0E-6, "despues de morir conserva la velocidad (+50%: " + speed + ")");
         check(h, Math.abs(com.zombicity.stats.PlayerStats.damageMultiplier(np) - 1.2F) < 1.0E-4, "despues de morir conserva la fuerza (+20%)");
         check(h, np.getInventory().contains(new ItemStack(Items.DIAMOND_SWORD))
-                        && np.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 37,
+                        && com.zombicity.tower.ShardWallet.get(np) == 37,
                 "despues de morir conserva el inventario (espada y 37 pedazos)");
 
         // Salir y volver a entrar: se guarda en el archivo del jugador
@@ -917,9 +923,9 @@ public class TowerGameTests {
         ShopMenu menu = new ShopMenu(2, p.getInventory(), explorer);
         check(h, menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().is(ModItems.RUBY_SWORD.get())
                 && menu.offerAt(com.zombicity.menu.SwordRoll.SLOT).price() == 800, "la espada aparece en la vitrina con su precio");
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64 * 13));
+        com.zombicity.tower.ShardWallet.add(p, 64 * 13);
         check(h, menu.buy(p, com.zombicity.menu.SwordRoll.SLOT) && p.getInventory().countItem(ModItems.RUBY_SWORD.get()) == 1
-                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 64 * 13 - 800, "se compra con pedazos");
+                && com.zombicity.tower.ShardWallet.get(p) == 64 * 13 - 800, "se compra con pedazos");
         check(h, !explorer.getSpecial().present() && !menu.buy(p, com.zombicity.menu.SwordRoll.SLOT)
                 && menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().isEmpty(), "es unica: no se puede comprar dos veces");
         explorer.discard();
@@ -937,7 +943,7 @@ public class TowerGameTests {
 
     // ------------------------------------------------------------------ momia
 
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "j_mummy")
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "j_mummy")
     public static void mummyBats(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
@@ -959,7 +965,7 @@ public class TowerGameTests {
         check(h, mummy.livingBats() == com.zombicity.entity.MummyZombie.MAX_BATS, "como maximo " + com.zombicity.entity.MummyZombie.MAX_BATS + " a la vez");
         check(h, ShardDrops.amountFor(mummy) == 3, "la momia vale 3 pedazos");
         float hp = p.getHealth();
-        h.runAfterDelay(120, () -> {
+        whenTrue(h, () -> p.getHealth() < hp, 300, () -> {
             check(h, p.getHealth() < hp, "los murcielagos muerden al jugador (" + hp + " -> " + p.getHealth() + ")");
             mummy.kill();
             h.runAfterDelay(2, () -> {
@@ -1092,10 +1098,26 @@ public class TowerGameTests {
         float dmg1 = (float) sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
                 .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum();
         check(h, !ExplorerEntity.forge(p, sword), "sin pedazos no se puede forjar");
-        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64 * 20));
-        int have = p.getInventory().countItem(ModItems.GRIETA_SHARD.get());
+
+        // Los pedazos son puntos: al recogerlos no ocupan el inventario
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64)); // inventario lleno
+        ItemEntity drop = new ItemEntity(level, p.getX(), p.getY(), p.getZ(), new ItemStack(ModItems.GRIETA_SHARD.get(), 7));
+        level.addFreshEntity(drop);
+        drop.playerTouch(p);
+        check(h, !drop.isAlive() && com.zombicity.tower.ShardWallet.get(p) == 7 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0,
+                "recoger 7 pedazos suma 7 puntos aunque el inventario este lleno (" + com.zombicity.tower.ShardWallet.get(p) + ")");
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 5));
+        check(h, com.zombicity.tower.ShardWallet.get(p) == 12 && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 0,
+                "un pedazo que llega al inventario (/give, mundos viejos) se convierte en puntos");
+        com.zombicity.tower.ShardWallet.set(p, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        com.zombicity.tower.ShardWallet.add(p, 64 * 20);
+        int have = com.zombicity.tower.ShardWallet.get(p);
         check(h, ExplorerEntity.forge(p, sword) && com.zombicity.item.sword.RiftSwordItem.level(sword) == 2
-                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == have - cost1, "forja al nivel II cobrando " + cost1 + " pedazos");
+                && com.zombicity.tower.ShardWallet.get(p) == have - cost1, "forja al nivel II cobrando " + cost1 + " pedazos");
         float dmg2 = (float) sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
                 .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum();
         check(h, Math.abs(dmg2 - dmg1 - 1.5F) < 1.0E-4, "el nivel II pega +1.5 (" + dmg1 + " -> " + dmg2 + ")");
@@ -1165,12 +1187,12 @@ public class TowerGameTests {
         {
             // Ladron
             a.getInventory().clearContent();
-            a.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 40));
+            com.zombicity.tower.ShardWallet.set(a, 40);
             com.zombicity.entity.ThiefZombie thief = ModEntities.THIEF_ZOMBIE.get().create(g);
             thief.moveTo(a.getX() + 1, a.getY(), a.getZ());
             g.addFreshEntity(thief);
             thief.doHurtTarget(a);
-            check(h, thief.getStolen() == com.zombicity.entity.ThiefZombie.STEAL && a.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35
+            check(h, thief.getStolen() == com.zombicity.entity.ThiefZombie.STEAL && com.zombicity.tower.ShardWallet.get(a) == 35
                     && thief.isFleeing(), "el ladron roba " + com.zombicity.entity.ThiefZombie.STEAL + " pedazos y huye");
             thief.hurt(g.damageSources().playerAttack(a), 1000.0F);
             check(h, count(dropsNear(g, thief), ModItems.GRIETA_SHARD.get()) >= com.zombicity.entity.ThiefZombie.STEAL + 1,
@@ -1183,14 +1205,14 @@ public class TowerGameTests {
             g.getEntities(ModEntities.FALLEN_SOUL.get(), e -> a.getUUID().equals(((com.zombicity.entity.FallenSoul) e).getOwner())).forEach(e -> souls.add((com.zombicity.entity.FallenSoul) e));
             check(h, souls.size() == 1, "al morir con el equipo adentro queda su alma (" + souls.size() + ", dead=" + !a.isAlive()
                     + " grieta=" + ModWorldGen.isGrieta(a.level()) + " b=" + ModWorldGen.isGrieta(b.level()) + "/" + b.isAlive() + "/" + b.gameMode.getGameModeForPlayer()
-                    + " shards=" + a.getInventory().countItem(ModItems.GRIETA_SHARD.get()) + ")");
+                    + " shards=" + com.zombicity.tower.ShardWallet.get(a) + ")");
             ServerPlayer back = a.server.getPlayerList().respawn(a, false);
-            check(h, back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35 - 17, "morir en La Grieta cuesta la mitad de los pedazos (quedan "
-                    + back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) + ")");
+            check(h, com.zombicity.tower.ShardWallet.get(back) == 35 - 17, "morir en La Grieta cuesta la mitad de los pedazos (quedan "
+                    + com.zombicity.tower.ShardWallet.get(back) + ")");
             b.teleportTo(g, souls.get(0).getX(), souls.get(0).getY(), souls.get(0).getZ(), 0, 0);
             souls.get(0).interact(b, net.minecraft.world.InteractionHand.MAIN_HAND);
             h.runAfterDelay(5, () -> {
-                check(h, ModWorldGen.isGrieta(back.level()) && back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35,
+                check(h, ModWorldGen.isGrieta(back.level()) && com.zombicity.tower.ShardWallet.get(back) == 35,
                         "su companero toca el alma: vuelve a la torre y recupera los pedazos");
                 back.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
                 killAndRemove(back);

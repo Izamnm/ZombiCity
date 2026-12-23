@@ -64,10 +64,9 @@ public final class TowerEvents {
      */
     public static void deathPenalty(ServerPlayer player) {
         if (player.isCreative() || player.isSpectator()) return;
-        int have = player.getInventory().countItem(com.zombicity.ModItems.GRIETA_SHARD.get());
-        int lose = have / 2;
+        int lose = com.zombicity.tower.ShardWallet.get(player) / 2;
         if (lose > 0) {
-            player.getInventory().clearOrCountMatchingItems(st -> st.is(com.zombicity.ModItems.GRIETA_SHARD.get()), lose, player.inventoryMenu.getCraftSlots());
+            com.zombicity.tower.ShardWallet.take(player, lose);
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("zombicity.death.penalty", lose)
                     .withStyle(net.minecraft.ChatFormatting.DARK_RED), false);
         }

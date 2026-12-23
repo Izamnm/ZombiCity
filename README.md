@@ -229,8 +229,13 @@ El **Zombi Bruto (tanque)** ahora usa la skin nueva del uniforme azul #10.
 - Pierdes **la mitad de tus Pedazos de Grieta** (lo demás se queda, keepInventory sigue).
 - Si tu equipo sigue adentro, queda tu **alma** 30 s: si un compañero la toca, **vuelves a la torre con ellos y recuperas los pedazos**.
 
+### Los Pedazos de Grieta ahora son puntos
+Ya no ocupan espacio: al pasar sobre un pedazo tirado **desaparece y se suma a tu contador** (como la experiencia),
+aunque tengas el inventario lleno. El contador está junto a la barra rápida (siempre en La Grieta, y afuera si tienes alguno)
+y al recoger sale un **"+N"** dorado. Los puntos se guardan aunque mueras o salgas del mundo.
+Si tenías pedazos en el inventario de antes (o te los das con /give), se convierten solos en puntos.
+
 ### Más
-- **Contador de pedazos** junto a la barra rápida (solo en La Grieta).
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
 

@@ -80,7 +80,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     }
 
     private int shards() {
-        return minecraft != null && minecraft.player != null ? minecraft.player.getInventory().countItem(ModItems.GRIETA_SHARD.get()) : 0;
+        return minecraft != null && minecraft.player != null ? com.zombicity.tower.ShardWallet.get(minecraft.player) : 0;
     }
 
     private boolean free() {

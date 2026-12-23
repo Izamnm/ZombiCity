@@ -49,7 +49,7 @@ public class ThiefZombie extends Zombie {
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof Player p && !p.isCreative()) {
-            int n = p.getInventory().clearOrCountMatchingItems(s -> s.is(ModItems.GRIETA_SHARD.get()), STEAL, p.inventoryMenu.getCraftSlots());
+            int n = com.zombicity.tower.ShardWallet.take(p, STEAL);
             if (n > 0) {
                 stolen += n;
                 flee = FLEE_TICKS;

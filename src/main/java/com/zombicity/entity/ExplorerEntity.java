@@ -133,7 +133,7 @@ public class ExplorerEntity extends PathfinderMob {
         boolean essence = item.upgradeNeedsEssence(sword);
         var inv = player.getInventory();
         boolean free = player.isCreative();
-        if (!free && (inv.countItem(com.zombicity.ModItems.GRIETA_SHARD.get()) < cost
+        if (!free && (com.zombicity.tower.ShardWallet.get(player) < cost
                 || (essence && inv.countItem(com.zombicity.ModItems.BOSS_ESSENCE.get()) < 1))) {
             player.displayClientMessage(Component.translatable(essence ? "zombicity.forge.need_essence" : "zombicity.forge.need", cost)
                     .withStyle(net.minecraft.ChatFormatting.RED), true);
@@ -141,7 +141,7 @@ public class ExplorerEntity extends PathfinderMob {
             return false;
         }
         if (!free) {
-            inv.clearOrCountMatchingItems(s -> s.is(com.zombicity.ModItems.GRIETA_SHARD.get()), cost, player.inventoryMenu.getCraftSlots());
+            com.zombicity.tower.ShardWallet.spend(player, cost);
             if (essence) inv.clearOrCountMatchingItems(s -> s.is(com.zombicity.ModItems.BOSS_ESSENCE.get()), 1, player.inventoryMenu.getCraftSlots());
         }
         com.zombicity.item.sword.RiftSwordItem.setLevel(sword, lvl + 1);

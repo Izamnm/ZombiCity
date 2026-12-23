@@ -98,7 +98,7 @@ public class FallenSoul extends Entity {
 
     /** Lo devuelve a La Grieta (el equipo lo pone en su piso) con sus pedazos. */
     public static void bringBack(ServerPlayer dead, int shards) {
-        if (shards > 0) dead.getInventory().placeItemBackInInventory(new ItemStack(ModItems.GRIETA_SHARD.get(), shards));
+        com.zombicity.tower.ShardWallet.add(dead, shards);
         if (!com.zombicity.world.ModWorldGen.isGrieta(dead.level())) com.zombicity.world.GrietaTravel.enter(dead);
     }
 

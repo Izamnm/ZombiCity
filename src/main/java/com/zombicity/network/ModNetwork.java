@@ -25,6 +25,11 @@ public final class ModNetwork {
                 .decoder(OpenStairPacket::decode)
                 .consumerMainThread(OpenStairPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(ShardsPacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ShardsPacket::encode)
+                .decoder(ShardsPacket::decode)
+                .consumerMainThread(ShardsPacket::handle)
+                .add();
     }
 
     public static void sendOpenStair(ServerPlayer player, int stairFloor) {
@@ -32,6 +37,28 @@ public final class ModNetwork {
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenStairPacket(stairFloor));
+    }
+
+    public static void sendShards(ServerPlayer player, int shards) {
+        if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
+                || player.connection.connection.channel() == null) return;
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShardsPacket(shards));
+    }
+
+    /** Cuantos Pedazos de Grieta (puntos) tiene el jugador. */
+    public record ShardsPacket(int shards) {
+        static void encode(ShardsPacket msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.shards);
+        }
+
+        static ShardsPacket decode(FriendlyByteBuf buf) {
+            return new ShardsPacket(buf.readVarInt());
+        }
+
+        static void handle(ShardsPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ClientGrietaState.setShards(msg.shards, System.currentTimeMillis() / 50L);
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** Le dice al cliente que escalera puede atravesar (-1 = ninguna). */
