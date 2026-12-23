@@ -273,6 +273,17 @@ El número verde en la esquina del objeto dice cuántas te quedan; con el siguie
 - **Todos los exploradores** (cada 5 pisos) traen un **estante con las 4 básicas** (vida menor, vida, fuerza, agilidad) en la fila de abajo.
 - El **Alquimista** (pisos 25, 50, 75, 100) vende todas; las mayores desde el piso 50.
 
+## Atajos y el Mercader (v0.9.4)
+- **Si sales de La Grieta, al volver empiezas abajo** (en la isla). Si tu equipo sigue adentro, apareces con ellos.
+- **Portales de atajo en la isla**, a la izquierda del camino de llegada: **piso 25 (dorado), 50 (morado) y 75 (naranja)**.
+  Cada uno se enciende cuando el equipo vence al jefe de ese piso; el cartel de arriba dice si está abierto o qué jefe falta.
+  Te deja en ese piso ya despejado, con la escalera abierta, y desde ahí se sigue subiendo normal.
+  En la Grieta Corrupta (NG+) se apagan otra vez: hay que volver a ganárselos.
+  Se construyen solos al entrar, así que también aparecen en mundos ya creados.
+- **El Mercader (piso 99)**: al despejar el piso 99, justo antes del jefe final, aparece una tienda que vende
+  **un poco de todo, al azar**, de lo mejor de las 5 tiendas: 3 armas, 2 comidas, 3 piezas de equipo, 3 runas y 3 pociones
+  (cada Mercader trae un surtido distinto; las pociones siguen con su límite).
+
 ## Runa de los Lobos y stats (v0.9.3)
 - **Runa de los Lobos** (tienda Rúnica): invoca **3 lobos fantasma** azules que pelean a tu lado 20 segundos
   (30 de vida y 6 de daño cada uno). No te atacan ni puedes lastimarlos por accidente, y lo que matan cuenta para tu Fortuna.
@@ -290,6 +301,7 @@ El número verde en la esquina del objeto dice cuántas te quedan; con el siguie
 | **Equipo** | 15, 40, 65, 90 | Armaduras (hierro → diamante → netherita encantada); tótem desde el piso 65 |
 | **Rúnica** | 20, 45, 70, 95 | Las 12 runas: vida, regeneración, absorción, velocidad, fuego I-III, hielo I-III, lobos y destino |
 | **Alquimista** | 25, 50, 75, 100 | Todas las pociones de La Grieta (las mayores desde el piso 50) |
+| **Mercader** | 99 | Un poco de todo, al azar, de lo mejor de las 5 tiendas |
 
 Todas (menos el Alquimista) traen además el estante con las 4 pociones básicas, y a veces una espada especial de La Grieta.
 

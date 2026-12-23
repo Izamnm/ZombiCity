@@ -25,6 +25,11 @@ public final class ModBlocks {
     public static final RegistryObject<Block> GRIETA_EXIT_PORTAL = BLOCKS.register("grieta_exit_portal",
             () -> new GrietaExitPortalBlock(portalProps()));
 
+    /** Portales de atajo de la isla: llevan a los pisos 25, 50 y 75 cuando ya venciste a su jefe. */
+    public static final RegistryObject<Block> RIFT_WARP = BLOCKS.register("rift_warp",
+            () -> new com.zombicity.block.RiftWarpBlock(portalProps()
+                    .lightLevel(state -> state.getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED) ? 12 : 3)));
+
     /** Membrana roja que tapa cada escalera hasta que despejas tu piso. */
     public static final RegistryObject<Block> GRIETA_SEAL = BLOCKS.register("grieta_seal",
             () -> new GrietaSealBlock(BlockBehaviour.Properties.of()

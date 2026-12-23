@@ -49,17 +49,20 @@ public class ShopMenu extends AbstractContainerMenu {
     /** 1 mientras la espada especial siga a la venta (se vende una sola vez). */
     private final DataSlot specialLeft = DataSlot.standalone();
     private final SwordRoll.Special special;
+    /** Semilla del surtido (solo el Mercader la usa). */
+    private final int seed;
     private final DataSlot[] statLevels = new DataSlot[PlayerStats.Stat.values().length];
     private final Container stock = new SimpleContainer(SALE_SLOTS);
     /** Cuantas quedan de cada hueco con limite (para este jugador en este explorador). */
     private final DataSlot[] left = new DataSlot[SALE_SLOTS];
 
     public ShopMenu(int id, Inventory inv, ExplorerEntity explorer) {
-        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial());
+        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial(), explorer.getStockSeed());
     }
 
-    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier, SwordRoll.Special special) {
+    private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier, SwordRoll.Special special, int seed) {
         super(ModMenus.SHOP.get(), id);
+        this.seed = seed;
         this.explorer = explorer;
         this.type = type;
         this.tier = tier;
@@ -105,7 +108,8 @@ public class ShopMenu extends AbstractContainerMenu {
         boolean isOpen = buf.readBoolean();
         int tier = buf.readVarInt();
         SwordRoll.Special special = new SwordRoll.Special(buf.readVarInt(), buf.readVarInt());
-        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen, tier, special);
+        int seed = buf.readInt();
+        return new ShopMenu(id, inv, entity instanceof ExplorerEntity e ? e : null, type, isOpen, tier, special, seed);
     }
 
     public ShopType getShopType() {
@@ -118,14 +122,14 @@ public class ShopMenu extends AbstractContainerMenu {
 
     /** Lo del catalogo y, si queda, la espada especial. */
     public List<ShopCatalog.Offer> offers() {
-        List<ShopCatalog.Offer> offers = new java.util.ArrayList<>(ShopCatalog.offers(type, tier));
+        List<ShopCatalog.Offer> offers = new java.util.ArrayList<>(ShopCatalog.offers(type, tier, seed));
         if (hasSpecial()) offers.add(specialOffer());
         return offers;
     }
 
     public ShopCatalog.Offer offerAt(int slot) {
         if (slot == SwordRoll.SLOT && hasSpecial()) return specialOffer();
-        return ShopCatalog.offerAt(type, tier, slot);
+        return ShopCatalog.offerAt(type, tier, slot, seed);
     }
 
     public boolean hasSpecial() {

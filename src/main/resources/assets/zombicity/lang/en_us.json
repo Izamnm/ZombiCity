@@ -271,5 +271,12 @@
   "zombicity.stat.click": "Click to level up",
   "zombicity.stat.poor": "Not enough shards",
   "zombicity.shop.sold_out": "Sold out: this explorer has no more for you",
-  "zombicity.shop.left": "%s of %s left (per explorer)"
+  "zombicity.shop.left": "%s of %s left (per explorer)",
+  "zombicity.warp.label": "Floor %s",
+  "zombicity.warp.open": "Shortcut open",
+  "zombicity.warp.locked": "Locked · Boss: %s",
+  "zombicity.warp.unlocked": "A shortcut to floor %s opened on the island!",
+  "zombicity.warp.arrived": "Shortcut: the stairs are already open",
+  "zombicity.shop.type.mixed": "Merchant",
+  "block.zombicity.rift_warp": "Rift Shortcut"
 }

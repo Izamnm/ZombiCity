@@ -68,9 +68,25 @@ public final class ShopCatalog {
     }
 
     public static List<Offer> offers(ShopType type, int tier) {
-        List<List<Entry>> tiers = catalog().get(type);
-        if (tiers == null || tiers.isEmpty()) return List.of();
-        List<Entry> entries = tiers.get(Math.max(0, Math.min(tiers.size() - 1, tier)));
+        return offers(type, tier, 0);
+    }
+
+    /** Cuantos objetos de cada tienda trae el Mercader (armas, comida, equipo, runas, pociones). */
+    public static final int[] MERCHANT_MIX = {3, 2, 3, 3, 3};
+
+    /**
+     * Lo que vende una tienda. {@code seed} solo importa para el Mercader: con la misma semilla
+     * (la guarda el explorador) el servidor y el cliente eligen lo mismo.
+     */
+    public static List<Offer> offers(ShopType type, int tier, int seed) {
+        List<Entry> entries;
+        if (type == ShopType.MIXED) {
+            entries = merchantStock(tier, seed);
+        } else {
+            List<List<Entry>> tiers = catalog().get(type);
+            if (tiers == null || tiers.isEmpty()) return List.of();
+            entries = tiers.get(Math.max(0, Math.min(tiers.size() - 1, tier)));
+        }
         // Se acomodan en filas de 7 (columnas 1 a 7), centradas
         List<Offer> offers = new ArrayList<>();
         int rows = (entries.size() + 6) / 7;
@@ -83,7 +99,7 @@ public final class ShopCatalog {
         }
         // Estante de pociones: todos los exploradores (menos el alquimista, que tiene todas) traen las basicas
         // en la fila de abajo, a los lados de la espada especial
-        if (type != ShopType.POTIONS) {
+        if (type != ShopType.POTIONS && type != ShopType.MIXED) {
             int[] slots = {19, 20, 24, 25};
             for (int i = 0; i < SHELF.size(); i++) {
                 Entry e = SHELF.get(i);
@@ -94,8 +110,26 @@ public final class ShopCatalog {
     }
 
     public static Offer offerAt(ShopType type, int tier, int slot) {
-        for (Offer o : offers(type, tier)) if (o.slot() == slot) return o;
+        return offerAt(type, tier, slot, 0);
+    }
+
+    public static Offer offerAt(ShopType type, int tier, int slot, int seed) {
+        for (Offer o : offers(type, tier, seed)) if (o.slot() == slot) return o;
         return null;
+    }
+
+    /** Un poco de cada una de las 5 tiendas, elegido al azar (del nivel mas alto que haya para ese piso). */
+    private static List<Entry> merchantStock(int tier, int seed) {
+        java.util.Random random = new java.util.Random(seed * 31L + 7);
+        List<Entry> stock = new ArrayList<>();
+        for (int i = 0; i < ShopType.ROTATING; i++) {
+            List<List<Entry>> tiers = catalog().get(ShopType.values()[i]);
+            if (tiers == null || tiers.isEmpty()) continue;
+            List<Entry> pool = new ArrayList<>(tiers.get(Math.max(0, Math.min(tiers.size() - 1, tier))));
+            java.util.Collections.shuffle(pool, random);
+            stock.addAll(pool.subList(0, Math.min(MERCHANT_MIX[i], pool.size())));
+        }
+        return stock;
     }
 
     // ------------------------------------------------------------------ ayudantes

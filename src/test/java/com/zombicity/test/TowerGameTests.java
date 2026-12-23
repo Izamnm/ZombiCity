@@ -26,6 +26,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -1388,6 +1389,120 @@ public class TowerGameTests {
                 h.succeed();
             });
         });
+    }
+
+
+    // ------------------------------------------------------------------ atajos y Mercader
+
+    @GameTest(template = "empty", timeoutTicks = 1600, batch = "p_warps")
+    public static void warpsAndMerchant(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "viajero");
+        ServerLevel g = p.serverLevel();
+        GrietaProgress team = GrietaProgress.get(p.server);
+        int savedMax = team.maxCleared, savedCorruption = team.corruption;
+        team.maxCleared = 0;
+        team.corruption = 0;
+        loadTower(g);
+        g.setChunkForced(-1, 2, true);
+        whenTowerReady(h, g, () -> {
+            com.zombicity.tower.RiftWarps.ensure(g);
+            boolean built = true;
+            for (int i = 0; i < 3; i++) {
+                BlockState st = g.getBlockState(com.zombicity.tower.RiftWarps.portal(i));
+                built &= st.is(ModBlocks.RIFT_WARP.get()) && !st.getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED)
+                        && g.getBlockState(com.zombicity.tower.RiftWarps.portal(i).above(2)).is(ModBlocks.RIFT_WARP.get());
+            }
+            check(h, built, "en la isla hay 3 portales de atajo (25, 50, 75), apagados al principio");
+            int labels = g.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new AABB(-14, 60, 18, -2, 80, 38)).size();
+            check(h, labels == 3, "cada portal tiene su cartel (" + labels + ")");
+            com.zombicity.tower.RiftWarps.ensure(g);
+            labels = g.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new AABB(-14, 60, 18, -2, 80, 38)).size();
+            check(h, labels == 3, "volver a entrar no duplica los carteles");
+
+            TowerManager.warp(p, 25);
+            check(h, team.floor == 0 && !TowerLayout.isInsideTower(p.getX(), p.getZ()), "sin vencer al Faraon el atajo al 25 no funciona");
+
+            // Ya vencieron a los jefes del 25 y el 50
+            team.maxCleared = 50;
+            com.zombicity.tower.RiftWarps.ensure(g);
+            BlockState w50 = g.getBlockState(com.zombicity.tower.RiftWarps.portal(1));
+            check(h, g.getBlockState(com.zombicity.tower.RiftWarps.portal(0)).getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED)
+                    && w50.getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED)
+                    && !g.getBlockState(com.zombicity.tower.RiftWarps.portal(2)).getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED),
+                    "al vencer a sus jefes se encienden los atajos 25 y 50 (el 75 sigue apagado)");
+            w50.getBlock().entityInside(w50, g, com.zombicity.tower.RiftWarps.portal(1), p);
+            check(h, team.floor == 50 && team.cleared && TowerLayout.floorAt(p.getY()) == 50 && team.openStairFloor() == 50,
+                    "entrar al portal del 50 te deja en el piso 50 con la escalera abierta (piso " + TowerLayout.floorAt(p.getY()) + ")");
+            int y50 = TowerLayout.floorBaseY(50);
+            check(h, !g.getEntitiesOfClass(com.zombicity.entity.ExplorerEntity.class, new AABB(-22, y50, -22, 22, y50 + 10, 22)).isEmpty(),
+                    "en el piso 50 esta el alquimista");
+            moveTo(p, TowerLayout.arrival(51));
+            TowerManager.tick(g);
+            check(h, team.floor == 51 && !zombiesOn(g, 51).isEmpty(), "desde ahi se sigue subiendo normal: piso 51 con zombis");
+
+            // Salir por la puerta: al volver se empieza desde abajo
+            com.zombicity.world.GrietaTravel.exit(p);
+            check(h, !ModWorldGen.isGrieta(p.level()) && team.floor == 0, "al salir de La Grieta la subida se reinicia");
+            com.zombicity.world.GrietaTravel.enter(p);
+            p.hasChangedDimension();
+            TowerManager.tick(g);
+            double dx = p.getX() - TowerLayout.SPAWN_X, dz = p.getZ() - TowerLayout.SPAWN_Z;
+            check(h, ModWorldGen.isGrieta(p.level()) && dx * dx + dz * dz < 4 && team.floor == 0, "al volver a entrar apareces abajo, en la isla");
+
+            // El Mercader del piso 99
+            check(h, ShopType.forFloor(99) == ShopType.MIXED && TowerLayout.isShopFloor(99), "el piso 99 tiene tienda: el Mercader");
+            team.maxCleared = 98;
+            team.floor = 98;
+            team.cleared = true;
+            team.spawned = true;
+            moveTo(p, TowerLayout.arrival(99));
+            TowerManager.tick(g);
+            check(h, team.floor == 99 && !team.cleared, "el piso 99 tiene sus zombis");
+            zombiesOn(g, 99).forEach(Entity::discard);
+            TowerManager.tick(g);
+            int y99 = TowerLayout.floorBaseY(99);
+            List<com.zombicity.entity.ExplorerEntity> merchants = g.getEntitiesOfClass(com.zombicity.entity.ExplorerEntity.class,
+                    new AABB(-22, y99, -22, 22, y99 + 10, 22));
+            check(h, team.cleared && merchants.size() == 1 && merchants.get(0).getShopType() == ShopType.MIXED
+                    && merchants.get(0).isShopOpen() && merchants.get(0).getTier() == 3, "al despejar el 99 aparece el Mercader, abierto y de nivel IV");
+            com.zombicity.entity.ExplorerEntity m = merchants.get(0);
+            check(h, !g.getBlockState(m.blockPosition()).isSolid() && !g.getBlockState(m.blockPosition().above()).isSolid(),
+                    "el Mercader no queda metido en un bloque");
+            var stock = new ShopMenu(5, p.getInventory(), m).offers();
+            boolean weapon = false, food = false, armor = false, rune = false, potion = false;
+            for (var o : stock) {
+                ItemStack st = o.stack().get();
+                weapon |= st.getItem() instanceof net.minecraft.world.item.TieredItem || st.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
+                        || st.is(net.minecraft.world.item.Items.ARROW) || st.is(net.minecraft.world.item.Items.SPECTRAL_ARROW);
+                food |= st.isEdible();
+                armor |= st.getItem() instanceof net.minecraft.world.item.ArmorItem;
+                rune |= st.getItem() instanceof com.zombicity.magic.RuneItem;
+                potion |= st.getItem() instanceof com.zombicity.item.potion.GrietaPotionItem;
+            }
+            check(h, weapon && food && armor && rune && potion, "el Mercader vende de las 5 tiendas (" + stock.size() + " cosas)");
+            var a = com.zombicity.menu.ShopCatalog.offers(ShopType.MIXED, 3, 1);
+            var a2 = com.zombicity.menu.ShopCatalog.offers(ShopType.MIXED, 3, 1);
+            boolean same = a.size() == a2.size(), differs = false;
+            for (int i = 0; i < a.size() && same; i++) same = ItemStack.matches(a.get(i).stack().get(), a2.get(i).stack().get());
+            for (int seed = 2; seed < 12 && !differs; seed++) {
+                var b = com.zombicity.menu.ShopCatalog.offers(ShopType.MIXED, 3, seed);
+                for (int i = 0; i < Math.min(a.size(), b.size()) && !differs; i++)
+                    differs = !ItemStack.matches(a.get(i).stack().get(), b.get(i).stack().get());
+            }
+            check(h, same && differs, "cada Mercader trae un surtido distinto (y el cliente ve el mismo que el servidor)");
+
+            // Nueva partida+: los atajos se apagan
+            team.maxCleared = 0;
+            com.zombicity.tower.RiftWarps.ensure(g);
+            check(h, !g.getBlockState(com.zombicity.tower.RiftWarps.portal(0)).getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED),
+                    "si se reinicia el progreso los atajos se apagan");
+
+            team.maxCleared = savedMax;
+            team.corruption = savedCorruption;
+            killAndRemove(p);
+            g.setChunkForced(-1, 2, false);
+            h.succeed();
+        }, 0);
     }
 
 }

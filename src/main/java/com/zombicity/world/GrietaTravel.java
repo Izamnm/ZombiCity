@@ -39,6 +39,7 @@ public final class GrietaTravel {
         Vec3 target = new Vec3(TowerLayout.SPAWN_X, TowerLayout.SPAWN_Y, TowerLayout.SPAWN_Z);
         Entity moved = entity.changeDimension(grieta, new GrietaTeleporter(target, TowerLayout.SPAWN_YAW));
         if (moved instanceof ServerPlayer player) {
+            com.zombicity.tower.RiftWarps.ensure(grieta);
             grieta.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.AMBIENT, 0.6F, 0.6F);
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
             player.connection.send(new ClientboundSetTitleTextPacket(

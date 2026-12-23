@@ -82,6 +82,17 @@ public class ExplorerEntity extends PathfinderMob {
         refreshName();
     }
 
+    /** Semilla del surtido del Mercader (cada uno trae cosas distintas). */
+    private int stockSeed;
+
+    public int getStockSeed() {
+        return stockSeed;
+    }
+
+    public void setStockSeed(int seed) {
+        stockSeed = seed;
+    }
+
     public int getTier() {
         return entityData.get(TIER);
     }
@@ -168,6 +179,7 @@ public class ExplorerEntity extends PathfinderMob {
             int next = getShopType().ordinal() + 1;
             int tier = next >= ShopType.values().length ? (getTier() + 1) % com.zombicity.menu.ShopCatalog.TIERS : getTier();
             setup(ShopType.byId(next), true, tier);
+            stockSeed = random.nextInt();
             sp.displayClientMessage(Component.translatable("zombicity.explorer.changed", shopName()), true);
             return InteractionResult.SUCCESS;
         }
@@ -182,6 +194,7 @@ public class ExplorerEntity extends PathfinderMob {
                         buf.writeVarInt(getTier());
                         buf.writeVarInt(special.sword());
                         buf.writeVarInt(special.price());
+                        buf.writeInt(stockSeed);
                     });
             playSound(SoundEvents.VILLAGER_TRADE, 1.0F, 1.0F);
         }
@@ -245,6 +258,7 @@ public class ExplorerEntity extends PathfinderMob {
         tag.putInt("ShopType", entityData.get(SHOP_TYPE));
         tag.putBoolean("ShopOpen", isShopOpen());
         tag.putInt("ShopTier", getTier());
+        tag.putInt("StockSeed", stockSeed);
         tag.putInt("SpecialSword", special.sword());
         tag.putInt("SpecialPrice", special.price());
     }
@@ -261,6 +275,7 @@ public class ExplorerEntity extends PathfinderMob {
         entityData.set(SHOP_TYPE, tag.getInt("ShopType"));
         entityData.set(OPEN, !tag.contains("ShopOpen") || tag.getBoolean("ShopOpen"));
         entityData.set(TIER, tag.getInt("ShopTier"));
+        stockSeed = tag.getInt("StockSeed");
         special = tag.contains("SpecialSword") ? new com.zombicity.menu.SwordRoll.Special(tag.getInt("SpecialSword"), tag.getInt("SpecialPrice"))
                 : com.zombicity.menu.SwordRoll.Special.NONE;
         refreshName();

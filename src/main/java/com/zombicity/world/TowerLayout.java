@@ -171,8 +171,11 @@ public final class TowerLayout {
         return new net.minecraft.world.phys.Vec3(0.5, floorBaseY(floor) + 1, -5.5);
     }
 
+    /** Piso del Mercader: la ultima tienda, justo antes del jefe final. */
+    public static final int MERCHANT_FLOOR = FLOORS - 1;
+
     public static boolean isShopFloor(int floor) {
-        return floor >= 5 && floor <= FLOORS && floor % 5 == 0;
+        return floor == MERCHANT_FLOOR || floor >= 5 && floor <= FLOORS && floor % 5 == 0;
     }
 
     public static boolean isExitFloor(int floor) {

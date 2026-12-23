@@ -128,6 +128,15 @@ public final class ClientTour {
                     if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
                         mc.gameMode.handleInventoryMouseClick(cs.getMenu().containerId, Integer.parseInt(arg), 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
                 }
+                case "warps" -> {
+                    // (solo pruebas) fija hasta que piso vencio el equipo y construye/actualiza los atajos de la isla
+                    var server = mc.getSingleplayerServer();
+                    int max = Integer.parseInt(arg);
+                    if (server != null) server.execute(() -> {
+                        com.zombicity.tower.GrietaProgress.get(server).maxCleared = max;
+                        com.zombicity.tower.RiftWarps.ensure(server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA));
+                    });
+                }
                 case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                 case "pressstats" -> {
                     // pulsa el boton de stats del inventario (como lo haria el jugador)

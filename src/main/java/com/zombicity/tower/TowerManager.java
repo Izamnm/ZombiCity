@@ -95,6 +95,7 @@ public final class TowerManager {
         GrietaProgress team = GrietaProgress.get(player.server);
         team.members.add(player.getUUID());
         team.setDirty();
+        RiftWarps.ensure(player.serverLevel());
         if (team.isActive()) {
             Vec3 pos = TowerLayout.arrival(team.floor);
             player.teleportTo(player.serverLevel(), pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
@@ -122,8 +123,57 @@ public final class TowerManager {
         }
     }
 
+    /**
+     * Portal de atajo de la isla: el equipo empieza la subida en ese piso (ya despejado, con la escalera abierta).
+     * Solo si ya vencieron a su jefe y no estan subiendo ya (en ese caso te manda con ellos).
+     */
+    public static void warp(ServerPlayer player, int floor) {
+        ServerLevel level = player.serverLevel();
+        GrietaProgress team = GrietaProgress.get(player.server);
+        com.zombicity.entity.boss.BossKind boss = com.zombicity.entity.boss.BossKind.forFloor(floor);
+        if (plays(player) && team.maxCleared < floor) {
+            player.displayClientMessage(Component.translatable("zombicity.warp.locked", boss == null ? Component.literal("?")
+                    : Component.translatable(boss.translationKey())).withStyle(ChatFormatting.RED), true);
+            level.playSound(null, player.blockPosition(), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 0.6F, 1.2F);
+            return;
+        }
+        if (plays(player) && team.isActive()) {
+            // El equipo ya va subiendo: con ellos
+            Vec3 pos = TowerLayout.arrival(team.floor);
+            player.teleportTo(level, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
+            player.displayClientMessage(Component.translatable("zombicity.tower.joined", team.floor).withStyle(ChatFormatting.GOLD), false);
+            return;
+        }
+        if (plays(player)) {
+            removeExplorers(level);
+            team.floor = floor;
+            team.cleared = true;
+            team.spawned = true;
+            team.wave.clear();
+            team.waveSize = 0;
+            team.bossFight = false;
+            team.event = 0;
+            team.setDirty();
+        }
+        Vec3 pos = TowerLayout.arrival(floor);
+        player.teleportTo(level, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1, pos.z, 40, 0.4D, 0.8D, 0.4D, 0.05D);
+        level.playSound(null, BlockPos.containing(pos), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
+        player.connection.send(new ClientboundSetTitleTextPacket(
+                Component.translatable("zombicity.floor", floor, TowerLayout.FLOORS).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("zombicity.warp.arrived").withStyle(ChatFormatting.GRAY)));
+        if (plays(player)) {
+            syncAll(level);
+            // Si en ese piso hay tienda, el explorador esta (cerrado: ya pasaste por aqui)
+            if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, floor, false, activePlayers(level));
+        }
+    }
+
     public static void onLogin(ServerPlayer player) {
         sync(player);
+        // (mundos de antes de los atajos: si ya estabas dentro, se construyen al conectarte)
+        if (com.zombicity.world.ModWorldGen.isGrieta(player.level())) RiftWarps.ensure(player.serverLevel());
     }
 
     public static void onLogout(ServerPlayer player) {
@@ -243,6 +293,11 @@ public final class TowerManager {
             if (floor == 25 || floor == 50 || floor == 75) com.zombicity.ModAdvancements.award(p, "floor_" + floor);
         }
         if (bossDown) bossDefeated(level, team, floor, players);
+        if (bossDown && floor < TowerLayout.FLOORS) {
+            RiftWarps.ensure(level);
+            Component warp = Component.translatable("zombicity.warp.unlocked", floor).withStyle(ChatFormatting.LIGHT_PURPLE);
+            for (ServerPlayer p : players) p.displayClientMessage(warp, false);
+        }
         if (bar != null) {
             bar.removeAllPlayers();
             bar = null;
@@ -427,6 +482,7 @@ public final class TowerManager {
         team.corruption++;
         team.maxCleared = 0;
         team.setDirty();
+        RiftWarps.ensure(level); // los atajos se apagan: la Grieta Corrupta se sube desde abajo
         Component ng = Component.translatable("zombicity.ngplus.start", team.corruption).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
         for (ServerPlayer p : players) {
             p.displayClientMessage(ng, false);
@@ -595,6 +651,7 @@ public final class TowerManager {
         ShopType type = ShopType.forFloor(floor);
         int tier = com.zombicity.menu.ShopCatalog.tierForFloor(floor);
         explorer.setup(type, open, tier);
+        explorer.setStockSeed(level.random.nextInt());
         // A veces trae una espada de La Grieta: depende del nivel, la dificultad y la suerte del equipo
         float luck = 0.0F;
         for (ServerPlayer p : players) luck = Math.max(luck, p.getLuck());

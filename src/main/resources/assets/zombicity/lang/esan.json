@@ -271,5 +271,12 @@
   "zombicity.stat.click": "Click para subir de nivel",
   "zombicity.stat.poor": "No te alcanzan los pedazos",
   "zombicity.shop.sold_out": "Agotada: este explorador ya no tiene más para ti",
-  "zombicity.shop.left": "Quedan %s de %s (por explorador)"
+  "zombicity.shop.left": "Quedan %s de %s (por explorador)",
+  "zombicity.warp.label": "Piso %s",
+  "zombicity.warp.open": "Atajo abierto",
+  "zombicity.warp.locked": "Cerrado · Jefe: %s",
+  "zombicity.warp.unlocked": "¡Se abrió en la isla un atajo al piso %s!",
+  "zombicity.warp.arrived": "Atajo: la escalera ya está abierta",
+  "zombicity.shop.type.mixed": "Mercader",
+  "block.zombicity.rift_warp": "Atajo de la Grieta"
 }
