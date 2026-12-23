@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:shadow_sword"
+    },
+    "title": {
+      "translate": "advancements.zombicity.boss_shade.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.boss_shade.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "zombicity:boss_colossus"
+}

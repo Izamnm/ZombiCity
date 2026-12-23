@@ -33,6 +33,12 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HAMMER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.NECROMANCER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.MUMMY_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.THIEF_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.EXPLOSIVE_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.SHIELD_ZOMBIE_SPAWN_EGG.get());
+                output.accept(ModItems.SHADOW_SWORD.get());
+                output.accept(ModItems.BOSS_ESSENCE.get());
+                output.accept(ModItems.RIFT_CROWN.get());
                 output.accept(ModItems.RUNNER_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.BRUTE_ZOMBIE_SPAWN_EGG.get());
                 output.accept(ModItems.EXPLORER_SPAWN_EGG.get());

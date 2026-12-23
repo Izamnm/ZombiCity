@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:necromancer_zombie_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.zombicity.boss_archnecro.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.boss_archnecro.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "zombicity:floor_50"
+}

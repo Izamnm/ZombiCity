@@ -35,6 +35,23 @@ public final class ModItems {
     public static final RegistryObject<Item> ANCIENT_TOME = ITEMS.register("ancient_tome",
             () -> new AncientTomeItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    /** La sueltan los jefes de la torre. Se usa en la forja para subir una espada a nivel III. */
+    public static final RegistryObject<Item> BOSS_ESSENCE = ITEMS.register("boss_essence",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()) {
+                @Override
+                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                    return true;
+                }
+            });
+
+    /** Solo la suelta el jefe final: invoca necrofagos de la sombra. */
+    public static final RegistryObject<Item> SHADOW_SWORD = ITEMS.register("shadow_sword",
+            () -> new com.zombicity.item.sword.ShadowSwordItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
+    /** Trofeo del jefe final. */
+    public static final RegistryObject<Item> RIFT_CROWN = ITEMS.register("rift_crown",
+            () -> new com.zombicity.item.RiftCrownItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant().stacksTo(1)));
+
     /** Martillo del zombi con martillo: pega como una espada de diamante. */
     public static final RegistryObject<Item> ZOMBIE_HAMMER = ITEMS.register("zombie_hammer",
             () -> new ZombieHammerItem(new Item.Properties().rarity(Rarity.RARE)));
@@ -87,6 +104,15 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.BRUTE_ZOMBIE, 0x141414, 0x6E1414, new Item.Properties()));
     public static final RegistryObject<Item> MUMMY_ZOMBIE_SPAWN_EGG = ITEMS.register("mummy_zombie_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.MUMMY_ZOMBIE, 0xC9A66B, 0x3A2A1A, new Item.Properties()));
+
+    public static final RegistryObject<Item> THIEF_ZOMBIE_SPAWN_EGG = ITEMS.register("thief_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.THIEF_ZOMBIE, 0x2B2B2B, 0x6A4FC9, new Item.Properties()));
+
+    public static final RegistryObject<Item> EXPLOSIVE_ZOMBIE_SPAWN_EGG = ITEMS.register("explosive_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.EXPLOSIVE_ZOMBIE, 0x4F6B2E, 0xC9D96A, new Item.Properties()));
+
+    public static final RegistryObject<Item> SHIELD_ZOMBIE_SPAWN_EGG = ITEMS.register("shield_zombie_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SHIELD_ZOMBIE, 0x5A5A5A, 0xB0B0B0, new Item.Properties()));
     public static final RegistryObject<Item> EXPLORER_SPAWN_EGG = ITEMS.register("explorer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.EXPLORER, 0x6B4A2B, 0xB02020, new Item.Properties()));
 

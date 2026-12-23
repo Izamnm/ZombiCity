@@ -47,11 +47,46 @@ public final class TowerEvents {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && ModWorldGen.isGrieta(player.level())) {
+            deathPenalty(player);
             TowerManager.leave(player);
+        }
+        if (event.getEntity() instanceof ServerPlayer && event.getSource().getEntity() instanceof com.zombicity.entity.boss.GrietaBoss boss) {
+            boss.laugh(true);
         }
         if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
         if (event.getEntity() instanceof com.zombicity.entity.MummyZombie mummy && !mummy.level().isClientSide) mummy.dispelBats();
         if (!event.getEntity().level().isClientSide) TowerManager.leaveEmpoweredTeam(event.getEntity());
+    }
+
+    /**
+     * Morir en La Grieta cuesta la mitad de tus Pedazos de Grieta (el resto del inventario se queda).
+     * Si tu equipo sigue adentro, queda tu alma 30 s: si un companero la toca, vuelves con ellos y recuperas los pedazos.
+     */
+    public static void deathPenalty(ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator()) return;
+        int have = player.getInventory().countItem(com.zombicity.ModItems.GRIETA_SHARD.get());
+        int lose = have / 2;
+        if (lose > 0) {
+            player.getInventory().clearOrCountMatchingItems(st -> st.is(com.zombicity.ModItems.GRIETA_SHARD.get()), lose, player.inventoryMenu.getCraftSlots());
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("zombicity.death.penalty", lose)
+                    .withStyle(net.minecraft.ChatFormatting.DARK_RED), false);
+        }
+        boolean teamAlive = false;
+        for (ServerPlayer p : TowerManager.activePlayers(player.serverLevel())) {
+            if (p != player) teamAlive = true;
+        }
+        if (teamAlive) com.zombicity.entity.FallenSoul.spawn(player, lose);
+    }
+
+    /** Si un companero toco tu alma mientras estabas en la pantalla de muerte, vuelves a la torre al reaparecer. */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var data = player.getPersistentData();
+        if (!data.contains(com.zombicity.entity.FallenSoul.TAG_REVIVE)) return;
+        int shards = data.getInt(com.zombicity.entity.FallenSoul.TAG_REVIVE) - 1;
+        data.remove(com.zombicity.entity.FallenSoul.TAG_REVIVE);
+        player.server.execute(() -> com.zombicity.entity.FallenSoul.bringBack(player, shards));
     }
 
     /** Los invocados del nigromante salen del piso poco a poco; los congelados no se mueven. */
@@ -96,6 +131,21 @@ public final class TowerEvents {
             event.getDrops().clear();
             return;
         }
+        if (entity instanceof com.zombicity.entity.ShadeGhoul) {
+            event.getDrops().clear();
+            return;
+        }
+        if (entity instanceof com.zombicity.entity.boss.GrietaBoss boss) {
+            event.getDrops().clear();
+            int corruption = com.zombicity.tower.GrietaProgress.get(boss.getServer()).corruption;
+            for (net.minecraft.world.item.ItemStack stack : boss.bossLoot(corruption)) {
+                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(boss.level(), boss.getX(), boss.getY(0.5D), boss.getZ(), stack);
+                item.setDeltaMovement((boss.getRandom().nextDouble() - 0.5D) * 0.4D, 0.35D, (boss.getRandom().nextDouble() - 0.5D) * 0.4D);
+                item.setGlowingTag(true);
+                event.getDrops().add(item);
+            }
+            return;
+        }
         if (!(entity instanceof Zombie) || !ModWorldGen.isGrieta(entity.level())) return;
         event.getDrops().clear();
         // Inteligencia: probabilidad de un pedazo extra para quien lo mato
@@ -104,6 +154,12 @@ public final class TowerEvents {
                 && entity.getRandom().nextFloat() < com.zombicity.stats.PlayerStats.extraShardChance(killer)) {
             extra = 1;
         }
+        // Eventos del piso (tesoro, luna de sangre...) y Nueva partida+ multiplican; el ladron suelta lo robado
+        int base = ShardDrops.amountFor(entity);
+        float mult = com.zombicity.tower.TowerManager.eventFor(entity).shardMultiplier
+                * (1 + com.zombicity.tower.GrietaProgress.get(entity.getServer()).corruption);
+        extra += Math.round(base * mult) - base;
+        if (entity instanceof com.zombicity.entity.ThiefZombie thief) extra += thief.getStolen();
         event.getDrops().add(ShardDrops.create(entity, extra));
     }
 

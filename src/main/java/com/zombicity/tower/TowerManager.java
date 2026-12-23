@@ -159,12 +159,22 @@ public final class TowerManager {
             }
         }
 
+        if (team.spawned && !team.cleared && team.event == FloorEvent.DARKNESS.ordinal()) {
+            for (ServerPlayer p : players) {
+                p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
+            }
+        }
         if (team.spawned && !team.cleared) {
             // Si el piso no esta cargado no se puede contar (por ejemplo, justo al volver a conectarse)
             if (!grieta.isPositionEntityTicking(BlockPos.containing(TowerLayout.arrival(team.floor)))) return;
             int alive = countAlive(grieta, team);
             if (alive == 0) floorCleared(grieta, team, players);
-            else updateBar(grieta, team, alive);
+            else if (!team.bossFight) updateBar(grieta, team, alive);
+            else if (bar != null) {
+                bar.removeAllPlayers();
+                bar = null;
+            }
         } else if (bar != null) {
             bar.removeAllPlayers();
             bar = null;
@@ -177,20 +187,35 @@ public final class TowerManager {
         team.cleared = false;
         team.spawned = true;
         team.wave.clear();
-        team.waveSize = spawnWave(level, team, floor, players);
+        boolean beaten = floor <= team.maxCleared;
+        com.zombicity.entity.boss.BossKind boss = beaten ? null : com.zombicity.entity.boss.BossKind.forFloor(floor);
+        team.bossFight = boss != null;
+        FloorEvent event = beaten || boss != null ? FloorEvent.NONE : FloorEvent.roll(level.random, floor);
+        team.event = event.ordinal();
+        team.waveSize = boss != null ? spawnBoss(level, team, boss, floor, players) : spawnWave(level, team, floor, players);
         team.setDirty();
         syncAll(level);
 
-        boolean beaten = floor <= team.maxCleared;
         for (ServerPlayer p : players) {
-            p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 30, 10));
-            p.connection.send(new ClientboundSetTitleTextPacket(
-                    Component.translatable("zombicity.floor", floor, TowerLayout.FLOORS).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
-            p.connection.send(new ClientboundSetSubtitleTextPacket(
-                    Component.translatable(beaten ? "zombicity.tower.revisit" : "zombicity.tower.clear_it").withStyle(ChatFormatting.GRAY)));
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(5, boss != null ? 60 : 30, 10));
+            if (boss != null) {
+                p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(boss.translationKey())
+                        .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(boss.color).withBold(true))));
+                p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("zombicity.boss.intro." + boss.id).withStyle(ChatFormatting.GRAY)));
+            } else if (event != FloorEvent.NONE) {
+                p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(event.key()).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
+                p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(event.key() + ".desc").withStyle(ChatFormatting.GOLD)));
+                level.playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.6F, 1.2F);
+            } else {
+                p.connection.send(new ClientboundSetTitleTextPacket(
+                        Component.translatable("zombicity.floor", floor, TowerLayout.FLOORS).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
+                p.connection.send(new ClientboundSetSubtitleTextPacket(team.corruption > 0
+                        ? Component.translatable("zombicity.ngplus.floor", team.corruption).withStyle(ChatFormatting.DARK_PURPLE)
+                        : Component.translatable(beaten ? "zombicity.tower.revisit" : "zombicity.tower.clear_it").withStyle(ChatFormatting.GRAY)));
+            }
         }
         if (team.waveSize == 0) floorCleared(level, team, players);
-        else updateBar(level, team, team.waveSize);
+        else if (!team.bossFight) updateBar(level, team, team.waveSize);
     }
 
     private static void floorCleared(ServerLevel level, GrietaProgress team, List<ServerPlayer> players) {
@@ -198,7 +223,20 @@ public final class TowerManager {
         boolean firstTime = floor > team.maxCleared;
         team.cleared = true;
         if (firstTime) team.maxCleared = floor;
+        boolean bossDown = team.bossFight;
+        team.bossFight = false;
+        if (team.event == FloorEvent.DARKNESS.ordinal()) {
+            for (ServerPlayer p : players) {
+                p.removeEffect(MobEffects.DARKNESS);
+                p.removeEffect(MobEffects.BLINDNESS);
+            }
+        }
+        team.event = 0;
         team.setDirty();
+        for (ServerPlayer p : players) {
+            if (floor == 25 || floor == 50 || floor == 75) com.zombicity.ModAdvancements.award(p, "floor_" + floor);
+        }
+        if (bossDown) bossDefeated(level, team, floor, players);
         if (bar != null) {
             bar.removeAllPlayers();
             bar = null;
@@ -231,6 +269,9 @@ public final class TowerManager {
         if (floor >= 12) pool.add(ModEntities.BRUTE_ZOMBIE.get());
         if (floor >= 15) pool.add(ModEntities.NECROMANCER_ZOMBIE.get());
         if (floor >= 18) pool.add(ModEntities.MUMMY_ZOMBIE.get());
+        if (floor >= 9) pool.add(ModEntities.THIEF_ZOMBIE.get());
+        if (floor >= 14) pool.add(ModEntities.EXPLOSIVE_ZOMBIE.get());
+        if (floor >= 20) pool.add(ModEntities.SHIELD_ZOMBIE.get());
         // Arriba de la mitad ya casi no quedan zombis comunes: mas brutos y nigromantes
         if (floor >= 50) { pool.add(ModEntities.BRUTE_ZOMBIE.get()); pool.add(ModEntities.HAMMER_ZOMBIE.get()); }
         if (floor >= 60) pool.add(ModEntities.MUMMY_ZOMBIE.get());
@@ -263,6 +304,8 @@ public final class TowerManager {
         boolean beaten = floor <= team.maxCleared;
         int count = 0;
         for (int i = 0; i < teamSize; i++) count += beaten ? 1 + random.nextInt(3) : baseWave(floor);
+        FloorEvent event = FloorEvent.byId(team.event);
+        count = Math.max(beaten ? 1 : 3, Math.round(count * event.countMultiplier));
 
         List<EntityType<? extends Zombie>> pool = poolFor(floor);
         int y = TowerLayout.floorBaseY(floor) + 1;
@@ -281,6 +324,14 @@ public final class TowerManager {
                 vehicle.discard();
             }
             prepare(zombie, floor);
+            if (event == FloorEvent.BLOOD_MOON) {
+                zombie.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, MobEffectInstance.INFINITE_DURATION, 0, false, true));
+                zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, MobEffectInstance.INFINITE_DURATION, 0, false, true));
+            }
+            if (event == FloorEvent.TREASURE) {
+                zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_HELMET));
+                zombie.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0.0F);
+            }
             if (!players.isEmpty()) zombie.setTarget(players.get(random.nextInt(players.size())));
             level.addFreshEntity(zombie);
             team.wave.add(zombie.getUUID());
@@ -290,7 +341,7 @@ public final class TowerManager {
 
         // Potenciados: 1 por jugador (2 desde el piso 40, 3 desde el 80), elegidos al azar entre todos los tipos
         int empowered = 0;
-        for (int i = 0; i < teamSize; i++) {
+        for (int i = 0; i < (event == FloorEvent.HORDE ? 0 : teamSize); i++) {
             for (int k = 0; k < maxEmpoweredPerPlayer(floor); k++) if (random.nextFloat() < empowerChance(floor) / (k + 1)) empowered++;
         }
         Collections.shuffle(spawned, new java.util.Random(random.nextLong()));
@@ -305,6 +356,84 @@ public final class TowerManager {
             level.playSound(null, p.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.HOSTILE, 0.8F, 0.5F);
         }
         return spawned.size();
+    }
+
+    // ------------------------------------------------------------------ jefes
+
+    private static int spawnBoss(ServerLevel level, GrietaProgress team, com.zombicity.entity.boss.BossKind kind, int floor, List<ServerPlayer> players) {
+        EntityType<? extends com.zombicity.entity.boss.GrietaBoss> type = switch (kind) {
+            case PHARAOH -> ModEntities.PHARAOH_BOSS.get();
+            case ARCHNECRO -> ModEntities.ARCHNECRO_BOSS.get();
+            case COLOSSUS -> ModEntities.COLOSSUS_BOSS.get();
+            case SHADE -> ModEntities.SHADE_BOSS.get();
+        };
+        com.zombicity.entity.boss.GrietaBoss boss = type.create(level);
+        if (boss == null) return 0;
+        double y = TowerLayout.floorBaseY(floor) + 1;
+        boss.moveTo(0.5D, y, -6.5D, 0.0F, 0.0F);
+        boss.setupForTeam(floor, Math.max(1, players.size()), team.corruption);
+        level.addFreshEntity(boss);
+        team.wave.add(boss.getUUID());
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, boss.getX(), y + 1, boss.getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.SOUL, boss.getX(), y + 1, boss.getZ(), 80, 1.5D, 2.0D, 1.5D, 0.05D);
+        net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(boss.getX(), y, boss.getZ());
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+        boss.laugh(true);
+        if (!players.isEmpty()) boss.setTarget(players.get(0));
+        return 1;
+    }
+
+    private static void bossDefeated(ServerLevel level, GrietaProgress team, int floor, List<ServerPlayer> players) {
+        com.zombicity.entity.boss.BossKind kind = com.zombicity.entity.boss.BossKind.forFloor(floor);
+        if (kind == null) return;
+        for (ServerPlayer p : players) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+            p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(kind == com.zombicity.entity.boss.BossKind.SHADE
+                    ? "zombicity.boss.victory" : "zombicity.boss.defeated").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(kind.translationKey()).withStyle(ChatFormatting.GRAY)));
+            level.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
+            com.zombicity.ModAdvancements.award(p, "boss_" + kind.id.replace("_boss", ""));
+        }
+        if (kind != com.zombicity.entity.boss.BossKind.SHADE) return;
+        // ¡Victoria! Fuegos artificiales y la Grieta se corrompe: Nueva partida+
+        for (ServerPlayer p : players) {
+            for (int i = 0; i < 4; i++) {
+                net.minecraft.world.item.ItemStack rocket = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_ROCKET);
+                net.minecraft.nbt.CompoundTag fw = rocket.getOrCreateTagElement("Fireworks");
+                net.minecraft.nbt.ListTag explosions = new net.minecraft.nbt.ListTag();
+                net.minecraft.nbt.CompoundTag ex = new net.minecraft.nbt.CompoundTag();
+                ex.putByte("Type", (byte) (i % 2 == 0 ? 1 : 4));
+                ex.putIntArray("Colors", new int[]{0xE01020, 0xFFC21F, 0x9B4DFF});
+                ex.putBoolean("Flicker", true);
+                explosions.add(ex);
+                fw.put("Explosions", explosions);
+                fw.putByte("Flight", (byte) 1);
+                double a = i * Math.PI / 2;
+                level.addFreshEntity(new net.minecraft.world.entity.projectile.FireworkRocketEntity(level,
+                        p.getX() + Math.cos(a) * 3, p.getY() + 1, p.getZ() + Math.sin(a) * 3, rocket));
+            }
+            com.zombicity.ModAdvancements.award(p, "victory");
+        }
+        team.corruption++;
+        team.maxCleared = 0;
+        team.setDirty();
+        Component ng = Component.translatable("zombicity.ngplus.start", team.corruption).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
+        for (ServerPlayer p : players) {
+            p.displayClientMessage(ng, false);
+            if (team.corruption >= 1) com.zombicity.ModAdvancements.award(p, "ngplus");
+        }
+    }
+
+    /** Evento del piso actual (solo cuenta para los zombis de ese piso). */
+    public static FloorEvent eventFor(Entity zombie) {
+        if (zombie.level().getServer() == null) return FloorEvent.NONE;
+        GrietaProgress team = GrietaProgress.get(zombie.level().getServer());
+        if (zombie.getPersistentData().getInt(TAG_FLOOR) != team.floor) return FloorEvent.NONE;
+        return FloorEvent.byId(team.event);
     }
 
     /** De 1 a 3 efectos distintos al azar, para siempre. */
@@ -346,7 +475,7 @@ public final class TowerManager {
         if (team != null && team.getName().equals(EMPOWERED_TEAM)) board.removePlayerFromTeam(entity.getStringUUID(), team);
     }
 
-    private static void prepare(Zombie zombie, int floor) {
+    public static void prepare(Zombie zombie, int floor) {
         zombie.getPersistentData().putBoolean(TAG_WAVE, true);
         zombie.getPersistentData().putInt(TAG_FLOOR, floor);
         zombie.setPersistenceRequired();
@@ -359,14 +488,15 @@ public final class TowerManager {
         // Vida: +5% por piso, y segun la dificultad (x0.8 facil, x1.3 dificil)
         AttributeInstance health = zombie.getAttribute(Attributes.MAX_HEALTH);
         double diff = difficultyHealth(zombie.level().getDifficulty());
-        double hpBonus = (1.0D + (floor - 1) * 0.05D) * diff - 1.0D;
+        int corruption = zombie.level().getServer() == null ? 0 : GrietaProgress.get(zombie.level().getServer()).corruption;
+        double hpBonus = (1.0D + (floor - 1) * 0.05D) * diff * (1.0D + 0.5D * corruption) - 1.0D;
         if (health != null && Math.abs(hpBonus) > 1.0E-4) {
             health.addPermanentModifier(new AttributeModifier(HEALTH_ID, "Grieta floor health", hpBonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         // Dano: +3% por piso
         AttributeInstance damage = zombie.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damage != null && floor > 1) {
-            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * 0.03D, AttributeModifier.Operation.MULTIPLY_BASE));
+            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * 0.03D + corruption * 0.25D, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         // Armadura (+1 cada 8 pisos) y aguante a los empujones (hasta 40%)
         AttributeInstance armor = zombie.getAttribute(Attributes.ARMOR);

@@ -23,10 +23,10 @@ public class VampireSwordItem extends RiftSwordItem {
             // El golpe ya pego: se quita la invulnerabilidad para que el drenaje cuente
             target.invulnerableTime = 0;
             target.hurt(player.damageSources().indirectMagic(player, player), DRAIN);
-            LifeOrb.spawn(player.level(), target, player, HEAL);
+            LifeOrb.spawn(player.level(), target, player, HEAL + 2.0F * (level(stack) - 1));
             player.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.2F, 0.6F);
             player.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.4F);
-            player.getCooldowns().addCooldown(this, COOLDOWN);
+            player.getCooldowns().addCooldown(this, cooldownFor(stack, COOLDOWN));
         }
         return super.hurtEnemy(stack, target, attacker);
     }

@@ -25,6 +25,12 @@
         "type": "minecraft:crimson_spore"
       },
       "probability": 0.012
+    },
+    "music": {
+      "sound": "minecraft:music.nether.crimson_forest",
+      "min_delay": 600,
+      "max_delay": 2400,
+      "replace_current_music": true
     }
   },
   "spawners": {},

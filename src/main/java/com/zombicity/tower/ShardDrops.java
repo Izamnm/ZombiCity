@@ -32,6 +32,7 @@ public final class ShardDrops {
 
     public static int amountFor(LivingEntity zombie) {
         if (zombie instanceof NecromancerZombie || zombie instanceof BruteZombie || zombie instanceof com.zombicity.entity.MummyZombie) return 3;
+        if (zombie instanceof com.zombicity.entity.ShieldZombie || zombie instanceof com.zombicity.entity.ExplosiveZombie) return 2;
         return zombie instanceof SnowyZombie || zombie instanceof HammerZombie ? 2 : 1;
     }
 

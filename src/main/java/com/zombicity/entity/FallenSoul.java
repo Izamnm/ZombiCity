@@ -1,0 +1,115 @@
+package com.zombicity.entity;
+
+import com.zombicity.ModEntities;
+import com.zombicity.ModItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * Alma caida: cuando un jugador muere en La Grieta y su equipo sigue adentro, queda su alma flotando 30 segundos
+ * con los pedazos que perdio. Si un companero le da click, el caido vuelve a la torre con su equipo y recupera sus pedazos.
+ */
+public class FallenSoul extends Entity {
+    public static final int LIFETIME = 600;
+    public static final String TAG_REVIVE = "zombicity_revive_shards";
+    @Nullable
+    private UUID owner;
+    private int shards;
+
+    public FallenSoul(EntityType<? extends FallenSoul> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+    }
+
+    public java.util.UUID getOwner() {
+        return owner;
+    }
+
+    public static void spawn(ServerPlayer dead, int shards) {
+        FallenSoul soul = ModEntities.FALLEN_SOUL.get().create(dead.serverLevel());
+        if (soul == null) return;
+        soul.owner = dead.getUUID();
+        soul.shards = shards;
+        soul.moveTo(dead.getX(), dead.getY() + 0.6D, dead.getZ(), 0, 0);
+        soul.setCustomName(Component.translatable("zombicity.soul.name", dead.getDisplayName()).withStyle(ChatFormatting.AQUA));
+        soul.setCustomNameVisible(true);
+        dead.serverLevel().addFreshEntity(soul);
+    }
+
+    @Override
+    protected void defineSynchedData() {}
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel server) {
+            if (tickCount % 4 == 0) server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.3D, 0.2D, 0.01D);
+            if (tickCount > LIFETIME) {
+                server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
+                discard();
+            }
+        }
+    }
+
+    @Override
+    public boolean isPickable() {
+        return true;
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!(level() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+        if (owner == null || player.getUUID().equals(owner)) return InteractionResult.PASS;
+        ServerPlayer dead = server.getServer().getPlayerList().getPlayer(owner);
+        if (dead == null) {
+            player.displayClientMessage(Component.translatable("zombicity.soul.offline").withStyle(ChatFormatting.GRAY), true);
+            return InteractionResult.CONSUME;
+        }
+        if (dead.isAlive() && !com.zombicity.world.ModWorldGen.isGrieta(dead.level())) {
+            bringBack(dead, shards);
+        } else if (!dead.isAlive()) {
+            // Todavia esta en la pantalla de muerte: vuelve al reaparecer
+            dead.getPersistentData().putInt(TAG_REVIVE, shards + 1);
+        }
+        server.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 0.5D, getZ(), 40, 0.4D, 0.6D, 0.4D, 0.3D);
+        server.playSound(null, getX(), getY(), getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
+        Component msg = Component.translatable("zombicity.soul.revived", player.getDisplayName(), dead.getDisplayName()).withStyle(ChatFormatting.AQUA);
+        for (ServerPlayer p : server.players()) p.displayClientMessage(msg, false);
+        if (player instanceof ServerPlayer sp) com.zombicity.ModAdvancements.award(sp, "revive");
+        discard();
+        return InteractionResult.CONSUME;
+    }
+
+    /** Lo devuelve a La Grieta (el equipo lo pone en su piso) con sus pedazos. */
+    public static void bringBack(ServerPlayer dead, int shards) {
+        if (shards > 0) dead.getInventory().placeItemBackInInventory(new ItemStack(ModItems.GRIETA_SHARD.get(), shards));
+        if (!com.zombicity.world.ModWorldGen.isGrieta(dead.level())) com.zombicity.world.GrietaTravel.enter(dead);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double dist) {
+        return dist < 64 * 64;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {}
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {}
+}

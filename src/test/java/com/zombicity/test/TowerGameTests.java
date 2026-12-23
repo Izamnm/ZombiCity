@@ -43,6 +43,9 @@ import java.util.List;
 @GameTestHolder(ZombiCity.MODID)
 @PrefixGameTestTemplate(false)
 public class TowerGameTests {
+    static {
+        com.zombicity.tower.FloorEvent.enabled = false; // las pruebas cuentan zombis y pedazos exactos
+    }
 
     // ------------------------------------------------------------------ utilidades
 
@@ -78,7 +81,7 @@ public class TowerGameTests {
 
     private static List<Zombie> zombiesOn(ServerLevel level, int floor) {
         int y = TowerLayout.floorBaseY(floor);
-        return level.getEntitiesOfClass(Zombie.class, new AABB(-22, y, -22, 22, y + 8, 22),
+        return level.getEntitiesOfClass(Zombie.class, new AABB(-22, y, -22, 22, y + TowerLayout.FLOOR_H, 22),
                 z -> z.isAlive() && TowerManager.isWaveEntity(z));
     }
 
@@ -657,11 +660,12 @@ public class TowerGameTests {
                 if (!layoutAir(sx, base + 1, sz) || !layoutAir(sx, base + 2, sz)) blocked.add("explorador " + floor);
             }
             if (floor >= TowerLayout.FLOORS) continue;
-            for (int u = -5; u <= 2; u++) {
+            int u0 = 4 - TowerLayout.FLOOR_H; // primer escalon
+            for (int u = u0 - 1; u <= 2; u++) {
                 for (int v = 13; v <= 15; v++) {
                     int[] xz = TowerLayout.fromLocal(floor, u, v);
-                    int feet = base + (u == -5 ? 1 : u + 6);
-                    for (int y = feet; y <= Math.min(feet + 1, base + 7); y++) {
+                    int feet = base + (u == u0 - 1 ? 1 : u - u0 + 2);
+                    for (int y = feet; y <= Math.min(feet + 1, base + TowerLayout.FLOOR_H - 1); y++) {
                         if (!layoutAir(xz[0], y, xz[1])) blocked.add("escalera " + floor + " u=" + u + " y=" + (y - base));
                     }
                 }
@@ -967,4 +971,233 @@ public class TowerGameTests {
             });
         });
     }
+
+    // ------------------------------------------------------------------ jefes
+
+    private static void floorBefore(GrietaProgress team, int floor) {
+        team.floor = floor - 1;
+        team.cleared = true;
+        team.maxCleared = floor - 1;
+        team.corruption = 0;
+        team.wave.clear();
+    }
+
+    private static List<ItemEntity> dropsNear(ServerLevel g, Entity e) {
+        return g.getEntitiesOfClass(ItemEntity.class, e.getBoundingBox().inflate(6), ItemEntity::isAlive);
+    }
+
+    private static int count(List<ItemEntity> drops, net.minecraft.world.item.Item item) {
+        return drops.stream().filter(i -> i.getItem().is(item)).mapToInt(i -> i.getItem().getCount()).sum();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 2400, batch = "k_boss")
+    public static void bossesAndNewGamePlus(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "heroe");
+        ServerLevel g = p.serverLevel();
+        p.getAbilities().invulnerable = true; // que los jefes no lo maten durante la prueba (sigue en supervivencia)
+        GrietaProgress team = GrietaProgress.get(p.server);
+        loadTower(g);
+        whenTowerReady(h, g, () -> bossSteps(h, p, g, team), 0);
+    }
+
+    private static void bossSteps(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        floorBefore(team, 25);
+        moveTo(p, TowerLayout.arrival(25));
+        TowerManager.tick(g);
+        List<com.zombicity.entity.boss.PharaohBoss> ph = g.getEntitiesOfClass(com.zombicity.entity.boss.PharaohBoss.class,
+                new AABB(-22, TowerLayout.floorBaseY(25), -22, 22, TowerLayout.floorBaseY(26), 22));
+        check(h, team.floor == 25 && team.bossFight && team.waveSize == 1 && ph.size() == 1, "en el piso 25 aparece el Faraon (y nada mas) floor=" + team.floor + " boss=" + team.bossFight + " wave=" + team.waveSize + " n=" + ph.size() + " members=" + team.members.size());
+        com.zombicity.entity.boss.PharaohBoss pharaoh = ph.get(0);
+        check(h, pharaoh.getMaxHealth() >= 320.0F * 0.75F, "el Faraon tiene la vida de jefe (" + pharaoh.getMaxHealth() + ")");
+        h.runAfterDelay(5, () -> {
+            check(h, pharaoh.bossEvent().getPlayers().contains(p), "el jugador ve la barra del jefe");
+            pharaoh.hurt(g.damageSources().playerAttack(p), 100000.0F);
+            check(h, !pharaoh.isAlive(), "el Faraon muere");
+            List<ItemEntity> drops = dropsNear(g, pharaoh);
+            check(h, count(drops, ModItems.GRIETA_SHARD.get()) == com.zombicity.entity.boss.BossKind.PHARAOH.shards
+                            && count(drops, ModItems.RED_DIAMOND.get()) == 1 && count(drops, ModItems.BOSS_ESSENCE.get()) == 1,
+                    "el Faraon suelta su botin: pedazos, diamante rojo y esencia");
+            TowerManager.tick(g);
+            check(h, team.cleared && !team.bossFight && team.maxCleared == 25, "jefe muerto: piso 25 despejado");
+            drops.forEach(Entity::discard);
+
+            // Piso 100: la Sombra, en la azotea al aire libre
+            floorBefore(team, 100);
+            moveTo(p, TowerLayout.arrival(100));
+            TowerManager.tick(g);
+            List<com.zombicity.entity.boss.ShadeBoss> sh = g.getEntitiesOfClass(com.zombicity.entity.boss.ShadeBoss.class,
+                    new AABB(-22, TowerLayout.ROOF_Y - 2, -22, 22, TowerLayout.ROOF_Y + 20, 22));
+            check(h, team.floor == 100 && team.bossFight && sh.size() == 1, "en la azotea (piso 100) aparece la Sombra Sonriente");
+            com.zombicity.entity.boss.ShadeBoss shade = sh.get(0);
+            check(h, g.canSeeSky(BlockPos.containing(TowerLayout.arrival(100)).above()), "la azotea esta al aire libre");
+
+            // Bloques celestes: uno de piedra cae sobre un jugador en supervivencia
+            ServerPlayer victim = realPlayer(h, "victima");
+            Vec3 at = TowerLayout.arrival(100).add(6, 0, 0);
+            victim.teleportTo(g, at.x, at.y, at.z, 0, 0);
+            victim.hasChangedDimension();
+            float[] before = new float[1];
+            h.runAfterDelay(70, () -> { // los jugadores recien llegados son invulnerables 3 s
+                victim.teleportTo(g, at.x, at.y, at.z, 0, 0);
+                before[0] = victim.getHealth();
+                check(h, com.zombicity.entity.boss.CelestialBlock.launch(g, shade,
+                        com.zombicity.entity.boss.CelestialBlock.Kind.STONE, victim.position(), 0, 0, 1, 1.0F) != null, "la Sombra lanza un bloque de piedra");
+            });
+            h.runAfterDelay(130, () -> {
+                float before0 = before[0];
+                check(h, victim.getHealth() < before0, "el bloque celeste lastima al caer (" + before0 + " -> " + victim.getHealth() + ")");
+                killAndRemove(victim);
+                g.getEntitiesOfClass(ItemEntity.class, shade.getBoundingBox().inflate(30)).forEach(Entity::discard);
+                shade.hurt(g.damageSources().playerAttack(p), 1000000.0F);
+                check(h, !shade.isAlive(), "la Sombra muere");
+                List<ItemEntity> loot = dropsNear(g, shade);
+                check(h, count(loot, ModItems.SHADOW_SWORD.get()) == 1 && count(loot, ModItems.RIFT_CROWN.get()) == 1,
+                        "la Sombra suelta el Filo de la Sombra y la Corona");
+                check(h, count(loot, ModItems.GRIETA_SHARD.get()) == com.zombicity.entity.boss.BossKind.SHADE.shards
+                        && count(loot, ModItems.RED_DIAMOND.get()) == com.zombicity.entity.boss.BossKind.SHADE.redDiamonds,
+                        "botin de la Sombra sin exagerar (" + count(loot, ModItems.GRIETA_SHARD.get()) + " pedazos)");
+                TowerManager.tick(g);
+                check(h, team.corruption == 1 && team.maxCleared == 0, "victoria: empieza la Nueva partida+ (Grieta Corrupta 1)");
+                loot.forEach(Entity::discard);
+
+                // Nueva partida+: los zombis son mas fuertes y dan el doble
+                floorBefore(team, 1);
+                team.corruption = 1;
+                moveTo(p, TowerLayout.arrival(1));
+                TowerManager.tick(g);
+                List<Zombie> z = zombiesOn(g, 1);
+                check(h, !z.isEmpty() && z.stream().allMatch(zz -> zz.getMaxHealth() >= 22.0F), "en la Grieta Corrupta los zombis tienen +50% de vida (" + z.get(0).getMaxHealth() + ")");
+                Zombie one = z.get(0);
+                z.stream().skip(1).forEach(Entity::discard);
+                one.hurt(g.damageSources().playerAttack(p), 1000.0F);
+                check(h, count(dropsNear(g, one), ModItems.GRIETA_SHARD.get()) == 2, "en la Grieta Corrupta cada zombi suelta el doble");
+                team.corruption = 0;
+                killAndRemove(p);
+                h.succeed();
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------ forja, ladron, penalizacion, alma, eventos
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "l_forge")
+    public static void forgeSwords(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "herrero");
+        p.getInventory().clearContent();
+        ItemStack sword = new ItemStack(ModItems.VAMPIRE_SWORD.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        var item = (com.zombicity.item.sword.RiftSwordItem) sword.getItem();
+        int cost1 = item.upgradeShards(sword);
+        float dmg1 = (float) sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum();
+        check(h, !ExplorerEntity.forge(p, sword), "sin pedazos no se puede forjar");
+        p.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 64 * 20));
+        int have = p.getInventory().countItem(ModItems.GRIETA_SHARD.get());
+        check(h, ExplorerEntity.forge(p, sword) && com.zombicity.item.sword.RiftSwordItem.level(sword) == 2
+                && p.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == have - cost1, "forja al nivel II cobrando " + cost1 + " pedazos");
+        float dmg2 = (float) sword.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum();
+        check(h, Math.abs(dmg2 - dmg1 - 1.5F) < 1.0E-4, "el nivel II pega +1.5 (" + dmg1 + " -> " + dmg2 + ")");
+        check(h, sword.getHoverName().getString().endsWith(" II"), "el nombre dice II (" + sword.getHoverName().getString() + ")");
+        check(h, item.upgradeNeedsEssence(sword) && !ExplorerEntity.forge(p, sword), "el nivel III necesita una Esencia de Jefe");
+        p.getInventory().add(new ItemStack(ModItems.BOSS_ESSENCE.get()));
+        check(h, ExplorerEntity.forge(p, sword) && com.zombicity.item.sword.RiftSwordItem.level(sword) == 3
+                && p.getInventory().countItem(ModItems.BOSS_ESSENCE.get()) == 0, "con la esencia sube al nivel III");
+        check(h, !ExplorerEntity.forge(p, sword), "no pasa del nivel III");
+        check(h, com.zombicity.item.sword.RiftSwordItem.cooldownFor(sword, 1000) < 1000, "en nivel III el poder recarga mas rapido");
+        level.getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "l_forge")
+    public static void shadowGhoulLimit(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "sombra");
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        com.zombicity.entity.ShadeGhoul ghoul = ModEntities.SHADE_GHOUL.get().create(level);
+        ghoul.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5);
+        ghoul.setOwner(p);
+        level.addFreshEntity(ghoul);
+        check(h, !ghoul.hurt(level.damageSources().playerAttack(p), 5.0F), "el jugador no puede lastimar a su necrofago");
+        int killed = 0;
+        for (int i = 0; i < 5 && ghoul.isAlive(); i++) {
+            net.minecraft.world.entity.monster.Husk husk = dummy(level, base, 1.5, 0);
+            husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200.0D);
+            husk.setHealth(200.0F);
+            for (int t = 0; t < 25; t++) ghoul.tick(); // se acaba la espera entre toques
+            ghoul.doHurtTarget(husk);
+            if (!husk.isAlive()) killed++;
+        }
+        check(h, killed == com.zombicity.entity.ShadeGhoul.MAX_KILLS && !ghoul.isAlive(),
+                "el toque mata al instante, pero solo " + com.zombicity.entity.ShadeGhoul.MAX_KILLS + " veces y luego se va (" + killed + ")");
+        level.getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "m_death")
+    public static void thiefPenaltyAndSoul(GameTestHelper h) {
+        ServerPlayer a = enterPlayer(h, "dani");
+        ServerPlayer b = enterPlayer(h, "eli");
+        ServerLevel g = a.serverLevel();
+        GrietaProgress team = GrietaProgress.get(a.server);
+        loadTower(g);
+        whenTowerReady(h, g, () -> {
+            floorBefore(team, 10);
+            com.zombicity.tower.FloorEvent.forced = com.zombicity.tower.FloorEvent.TREASURE;
+            moveTo(a, TowerLayout.arrival(10));
+            TowerManager.tick(g);
+            com.zombicity.tower.FloorEvent.forced = null;
+            check(h, team.event == com.zombicity.tower.FloorEvent.TREASURE.ordinal(), "evento de piso: piso del tesoro");
+            List<Zombie> z = zombiesOn(g, 10);
+            Zombie one = z.get(0);
+            z.stream().skip(1).forEach(Entity::discard);
+            one.hurt(g.damageSources().playerAttack(a), 1000.0F);
+            check(h, count(dropsNear(g, one), ModItems.GRIETA_SHARD.get()) == 3 * ShardDrops.amountFor(one), "en el piso del tesoro se gana el triple");
+            dropsNear(g, one).forEach(Entity::discard);
+
+            h.runAfterDelay(80, () -> thiefSteps(h, a, b, g)); // los jugadores recien llegados son invulnerables 3 s
+        }, 0);
+    }
+
+    private static void thiefSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g) {
+        {
+            // Ladron
+            a.getInventory().clearContent();
+            a.getInventory().add(new ItemStack(ModItems.GRIETA_SHARD.get(), 40));
+            com.zombicity.entity.ThiefZombie thief = ModEntities.THIEF_ZOMBIE.get().create(g);
+            thief.moveTo(a.getX() + 1, a.getY(), a.getZ());
+            g.addFreshEntity(thief);
+            thief.doHurtTarget(a);
+            check(h, thief.getStolen() == com.zombicity.entity.ThiefZombie.STEAL && a.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35
+                    && thief.isFleeing(), "el ladron roba " + com.zombicity.entity.ThiefZombie.STEAL + " pedazos y huye");
+            thief.hurt(g.damageSources().playerAttack(a), 1000.0F);
+            check(h, count(dropsNear(g, thief), ModItems.GRIETA_SHARD.get()) >= com.zombicity.entity.ThiefZombie.STEAL + 1,
+                    "al matarlo devuelve lo robado");
+            dropsNear(g, thief).forEach(Entity::discard);
+
+            // Morir en la Grieta: pierde la mitad, queda su alma, su companero la rescata
+            a.hurt(g.damageSources().fellOutOfWorld(), 10000.0F);
+            List<com.zombicity.entity.FallenSoul> souls = new java.util.ArrayList<>();
+            g.getEntities(ModEntities.FALLEN_SOUL.get(), e -> a.getUUID().equals(((com.zombicity.entity.FallenSoul) e).getOwner())).forEach(e -> souls.add((com.zombicity.entity.FallenSoul) e));
+            check(h, souls.size() == 1, "al morir con el equipo adentro queda su alma (" + souls.size() + ", dead=" + !a.isAlive()
+                    + " grieta=" + ModWorldGen.isGrieta(a.level()) + " b=" + ModWorldGen.isGrieta(b.level()) + "/" + b.isAlive() + "/" + b.gameMode.getGameModeForPlayer()
+                    + " shards=" + a.getInventory().countItem(ModItems.GRIETA_SHARD.get()) + ")");
+            ServerPlayer back = a.server.getPlayerList().respawn(a, false);
+            check(h, back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35 - 17, "morir en La Grieta cuesta la mitad de los pedazos (quedan "
+                    + back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) + ")");
+            b.teleportTo(g, souls.get(0).getX(), souls.get(0).getY(), souls.get(0).getZ(), 0, 0);
+            souls.get(0).interact(b, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.runAfterDelay(5, () -> {
+                check(h, ModWorldGen.isGrieta(back.level()) && back.getInventory().countItem(ModItems.GRIETA_SHARD.get()) == 35,
+                        "su companero toca el alma: vuelve a la torre y recupera los pedazos");
+                back.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
+                killAndRemove(back);
+                killAndRemove(b);
+                h.succeed();
+            });
+        }
+    }
+
 }

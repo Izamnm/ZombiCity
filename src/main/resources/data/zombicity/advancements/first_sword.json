@@ -1,0 +1,102 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:rusty_fang"
+    },
+    "title": {
+      "translate": "advancements.zombicity.first_sword.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.first_sword.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "rusty_fang": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:rusty_fang"
+            ]
+          }
+        ]
+      }
+    },
+    "blaze_obsidian_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:blaze_obsidian_sword"
+            ]
+          }
+        ]
+      }
+    },
+    "vampire_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:vampire_sword"
+            ]
+          }
+        ]
+      }
+    },
+    "ruby_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:ruby_sword"
+            ]
+          }
+        ]
+      }
+    },
+    "wither_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:wither_sword"
+            ]
+          }
+        ]
+      }
+    },
+    "shadow_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "zombicity:shadow_sword"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "zombicity:root",
+  "requirements": [
+    [
+      "rusty_fang",
+      "blaze_obsidian_sword",
+      "vampire_sword",
+      "ruby_sword",
+      "wither_sword",
+      "shadow_sword"
+    ]
+  ]
+}

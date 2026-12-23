@@ -27,13 +27,19 @@ import javax.annotation.Nullable;
 public final class TowerLayout {
     // --- Dimensiones generales -------------------------------------------------
     public static final int MIN_Y = 0;
-    public static final int HEIGHT = 1024;
+    public static final int HEIGHT = 1280;
 
     public static final int BASE_Y = 64;          // Losa del piso 1 (= superficie de la isla)
-    public static final int FLOOR_H = 8;          // 1 de losa + 7 de aire
+    public static final int FLOOR_H = 10;         // 1 de losa + 9 de aire (techos altos)
     public static final int FLOORS = 100;
-    public static final int ROOF_Y = BASE_Y + FLOORS * FLOOR_H; // 864
-    public static final int TOP_Y = ROOF_Y + 24;  // punta de la aguja
+    /** El piso 100 es la azotea, al aire libre: su losa es el techo de la torre. */
+    public static final int ROOF_Y = BASE_Y + (FLOORS - 1) * FLOOR_H; // 1054
+    public static final int TOP_Y = ROOF_Y + 12;  // remates de los torreones
+    /** Cuanto mas alto es el techo que en el diseno original (de 8): lo que cuelga del techo baja con el. */
+    private static final int S = FLOOR_H - 8;
+    private static final int TOPLY = FLOOR_H - 1;
+    /** Primer escalon de la escalera (coordenada local u). */
+    private static final int U0 = 4 - FLOOR_H;
 
     public static final int R = 21;               // radio exterior de la torre
     public static final int WALL = 2;             // grosor del muro
@@ -264,9 +270,9 @@ public final class TowerLayout {
         // Ventanas goticas: 3 de ancho, la columna central sube un bloque mas (punta)
         int wc = windowColumn(x, z);
         if (wc >= 0) {
-            if (ly >= 2 && (ly <= 5 || (ly == 6 && wc == 0))) return t.glass;
-            if (ly == 7 && wc == 0 && x * x + z * z > 20 * 20 + 20) return t.light; // ojo que brilla por fuera
-            if ((ly == 6 && wc == 1) || (ly == 7 && wc == 0)) return t.frame; // arco
+            if (ly >= 2 && (ly <= 5 + S || (ly == 6 + S && wc == 0))) return t.glass;
+            if (ly == 7 + S && wc == 0 && x * x + z * z > 20 * 20 + 20) return t.light; // ojo que brilla por fuera
+            if ((ly == 6 + S && wc == 1) || (ly == 7 + S && wc == 0)) return t.frame; // arco
             // Chorreones de sangre que bajan desde el alfeizar
             int d = Math.floorMod(2 - ly, FLOOR_H);          // 1 = justo debajo de la ventana
             int wFloor = ly <= 1 ? floor : floor + 1;
@@ -323,9 +329,11 @@ public final class TowerLayout {
     /** Remates de los contrafuertes sobre la azotea. */
     @Nullable
     private static BlockState pinnacle(int x, int z, int d2, int h) {
-        if (h > 3 || d2 > OUTER * OUTER + OUTER) return null;
+        if (h > 8 || d2 > OUTER * OUTER + OUTER) return null;
         if (buttressArc(x, z, Math.sqrt(d2)) > 0.9) return null;
-        return h == 3 ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.OBSIDIAN);
+        if (h == 8) return b(Blocks.SOUL_FIRE);
+        if (h == 7) return b(Blocks.SOUL_SOIL);
+        return h == 6 || h == 3 ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.OBSIDIAN);
     }
 
     // --- Losas -------------------------------------------------------------------
@@ -338,11 +346,11 @@ public final class TowerLayout {
                 if (uv[0] == 3) return stair(t(floor - 1), floor - 1);      // ultimo escalon
             }
         }
-        if (floor > FLOORS) return (((x >> 1) + (z >> 1)) & 1) == 0 ? t.floorA : t.floorB;
         int ax = Math.abs(x), az = Math.abs(z);
         if (isExitFloor(floor) && ax <= 2 && az <= 2) {
             return t.frame.is(Blocks.CRYING_OBSIDIAN) ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.CRYING_OBSIDIAN);
         }
+        if (floor >= FLOORS) return arenaFloor(x, z, d2, t);
         if (isShopFloor(floor) && x * x + (z + 5) * (z + 5) <= 2) return t.accent; // alfombra del explorador
         if (d2 <= 6) return t.accent;                                             // roseton central
         boolean radial = ax == 0 || az == 0 || ax == az;
@@ -373,7 +381,7 @@ public final class TowerLayout {
         // Columnas goticas en las diagonales
         if (ax >= 6 && ax <= 12 && az >= 6 && az <= 12) {
             int dx = x - (x > 0 ? PILLAR : -PILLAR), dz = z - (z > 0 ? PILLAR : -PILLAR);
-            BlockState p = pillar(dx, dz, ly, t, x, floor, z);
+            BlockState p = pillar(dx, dz, pillarLy(ly), t, x, floor, z);
             if (p != null) return p;
         }
         if (isExitFloor(floor)) {
@@ -383,34 +391,35 @@ public final class TowerLayout {
         // Candelabro central
         if (ax + az <= 1) {
             boolean center = ax + az == 0;
-            if (ly == 7) return t.support;
-            if (ly == 6) return CHAIN;
-            if (ly == 5) return center ? CHAIN : hanging(t.lantern);
-            if (ly == 4 && center) return hanging(t.lantern);
+            int cl = ly - S;
+            if (cl == 7) return t.support;
+            if (cl == 6) return CHAIN;
+            if (cl == 5) return center ? CHAIN : hanging(t.lantern);
+            if (cl == 4 && center) return hanging(t.lantern);
             return AIR;
         }
         // Cabezas colgando de cadenas
-        BlockState heads = hangingHeads(x, z, floor, ly);
+        BlockState heads = hangingHeads(x, z, floor, ly - S);
         if (heads != null) return heads;
 
         // Boveda: nervios en las diagonales y anillo alrededor del candelabro
-        if (ly == 7 && ((Math.abs(ax - az) <= 1 && d2 >= 9) || (d2 >= 9 && d2 <= 17))) return t.support;
+        if (ly == TOPLY && ((Math.abs(ax - az) <= 1 && d2 >= 9) || (d2 >= 9 && d2 <= 17))) return t.support;
 
         // Pilastras pegadas al muro y viga perimetral
         if (d2 > 18 * 18 + 18) {
-            if (ly == 7) return t.band;
+            if (ly == TOPLY) return t.band;
             if (buttressArc(x, z, Math.sqrt(d2)) <= 0.8) return ly == 4 ? t.accent : t.support;
-        } else if (ly >= 6 && d2 > 17 * 17 + 17 && buttressArc(x, z, Math.sqrt(d2)) <= 0.8) {
+        } else if (ly >= TOPLY - 1 && d2 > 17 * 17 + 17 && buttressArc(x, z, Math.sqrt(d2)) <= 0.8) {
             return t.support; // mensula bajo la viga
         }
 
         if (clearZone(floor, x, z)) return AIR;
 
         // Telaranas en lo alto, cerca del muro
-        if (ly >= 6 && d2 >= 256) {
+        if (ly >= TOPLY - 1 && d2 >= 256) {
             boolean web = hash(x, floor, z, 61) % 100 < 12;
-            if (ly == 7 && web) return COBWEB;
-            if (ly == 6 && web && hash(x, floor, z, 62) % 2 == 0) return COBWEB;
+            if (ly == TOPLY && web) return COBWEB;
+            if (ly == TOPLY - 1 && web && hash(x, floor, z, 62) % 2 == 0) return COBWEB;
         }
         // Huesos y velas al pie del muro
         if (ly <= 2 && d2 >= 289) {
@@ -426,6 +435,14 @@ public final class TowerLayout {
     }
 
     private static final int PILLAR = 9;
+
+    /** Las columnas se disenaron para 8 de alto: con techos mas altos el fuste se alarga. */
+    private static int pillarLy(int ly) {
+        if (ly <= 1) return ly;
+        if (ly >= TOPLY - 1) return ly - S;      // capitel pegado al techo
+        if (ly == TOPLY - 2) return 5;           // faroles justo debajo del capitel
+        return Math.min(ly, 4);
+    }
 
     /**
      * Columna gotica: zocalo con escalones, fuste en cruz con cadenas en las esquinas,
@@ -533,43 +550,64 @@ public final class TowerLayout {
 
     // --- Azotea ------------------------------------------------------------------
 
+    /** Suelo de la arena de la azotea: un circulo ritual con una estrella de cinco puntas. */
+    private static BlockState arenaFloor(int x, int z, int d2, Tier t) {
+        if (isShopFloor(FLOORS) && x * x + (z + 5) * (z + 5) <= 2) return t.accent;
+        if (d2 >= 182 && d2 <= 210) return t.light;                       // anillo exterior (radio 14)
+        if (d2 >= 72 && d2 <= 86) return b(Blocks.RED_NETHER_BRICKS);      // anillo interior
+        if (d2 <= 182) {
+            // Estrella: distancia a las 5 cuerdas que unen las puntas salteadas
+            for (int i = 0; i < 5; i++) {
+                double a0 = -Math.PI / 2 + i * 4 * Math.PI / 5, a1 = a0 + 4 * Math.PI / 5;
+                double x0 = Math.cos(a0) * 13.5, z0 = Math.sin(a0) * 13.5, x1 = Math.cos(a1) * 13.5, z1 = Math.sin(a1) * 13.5;
+                double dx = x1 - x0, dz = z1 - z0, len2 = dx * dx + dz * dz;
+                double k = Mth.clamp(((x - x0) * dx + (z - z0) * dz) / len2, 0, 1);
+                double ex = x0 + dx * k - x, ez = z0 + dz * k - z;
+                if (ex * ex + ez * ez <= 0.36) return BLOOD;
+            }
+        }
+        if (d2 >= 324) return t.band;
+        return (((x >> 1) + (z >> 1)) & 1) == 0 ? t.floorA : t.floorB;
+    }
+
+    /**
+     * Azotea = piso 100, al aire libre: parapeto con almenas, torreones sobre los contrafuertes,
+     * obeliscos con fuego de almas, braseros y el altar de salida. Aqui se pelea contra el jefe final.
+     */
     @Nullable
     private static BlockState roof(int x, int y, int z, int d2) {
         int h = y - ROOF_Y;
-        int ax = Math.abs(x), az = Math.abs(z);
-        // Almenas irregulares sobre el muro exterior
-        if (!inside(d2, R - 1)) {
+        Tier t = tier(FLOORS);
+        if (!inside(d2, R - WALL)) {
             double ang = Math.atan2(z, x);
-            int seg = Mth.floor((ang + Math.PI) / (Math.PI * 2) * 48);
-            if ((seg & 1) != 0) return null;
-            if (h == 1) return b(Blocks.GILDED_BLACKSTONE);
-            if (h == 2 && seg % 6 == 0) return b(Blocks.OBSIDIAN);
-            return null;
-        }
-        // Aguja central
-        int width = h < 8 ? 2 : h < 16 ? 1 : 0;
-        if (ax <= width && az <= width && h <= 22) {
-            if (h == 22) return b(Blocks.SHROOMLIGHT);
-            return (h % 4 == 0) ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.CRYING_OBSIDIAN);
-        }
-        // Espinas con fuego de almas en la punta, alineadas con los contrafuertes
-        for (int k = 0; k < 8; k++) {
-            double a = Math.toRadians(22.5 + k * 45);
-            int sx = (int) Math.round(Math.cos(a) * 15), sz = (int) Math.round(Math.sin(a) * 15);
-            int dx = x - sx, dz = z - sz;
-            if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue;
-            int arm = Math.abs(dx) + Math.abs(dz);
-            if (h <= 2) return b(Blocks.POLISHED_BLACKSTONE_BRICKS);
-            if (h <= 4 && arm == 1) return b(Blocks.OBSIDIAN);
-            if (arm == 0) {
-                if (h <= 8) return h == 6 ? b(Blocks.GILDED_BLACKSTONE) : b(Blocks.OBSIDIAN);
-                if (h == 9) return b(Blocks.SOUL_SOIL);
-                if (h == 10) return b(Blocks.SOUL_FIRE);
+            int seg = Mth.floor((ang + Math.PI) / (Math.PI * 2) * 64);
+            if (buttressArc(x, z, Math.sqrt(d2)) <= 1.4) {               // torreon
+                if (h <= 5) return h == 5 ? b(Blocks.GILDED_BLACKSTONE) : h == 3 ? t.accent : t.wall;
+                if (h == 6) return (seg & 1) == 0 ? t.wall : null;
+                return null;
             }
+            if (h <= 2) return h == 2 ? t.band : (hash(x, y, z, 3) % 100) < 14 ? t.wallAlt : t.wall;
+            if (h == 3) return (seg & 1) == 0 ? t.wall : null;            // almenas
             return null;
         }
-        // Braseros de fuego de almas en las 4 direcciones
-        for (int[] c : new int[][]{{0, 10}, {0, -10}, {10, 0}, {-10, 0}}) {
+        if (h == 1 && isRailing(FLOORS - 1, x, z)) return railing(t, FLOORS - 1, x, z);
+        if (clearZone(FLOORS, x, z)) return null;
+        BlockState shrine = exitShrine(x, h, z, t);
+        if (shrine != null) return shrine;
+        // Obeliscos en las diagonales
+        for (int[] c : new int[][]{{11, 11}, {-11, 11}, {11, -11}, {-11, -11}}) {
+            int dx = x - c[0], dz = z - c[1];
+            int m = Math.max(Math.abs(dx), Math.abs(dz));
+            if (m > 1) continue;
+            if (h == 1) return b(Blocks.POLISHED_BLACKSTONE_BRICKS);
+            if (m == 1) return null;
+            if (h <= 5) return h == 4 ? b(Blocks.CRYING_OBSIDIAN) : b(Blocks.OBSIDIAN);
+            if (h == 6) return b(Blocks.SOUL_SOIL);
+            if (h == 7) return b(Blocks.SOUL_FIRE);
+            return null;
+        }
+        // Braseros en los ejes
+        for (int[] c : new int[][]{{0, 12}, {0, -12}, {12, 0}, {-12, 0}}) {
             int dx = x - c[0], dz = z - c[1];
             if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue;
             boolean center = dx == 0 && dz == 0;
@@ -634,8 +672,8 @@ public final class TowerLayout {
     @Nullable
     private static BlockState stairsAt(int floor, int x, int ly, int z, Tier t) {
         int[] uv = toLocal(floor, x, z);
-        if (!inStairColumn(uv[1]) || uv[0] < -4 || uv[0] > 2) return null;
-        int k = uv[0] + 4;            // 0..6 (el 7 esta en la losa del piso siguiente)
+        if (!inStairColumn(uv[1]) || uv[0] < U0 || uv[0] > 2) return null;
+        int k = uv[0] - U0;           // 0..FLOOR_H-2 (el ultimo esta en la losa del piso siguiente)
         if (ly == k + 1) return stair(t, floor);
         if (ly <= k) return t.support;
         return null;

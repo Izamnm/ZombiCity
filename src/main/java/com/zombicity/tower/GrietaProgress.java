@@ -31,6 +31,12 @@ public class GrietaProgress extends SavedData {
     public int waveSize;
     /** Los zombis de este piso. */
     public final List<UUID> wave = new ArrayList<>();
+    /** Hay un jefe en este piso (la barra normal se esconde). */
+    public boolean bossFight;
+    /** Evento del piso actual (ver FloorEvent). */
+    public int event;
+    /** Nueva partida+: cuantas veces se ha vencido al jefe final. Todo es mas fuerte y suelta mas. */
+    public int corruption;
     /** Jugadores que estan dentro de La Grieta en esta subida (aunque esten desconectados). */
     public final Set<UUID> members = new LinkedHashSet<>();
 
@@ -56,6 +62,8 @@ public class GrietaProgress extends SavedData {
         spawned = false;
         cleared = true;
         waveSize = 0;
+        bossFight = false;
+        event = 0;
         wave.clear();
         setDirty();
     }
@@ -67,6 +75,9 @@ public class GrietaProgress extends SavedData {
         p.spawned = t.getBoolean("spawned");
         p.cleared = !t.contains("cleared") || t.getBoolean("cleared");
         p.waveSize = t.getInt("waveSize");
+        p.bossFight = t.getBoolean("bossFight");
+        p.event = t.getInt("event");
+        p.corruption = t.getInt("corruption");
         for (Tag id : t.getList("wave", Tag.TAG_INT_ARRAY)) p.wave.add(NbtUtils.loadUUID(id));
         for (Tag id : t.getList("members", Tag.TAG_INT_ARRAY)) p.members.add(NbtUtils.loadUUID(id));
         return p;
@@ -79,6 +90,9 @@ public class GrietaProgress extends SavedData {
         t.putBoolean("spawned", spawned);
         t.putBoolean("cleared", cleared);
         t.putInt("waveSize", waveSize);
+        t.putBoolean("bossFight", bossFight);
+        t.putInt("event", event);
+        t.putInt("corruption", corruption);
         ListTag w = new ListTag();
         for (UUID id : wave) w.add(NbtUtils.createUUID(id));
         t.put("wave", w);

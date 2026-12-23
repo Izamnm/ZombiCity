@@ -91,7 +91,55 @@ public final class ModEntities {
             () -> EntityType.Builder.<AllySkull>of(AllySkull::new, MobCategory.MISC)
                     .sized(0.3125F, 0.3125F).noSave().clientTrackingRange(4).updateInterval(10).build("ally_skull"));
 
+    // ------------------------------------------------------------------ jefes
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.PharaohBoss>> PHARAOH_BOSS = ENTITIES.register("pharaoh_boss",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.PharaohBoss>of(com.zombicity.entity.boss.PharaohBoss::new, MobCategory.MONSTER)
+                    .sized(0.6F * 1.7F, 1.95F * 1.7F).clientTrackingRange(12).build("pharaoh_boss"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.ArchNecroBoss>> ARCHNECRO_BOSS = ENTITIES.register("archnecro_boss",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.ArchNecroBoss>of(com.zombicity.entity.boss.ArchNecroBoss::new, MobCategory.MONSTER)
+                    .sized(0.6F * 1.5F, 1.95F * 1.5F).fireImmune().clientTrackingRange(12).build("archnecro_boss"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.ColossusBoss>> COLOSSUS_BOSS = ENTITIES.register("colossus_boss",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.ColossusBoss>of(com.zombicity.entity.boss.ColossusBoss::new, MobCategory.MONSTER)
+                    .sized(0.6F * 2.4F, 1.95F * 2.4F).fireImmune().clientTrackingRange(12).build("colossus_boss"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.ShadeBoss>> SHADE_BOSS = ENTITIES.register("shade_boss",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.ShadeBoss>of(com.zombicity.entity.boss.ShadeBoss::new, MobCategory.MONSTER)
+                    .sized(0.6F * 1.8F, 1.95F * 1.8F).fireImmune().clientTrackingRange(14).build("shade_boss"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.SoulPylon>> SOUL_PYLON = ENTITIES.register("soul_pylon",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.SoulPylon>of(com.zombicity.entity.boss.SoulPylon::new, MobCategory.MISC)
+                    .sized(1.0F, 1.6F).fireImmune().noSave().clientTrackingRange(10).build("soul_pylon"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.CelestialBlock>> CELESTIAL_BLOCK = ENTITIES.register("celestial_block",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.CelestialBlock>of(com.zombicity.entity.boss.CelestialBlock::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F).fireImmune().noSave().clientTrackingRange(10).updateInterval(1).build("celestial_block"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.boss.Shockwave>> SHOCKWAVE = ENTITIES.register("shockwave",
+            () -> EntityType.Builder.<com.zombicity.entity.boss.Shockwave>of(com.zombicity.entity.boss.Shockwave::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).noSave().clientTrackingRange(10).updateInterval(20).build("shockwave"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.ShadeGhoul>> SHADE_GHOUL = ENTITIES.register("shade_ghoul",
+            () -> EntityType.Builder.<com.zombicity.entity.ShadeGhoul>of(com.zombicity.entity.ShadeGhoul::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).fireImmune().noSave().clientTrackingRange(8).build("shade_ghoul"));
+
+    public static final RegistryObject<EntityType<com.zombicity.entity.ThiefZombie>> THIEF_ZOMBIE = ENTITIES.register("thief_zombie",
+            () -> EntityType.Builder.<com.zombicity.entity.ThiefZombie>of(com.zombicity.entity.ThiefZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("thief_zombie"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.ExplosiveZombie>> EXPLOSIVE_ZOMBIE = ENTITIES.register("explosive_zombie",
+            () -> EntityType.Builder.<com.zombicity.entity.ExplosiveZombie>of(com.zombicity.entity.ExplosiveZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("explosive_zombie"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.ShieldZombie>> SHIELD_ZOMBIE = ENTITIES.register("shield_zombie",
+            () -> EntityType.Builder.<com.zombicity.entity.ShieldZombie>of(com.zombicity.entity.ShieldZombie::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("shield_zombie"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.FallenSoul>> FALLEN_SOUL = ENTITIES.register("fallen_soul",
+            () -> EntityType.Builder.<com.zombicity.entity.FallenSoul>of(com.zombicity.entity.FallenSoul::new, MobCategory.MISC)
+                    .sized(0.8F, 1.2F).fireImmune().noSave().clientTrackingRange(8).build("fallen_soul"));
+
     static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(THIEF_ZOMBIE.get(), com.zombicity.entity.ThiefZombie.createAttributes().build());
+        event.put(EXPLOSIVE_ZOMBIE.get(), com.zombicity.entity.ExplosiveZombie.createAttributes().build());
+        event.put(SHIELD_ZOMBIE.get(), com.zombicity.entity.ShieldZombie.createAttributes().build());
+        event.put(PHARAOH_BOSS.get(), com.zombicity.entity.boss.PharaohBoss.createAttributes().build());
+        event.put(ARCHNECRO_BOSS.get(), com.zombicity.entity.boss.ArchNecroBoss.createAttributes().build());
+        event.put(COLOSSUS_BOSS.get(), com.zombicity.entity.boss.ColossusBoss.createAttributes().build());
+        event.put(SHADE_BOSS.get(), com.zombicity.entity.boss.ShadeBoss.createAttributes().build());
+        event.put(SOUL_PYLON.get(), com.zombicity.entity.boss.SoulPylon.createAttributes().build());
+        event.put(SHADE_GHOUL.get(), com.zombicity.entity.ShadeGhoul.createAttributes().build());
         event.put(SNOWY_ZOMBIE.get(), SnowyZombie.createAttributes().build());
         event.put(HAMMER_ZOMBIE.get(), HammerZombie.createAttributes().build());
         event.put(NECROMANCER_ZOMBIE.get(), NecromancerZombie.createAttributes().build());

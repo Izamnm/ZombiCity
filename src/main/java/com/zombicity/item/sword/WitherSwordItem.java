@@ -31,12 +31,12 @@ public class WitherSwordItem extends RiftSwordItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            for (int i = 0; i < ALLIES; i++) AllyWither.summon(level, player, i);
+            for (int i = 0; i < ALLIES + (level(player.getItemInHand(hand)) >= 3 ? 1 : 0); i++) AllyWither.summon(level, player, i);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5F, 1.6F);
             stack.hurtAndBreak(10, player, p -> p.broadcastBreakEvent(hand));
         }
         player.swing(hand);
-        player.getCooldowns().addCooldown(this, COOLDOWN);
+        player.getCooldowns().addCooldown(this, cooldownFor(player.getItemInHand(hand), COOLDOWN));
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

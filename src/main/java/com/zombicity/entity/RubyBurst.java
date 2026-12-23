@@ -37,6 +37,18 @@ public class RubyBurst extends Entity {
         noPhysics = true;
     }
 
+    /** Solo la explosion que se ve (la usa el jefe; el dano lo pone el). */
+    public static void visual(ServerLevel level, Vec3 c, float size) {
+        RubyBurst burst = ModEntities.RUBY_BURST.get().create(level);
+        if (burst == null) return;
+        burst.moveTo(c.x, c.y, c.z, 0, 0);
+        burst.entityData.set(SIZE, size);
+        level.addFreshEntity(burst);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.6F, 0.6F);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.9F, 1.4F);
+        level.sendParticles(RUBY, c.x, c.y, c.z, 60, 1.2D, 1.0D, 1.2D, 0.0D);
+    }
+
     public static void explode(ServerLevel level, LivingEntity center, Player player) {
         Vec3 c = center.position().add(0, center.getBbHeight() / 2, 0);
         RubyBurst burst = ModEntities.RUBY_BURST.get().create(level);

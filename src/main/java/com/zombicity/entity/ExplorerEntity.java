@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -116,8 +118,51 @@ public class ExplorerEntity extends PathfinderMob {
         setCustomNameVisible(true);
     }
 
+    /**
+     * Forja: sube una espada de La Grieta de nivel (I -> II -> III). Se paga con Pedazos de Grieta
+     * (y una Esencia de Jefe para el nivel III). Cada nivel: +1.5 de dano, poder mas fuerte y 15% menos de espera.
+     */
+    public static boolean forge(ServerPlayer player, ItemStack sword) {
+        if (!(sword.getItem() instanceof com.zombicity.item.sword.RiftSwordItem item)) return false;
+        int lvl = com.zombicity.item.sword.RiftSwordItem.level(sword);
+        if (lvl >= com.zombicity.item.sword.RiftSwordItem.MAX_LEVEL) {
+            player.displayClientMessage(Component.translatable("zombicity.forge.max").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            return false;
+        }
+        int cost = item.upgradeShards(sword);
+        boolean essence = item.upgradeNeedsEssence(sword);
+        var inv = player.getInventory();
+        boolean free = player.isCreative();
+        if (!free && (inv.countItem(com.zombicity.ModItems.GRIETA_SHARD.get()) < cost
+                || (essence && inv.countItem(com.zombicity.ModItems.BOSS_ESSENCE.get()) < 1))) {
+            player.displayClientMessage(Component.translatable(essence ? "zombicity.forge.need_essence" : "zombicity.forge.need", cost)
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            player.playNotifySound(SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return false;
+        }
+        if (!free) {
+            inv.clearOrCountMatchingItems(s -> s.is(com.zombicity.ModItems.GRIETA_SHARD.get()), cost, player.inventoryMenu.getCraftSlots());
+            if (essence) inv.clearOrCountMatchingItems(s -> s.is(com.zombicity.ModItems.BOSS_ESSENCE.get()), 1, player.inventoryMenu.getCraftSlots());
+        }
+        com.zombicity.item.sword.RiftSwordItem.setLevel(sword, lvl + 1);
+        sword.setDamageValue(0);
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
+        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.2F);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.6D, 0.5D, 0.5D);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, player.getX(), player.getY(0.8D), player.getZ(), 8, 0.3D, 0.2D, 0.3D, 0);
+        player.displayClientMessage(Component.translatable("zombicity.forge.done", sword.getHoverName()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), false);
+        if (lvl + 1 >= com.zombicity.item.sword.RiftSwordItem.MAX_LEVEL) com.zombicity.ModAdvancements.award(player, "forge_max");
+        return true;
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (player.isShiftKeyDown() && held.getItem() instanceof com.zombicity.item.sword.RiftSwordItem) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) forge(sp, held);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!level().isClientSide && player instanceof ServerPlayer sp && player.isCreative() && player.isShiftKeyDown()) {
             // Modo creativo + agachado: cambia el tipo de tienda, y al dar la vuelta, el nivel (para probar)
             int next = getShopType().ordinal() + 1;

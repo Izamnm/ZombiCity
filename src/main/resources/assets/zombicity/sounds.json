@@ -22,5 +22,25 @@
         "pitch": 0.8
       }
     ]
+  },
+  "boss_laugh": {
+    "subtitle": "subtitles.zombicity.boss_laugh",
+    "sounds": [
+      {
+        "name": "minecraft:entity/witch/celebrate",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity/witch/ambient1",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity/witch/ambient4",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
   }
 }

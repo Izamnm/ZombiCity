@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:red_diamond"
+    },
+    "title": {
+      "translate": "advancements.zombicity.floor_25.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.floor_25.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "zombicity:root"
+}

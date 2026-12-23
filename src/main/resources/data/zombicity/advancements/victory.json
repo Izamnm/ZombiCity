@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:rift_crown"
+    },
+    "title": {
+      "translate": "advancements.zombicity.victory.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.victory.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "zombicity:boss_shade"
+}

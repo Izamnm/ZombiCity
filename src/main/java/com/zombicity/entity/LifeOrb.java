@@ -34,7 +34,7 @@ public class LifeOrb extends Entity {
         noPhysics = true;
     }
 
-    public static void spawn(Level level, LivingEntity from, Player owner, float heal) {
+    public static void spawn(Level level, LivingEntity from, LivingEntity owner, float heal) {
         LifeOrb orb = ModEntities.LIFE_ORB.get().create(level);
         if (orb == null) return;
         orb.moveTo(from.getX(), from.getY(0.6D), from.getZ(), 0, 0);

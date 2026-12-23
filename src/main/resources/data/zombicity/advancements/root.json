@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "zombicity:grieta_shard"
+    },
+    "title": {
+      "translate": "advancements.zombicity.root.title"
+    },
+    "description": {
+      "translate": "advancements.zombicity.root.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false,
+    "background": "minecraft:textures/block/crimson_nylium_side.png"
+  },
+  "criteria": {
+    "enter": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "zombicity:la_grieta"
+      }
+    }
+  }
+}

@@ -31,6 +31,39 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
+        event.registerEntityRenderer(ModEntities.THIEF_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "thief_zombie"));
+        event.registerEntityRenderer(ModEntities.SHIELD_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "shield_zombie"));
+        event.registerEntityRenderer(ModEntities.EXPLOSIVE_ZOMBIE.get(), com.zombicity.client.boss.ExplosiveZombieRenderer::new);
+        event.registerEntityRenderer(ModEntities.PHARAOH_BOSS.get(), ctx -> {
+            var r = new GrietaZombieRenderer<>(ctx, "pharaoh_boss", com.zombicity.entity.boss.PharaohBoss.SCALE);
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "pharaoh_boss_glow"));
+            return r;
+        });
+        event.registerEntityRenderer(ModEntities.ARCHNECRO_BOSS.get(), ctx -> {
+            GrietaZombieRenderer<com.zombicity.entity.boss.ArchNecroBoss> r = new GrietaZombieRenderer<>(ctx, "archnecro_boss", com.zombicity.entity.boss.ArchNecroBoss.SCALE);
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "archnecro_boss_glow"));
+            r.addLayer(new com.zombicity.client.boss.ShieldLayer(r));
+            return r;
+        });
+        event.registerEntityRenderer(ModEntities.COLOSSUS_BOSS.get(), ctx -> {
+            var r = new GrietaZombieRenderer<>(ctx, "colossus_boss", com.zombicity.entity.boss.ColossusBoss.SCALE);
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "colossus_boss_glow"));
+            return r;
+        });
+        event.registerEntityRenderer(ModEntities.SHADE_BOSS.get(), ctx -> {
+            var r = new GrietaZombieRenderer<>(ctx, "shade_boss", com.zombicity.entity.boss.ShadeBoss.SCALE);
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "shade_boss_glow"));
+            return r;
+        });
+        event.registerEntityRenderer(ModEntities.SHADE_GHOUL.get(), ctx -> {
+            var r = new GrietaZombieRenderer<>(ctx, "shade_boss", 0.95F);
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "shade_ghoul_glow"));
+            return r;
+        });
+        event.registerEntityRenderer(ModEntities.SOUL_PYLON.get(), com.zombicity.client.boss.SoulPylonRenderer::new);
+        event.registerEntityRenderer(ModEntities.CELESTIAL_BLOCK.get(), com.zombicity.client.boss.CelestialBlockRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHOCKWAVE.get(), com.zombicity.client.boss.ShockwaveRenderer::new);
+        event.registerEntityRenderer(ModEntities.FALLEN_SOUL.get(), com.zombicity.client.boss.FallenSoulRenderer::new);
         event.registerEntityRenderer(ModEntities.MUMMY_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "mummy_zombie"));
         event.registerEntityRenderer(ModEntities.CURSE_BAT.get(), com.zombicity.client.fx.CurseBatRenderer::new);
         event.registerEntityRenderer(ModEntities.RUNE_CIRCLE.get(), com.zombicity.client.fx.RuneCircleRenderer::new);
