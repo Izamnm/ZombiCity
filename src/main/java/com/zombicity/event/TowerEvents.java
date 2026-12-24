@@ -56,6 +56,11 @@ public final class TowerEvents {
         if (event.getEntity() instanceof NecromancerZombie necro && !necro.level().isClientSide) necro.dispelSummons();
         if (event.getEntity() instanceof com.zombicity.entity.MummyZombie mummy && !mummy.level().isClientSide) mummy.dispelBats();
         if (!event.getEntity().level().isClientSide) TowerManager.leaveEmpoweredTeam(event.getEntity());
+        // Grieta Corrupta: los zombis de la subida explotan al morir
+        if (event.getEntity().level() instanceof ServerLevel sl && ModWorldGen.isGrieta(sl) && TowerManager.isWaveEntity(event.getEntity())
+                && !(event.getEntity() instanceof com.zombicity.entity.boss.GrietaBoss)) {
+            com.zombicity.tower.CorruptionRules.onWaveDeath(sl, event.getEntity(), event.getEntity().getPersistentData().getInt(TowerManager.TAG_FLOOR));
+        }
     }
 
     /**
@@ -185,12 +190,15 @@ public final class TowerEvents {
                 * (1 + com.zombicity.tower.GrietaProgress.get(entity.getServer()).corruption);
         extra += Math.round(base * mult) - base;
         if (entity instanceof com.zombicity.entity.ThiefZombie thief) extra += thief.getStolen();
+        if (com.zombicity.tower.Objectives.isElite(entity)) extra += Math.round(6 * mult);
+        if (entity instanceof com.zombicity.entity.MiniBoss) extra += Math.round(25 * mult);
         event.getDrops().add(ShardDrops.create(entity, extra));
     }
 
     /** Rayos de decoracion cayendo en el vacio alrededor de los jugadores. */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel any) com.zombicity.tower.Strikes.tick(any);
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !ModWorldGen.isGrieta(level)) return;
         ShardDrops.tick(level);
         if (level.getGameTime() % 5 == 0) TowerManager.tick(level);

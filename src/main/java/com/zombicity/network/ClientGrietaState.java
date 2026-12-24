@@ -110,9 +110,16 @@ public final class ClientGrietaState {
 
     public static int kills() { return kills; }
     public static long killsAt() { return killsAt; }
+    private static volatile int killsGoal = 100;
+    public static int killsGoal() { return killsGoal; }
     public static boolean heartDropped() { return heartDropped; }
 
     public static void setKills(int k, boolean heart) {
+        setKills(k, heart, killsGoal);
+    }
+
+    public static void setKills(int k, boolean heart, int goal) {
+        killsGoal = Math.max(1, goal);
         kills = k;
         heartDropped = heart;
         killsAt = System.currentTimeMillis() / 50L;

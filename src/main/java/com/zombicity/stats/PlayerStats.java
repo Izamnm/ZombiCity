@@ -45,7 +45,7 @@ public final class PlayerStats {
 
         /** Precio para pasar del nivel {@code level} al siguiente. */
         public int price(int level) {
-            return basePrice + (int) (step * level);
+            return Math.max(1, Math.round((basePrice + (int) (step * level)) * (float) com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.PRICE_MULTIPLIER)));
         }
 
         /** Precio total de 0 al maximo. */

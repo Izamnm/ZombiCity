@@ -31,5 +31,7 @@ public class ZombiCity {
         ModWorldGen.CHUNK_GENERATORS.register(modBus);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ModConfigs.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ModConfigs.BALANCE_SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ModConfigs.CLIENT_SPEC);
     }
 }

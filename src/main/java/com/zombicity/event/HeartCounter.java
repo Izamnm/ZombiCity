@@ -29,6 +29,11 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ZombiCity.MODID)
 public final class HeartCounter {
     public static final int GUARANTEED = 100;
+
+    /** Zombis para el corazon seguro (configurable: balance > economia > heartPity). */
+    public static int goal() {
+        return com.zombicity.ModConfigs.i(com.zombicity.ModConfigs.HEART_PITY);
+    }
     public static final String TAG = "zombicity_heart_kills";
     public static final TagKey<EntityType<?>> DROPS_HEART = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(ZombiCity.MODID, "drops_zombie_heart"));
 
@@ -61,14 +66,14 @@ public final class HeartCounter {
             ModNetwork.sendKillCount(player, kills, true);
             return;
         }
-        if (kills >= GUARANTEED) {
+        if (kills >= goal()) {
             ItemEntity heart = new ItemEntity(entity.level(), entity.getX(), entity.getY(0.5D), entity.getZ(), new ItemStack(ModItems.ZOMBIE_HEART.get()));
             heart.setDefaultPickUpDelay();
             heart.setGlowingTag(true);
             event.getDrops().add(heart);
             entity.level().playSound(null, entity.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.6F);
             setKills(player, 0);
-            ModNetwork.sendKillCount(player, GUARANTEED, true);
+            ModNetwork.sendKillCount(player, kills, true);
             return;
         }
         setKills(player, kills);

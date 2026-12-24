@@ -196,15 +196,20 @@ public abstract class GrietaBoss extends Zombie implements Caster {
     /**
      * Ajusta la vida al equipo: +60% por cada jugador extra, la dificultad y la corrupcion (Nueva partida+).
      */
+    /** Grieta Corrupta (nivel 3+): empieza transformandose a su segunda fase. */
+    private boolean startEnraged;
+
     public void setupForTeam(int floor, int teamSize, int corruption) {
+        startEnraged = com.zombicity.tower.CorruptionRules.has(corruption, com.zombicity.tower.CorruptionRules.Rule.BOSS_PHASE_TWO);
         getPersistentData().putBoolean(TowerManager.TAG_WAVE, true);
         getPersistentData().putInt(TowerManager.TAG_FLOOR, floor);
         AttributeInstance hp = getAttribute(Attributes.MAX_HEALTH);
-        double mult = (1.0D + 0.6D * Math.max(0, teamSize - 1)) * TowerManager.difficultyHealth(level().getDifficulty())
-                * (1.0D + 0.5D * corruption);
+        double mult = (1.0D + com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.BOSS_HP_PER_PLAYER) * Math.max(0, teamSize - 1))
+                * TowerManager.difficultyHealth(level().getDifficulty())
+                * TowerManager.corruptionHealth(corruption);
         if (hp != null) hp.setBaseValue(hp.getBaseValue() * mult);
         AttributeInstance dmg = getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) dmg.setBaseValue(dmg.getBaseValue() * (1.0D + 0.25D * corruption));
+        if (dmg != null) dmg.setBaseValue(dmg.getBaseValue() * (1.0D + com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.CORRUPTION_DAMAGE) * corruption));
         AttributeInstance reinforce = getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
         if (reinforce != null) reinforce.setBaseValue(0.0D);
         setCanPickUpLoot(false);
@@ -269,7 +274,8 @@ public abstract class GrietaBoss extends Zombie implements Caster {
             }
             return;
         }
-        if (getPhase() == 1 && getHealth() < getMaxHealth() * 0.5F) {
+        if (getPhase() == 1 && (getHealth() < getMaxHealth() * 0.5F || startEnraged)) {
+            startEnraged = false;
             entityData.set(TRANSFORM, TRANSFORM_TICKS);
             entityData.set(CASTING, false);
             castLeft = 0;

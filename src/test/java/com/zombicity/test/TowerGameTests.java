@@ -46,6 +46,7 @@ import java.util.List;
 public class TowerGameTests {
     static {
         com.zombicity.tower.FloorEvent.enabled = false; // las pruebas cuentan zombis y pedazos exactos
+        com.zombicity.tower.FloorObjective.enabled = false; // y los pisos con objetivo solo cuando se fuerzan
     }
 
     // ------------------------------------------------------------------ utilidades
@@ -302,7 +303,7 @@ public class TowerGameTests {
     private static void teamSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g, GrietaProgress team) {
         moveTo(a, TowerLayout.arrival(1));
         TowerManager.tick(g);
-        check(h, team.floor == 1 && team.waveSize == 2 * TowerManager.baseWave(1), "2 jugadores: el piso 1 tiene el doble de zombis (" + team.waveSize + ")");
+        check(h, team.floor == 1 && team.waveSize == TowerManager.teamWave(1, 2), "2 jugadores: el piso 1 tiene +70% de zombis (" + team.waveSize + ")");
         List<Zombie> z1 = zombiesOn(g, 1);
         long empowered = z1.stream().filter(z -> z.getPersistentData().getBoolean(TowerManager.TAG_EMPOWERED)).count();
         check(h, empowered <= 2, "como maximo 1 potenciado por jugador (" + empowered + ")");
@@ -318,7 +319,7 @@ public class TowerGameTests {
         TowerManager.tick(g);
         TowerManager.tick(g);
         check(h, team.floor == 2 && TowerLayout.floorAt(b.getY()) == 2, "el que se quedo abajo aparece en el piso del equipo");
-        check(h, team.waveSize == 2 * TowerManager.baseWave(2), "piso 2 con 2 jugadores: el doble de zombis (" + team.waveSize + ")");
+        check(h, team.waveSize == TowerManager.teamWave(2, 2), "piso 2 con 2 jugadores: +70% de zombis (" + team.waveSize + ")");
 
         // Beto muere: el equipo sigue
         b.hurt(g.damageSources().fellOutOfWorld(), 1000.0F);
@@ -1999,6 +2000,282 @@ public class TowerGameTests {
         for (com.zombicity.stats.PlayerStats.Stat s : com.zombicity.stats.PlayerStats.Stat.values()) com.zombicity.stats.PlayerStats.setLevel(p, s, 0);
         com.zombicity.stats.PlayerStats.setAscended(p, false);
         killAndRemove(p);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ v0.12: objetivos, minijefes, corrupcion
+
+    @GameTest(template = "empty", timeoutTicks = 2400, batch = "t_v012")
+    public static void floorObjectives(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "objetivos");
+        ServerLevel g = p.serverLevel();
+        GrietaProgress team = GrietaProgress.get(p.server);
+        team.maxCleared = 0;
+        team.corruption = 0;
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100000, 4));
+        loadTower(g);
+        whenTowerReady(h, g, () -> {
+            try {
+                objectiveChecks(h, p, g, team);
+            } finally {
+                com.zombicity.tower.FloorObjective.forced = null;
+                for (int f = 1; f <= 10; f++) zombiesOn(g, f).forEach(Entity::discard);
+                com.zombicity.tower.Objectives.restoreBlocks(g, team);
+                if (p.isAlive() || team.members.contains(p.getUUID())) killAndRemove(p);
+            }
+            check(h, team.members.isEmpty() && team.savedBlocks.isEmpty(), "el equipo quedo vacio y el piso de lava como estaba");
+            h.succeed();
+        }, 0);
+    }
+
+    private static void killAll(ServerLevel g, ServerPlayer p, List<? extends net.minecraft.world.entity.LivingEntity> list) {
+        for (net.minecraft.world.entity.LivingEntity z : list) {
+            z.invulnerableTime = 0;
+            z.hurt(g.damageSources().playerAttack(p), 100000.0F);
+        }
+    }
+
+    private static void objectiveChecks(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        // AGUANTA: matarlos a todos no basta, hay que esperar el tiempo
+        com.zombicity.tower.FloorObjective.forced = com.zombicity.tower.FloorObjective.SURVIVE;
+        moveTo(p, TowerLayout.arrival(1));
+        TowerManager.tick(g);
+        check(h, team.floor == 1 && team.objective == com.zombicity.tower.FloorObjective.SURVIVE.ordinal() && team.objTimer > 0,
+                "piso 1: aguanta (" + team.objTimer + " ticks)");
+        killAll(g, p, zombiesOn(g, 1));
+        TowerManager.tick(g);
+        check(h, !team.cleared, "sin zombis pero con tiempo, el piso sigue");
+        int wallet = com.zombicity.tower.ShardWallet.get(p);
+        team.objTimer = 5;
+        TowerManager.tick(g);
+        check(h, team.cleared && zombiesOn(g, 1).isEmpty(), "al acabar el tiempo se despeja y los que quedan se van");
+        check(h, com.zombicity.tower.ShardWallet.get(p) - wallet >= com.zombicity.tower.Objectives.reward(1, 1.0D),
+                "aguantar da pedazos (" + (com.zombicity.tower.ShardWallet.get(p) - wallet) + ")");
+
+        // PROTEGE: si el explorador cae, hay que matarlos a todos
+        com.zombicity.tower.FloorObjective.forced = com.zombicity.tower.FloorObjective.ESCORT;
+        moveTo(p, TowerLayout.arrival(2));
+        TowerManager.tick(g);
+        Entity keeper = team.objEntity == null ? null : g.getEntity(team.objEntity);
+        check(h, keeper instanceof com.zombicity.entity.SealKeeper, "piso 2: el explorador del sello esta en el centro");
+        com.zombicity.entity.SealKeeper k = (com.zombicity.entity.SealKeeper) keeper;
+        check(h, !k.hurt(g.damageSources().playerAttack(p), 50.0F), "los jugadores no le hacen dano al explorador");
+        long hunters = zombiesOn(g, 2).stream().filter(z -> z.getPersistentData().getBoolean(com.zombicity.tower.Objectives.TAG_HUNTER)).count();
+        check(h, hunters >= 1, "algunos zombis van por el explorador (" + hunters + ")");
+        Zombie biter = zombiesOn(g, 2).get(0);
+        k.invulnerableTime = 0;
+        k.hurt(g.damageSources().mobAttack(biter), 100000.0F);
+        TowerManager.tick(g);
+        check(h, team.objective == com.zombicity.tower.FloorObjective.KILL_ALL.ordinal() && !team.cleared,
+                "el explorador cayo: ahora hay que matarlos a todos");
+        killAll(g, p, zombiesOn(g, 2));
+        TowerManager.tick(g);
+        check(h, team.cleared, "piso 2 despejado matandolos a todos");
+
+        // ELITES: al caer las 3, los demas huyen
+        com.zombicity.tower.FloorObjective.forced = com.zombicity.tower.FloorObjective.ELITES;
+        moveTo(p, TowerLayout.arrival(3));
+        TowerManager.tick(g);
+        List<Zombie> elites = zombiesOn(g, 3).stream().filter(com.zombicity.tower.Objectives::isElite).toList();
+        check(h, elites.size() == com.zombicity.tower.Objectives.ELITES && elites.get(0).isCurrentlyGlowing()
+                && elites.get(0).getMaxHealth() > 40.0F, "piso 3: hay 3 elites que brillan y aguantan mas (" + elites.size() + ")");
+        int others = zombiesOn(g, 3).size() - elites.size();
+        killAll(g, p, elites);
+        TowerManager.tick(g);
+        check(h, team.cleared && zombiesOn(g, 3).isEmpty() && others > 0, "sin elites se despeja y los " + others + " demas huyen");
+
+        // LAVA: el centro se llena de lava; 3 runas
+        com.zombicity.tower.FloorObjective.forced = com.zombicity.tower.FloorObjective.LAVA;
+        int y4 = TowerLayout.floorBaseY(4) + 1;
+        BlockState before = g.getBlockState(new BlockPos(3, y4, 1));
+        moveTo(p, TowerLayout.arrival(4));
+        TowerManager.tick(g);
+        int lava = 0;
+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) if (g.getBlockState(new BlockPos(x, y4, z)).is(net.minecraft.world.level.block.Blocks.LAVA)) lava++;
+        check(h, team.floor == 4 && !team.cleared && lava > 80 && team.runes.size() == 3, "piso 4: lago de lava (" + lava + ") con 3 runas, sin zombis no se despeja");
+        for (BlockPos rune : List.copyOf(team.runes)) {
+            moveTo(p, new Vec3(rune.getX() + 0.5D, rune.getY() + 1, rune.getZ() + 0.5D));
+            for (int i = 0; i < 5; i++) TowerManager.tick(g);
+        }
+        check(h, team.cleared, "activar las 3 runas despeja el piso");
+        boolean restored = true;
+        for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) if (!g.getBlockState(new BlockPos(x, y4, z)).getFluidState().isEmpty()) restored = false;
+        check(h, restored && g.getBlockState(new BlockPos(3, y4, 1)).equals(before), "al despejar, el piso queda como estaba");
+
+        // MINIJEFE: piso 10
+        com.zombicity.tower.FloorObjective.forced = null;
+        com.zombicity.tower.FloorObjective.enabled = true;
+        try {
+            team.floor = 9;
+            team.cleared = true;
+            team.maxCleared = 8;
+            moveTo(p, TowerLayout.arrival(10));
+            TowerManager.tick(g);
+            List<com.zombicity.entity.MiniBoss> minis = g.getEntitiesOfClass(com.zombicity.entity.MiniBoss.class,
+                    new AABB(-22, TowerLayout.floorBaseY(10), -22, 22, TowerLayout.floorBaseY(10) + 10, 22));
+            check(h, team.floor == 10 && team.objective == com.zombicity.tower.FloorObjective.MINIBOSS.ordinal() && minis.size() == 1
+                    && minis.get(0).variant() == com.zombicity.entity.MiniBoss.Variant.EXECUTIONER, "piso 10: sale el minijefe Verdugo");
+            check(h, minis.get(0).getMaxHealth() > 120.0F, "el minijefe tiene mucha vida (" + minis.get(0).getMaxHealth() + ")");
+            int w = com.zombicity.tower.ShardWallet.get(p);
+            killAll(g, p, minis);
+            TowerManager.tick(g);
+            check(h, team.cleared && zombiesOn(g, 10).isEmpty(), "al caer el minijefe los demas huyen");
+            check(h, com.zombicity.tower.ShardWallet.get(p) - w >= com.zombicity.tower.Objectives.reward(10, 2.0D), "el minijefe paga el doble");
+        } finally {
+            com.zombicity.tower.FloorObjective.enabled = false;
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "v_lava")
+    public static void lavaStaysInside(GameTestHelper h) {
+        ServerLevel g = h.getLevel().getServer().getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA);
+        GrietaProgress team = new GrietaProgress();
+        int floor = 70;
+        int y = TowerLayout.floorBaseY(floor) + 1;
+        for (int cx = -1; cx <= 0; cx++) for (int cz = -1; cz <= 0; cz++) g.setChunkForced(cx, cz, true);
+        com.zombicity.tower.Objectives.buildLava(g, team, floor);
+        // la lava no se riega: despues de un rato sigue en su lago
+        h.runAfterDelay(100, () -> {
+            int inside = 0, outside = 0;
+            for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    if (g.getBlockState(new BlockPos(x, y + dy, z)).getFluidState().isEmpty()) continue;
+                    if (dy == 0 && x * x + z * z <= 81) inside++; else outside++;
+                }
+            }
+            com.zombicity.tower.Objectives.restoreBlocks(g, team);
+            boolean clean = true;
+            for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) if (!g.getBlockState(new BlockPos(x, y, z)).getFluidState().isEmpty()) clean = false;
+            check(h, outside == 0 && inside > 80, "la lava se queda en su lago (" + inside + " adentro, " + outside + " afuera)");
+            check(h, clean, "al quitarla no queda ni una gota");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "u_rules")
+    public static void corruptionRulesAndConfig(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "reglas");
+        try {
+            corruptionConfigChecks(h, level, p);
+        } finally {
+            com.zombicity.ModConfigs.PRICE_MULTIPLIER.set(1.0D);
+            GrietaProgress.get(level.getServer()).corruption = 0;
+            killAndRemove(p);
+        }
+    }
+
+    private static void corruptionConfigChecks(GameTestHelper h, ServerLevel level, ServerPlayer p) {
+        check(h, com.zombicity.tower.CorruptionRules.has(1, com.zombicity.tower.CorruptionRules.Rule.DEATH_BLAST)
+                && !com.zombicity.tower.CorruptionRules.has(1, com.zombicity.tower.CorruptionRules.Rule.NO_REGEN)
+                && com.zombicity.tower.CorruptionRules.has(3, com.zombicity.tower.CorruptionRules.Rule.BOSS_PHASE_TWO)
+                && !com.zombicity.tower.CorruptionRules.has(0, com.zombicity.tower.CorruptionRules.Rule.DEATH_BLAST), "cada nivel de corrupcion suma una regla");
+        GrietaProgress team = GrietaProgress.get(level.getServer());
+        team.corruption = 2;
+        p.getFoodData().setFoodLevel(20);
+        com.zombicity.tower.CorruptionRules.tickPlayer(p, team);
+        check(h, p.getFoodData().getFoodLevel() == 17, "nivel 2: la comida queda en 17 (sin regeneracion natural)");
+        int before = com.zombicity.tower.Strikes.pending();
+        Zombie z = EntityType.ZOMBIE.create(level);
+        z.moveTo(h.absoluteVec(new Vec3(2, 2, 2)));
+        com.zombicity.tower.CorruptionRules.onWaveDeath(level, z, 10);
+        check(h, com.zombicity.tower.Strikes.pending() == before + 1, "nivel 1: al morir un zombi sale el aviso de la explosion");
+        team.corruption = 5;
+        Zombie fast = EntityType.ZOMBIE.create(level);
+        double base = fast.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        com.zombicity.tower.CorruptionRules.applySpeed(fast, 5);
+        check(h, fast.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > base * 1.1D, "nivel 5: zombis mas rapidos");
+        team.corruption = 0;
+
+        // Configuracion del mundo
+        int p0 = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 0).get(0).price();
+        com.zombicity.ModConfigs.PRICE_MULTIPLIER.set(2.0D);
+        int p1 = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 0).get(0).price();
+        check(h, Math.abs(p1 - 2 * p0) <= 1, "el multiplicador de precios de la configuracion se aplica (" + p0 + " -> " + p1 + ")");
+        com.zombicity.ModConfigs.PRICE_MULTIPLIER.set(1.0D);
+        check(h, com.zombicity.event.HeartCounter.goal() == 100 && Math.abs(TowerManager.hpPerFloor() - 0.045D) < 1e-9, "valores de fabrica: corazon a los 100, +4.5% de vida por piso");
+        check(h, TowerManager.teamWave(30, 4) <= 48 && TowerManager.teamWave(30, 4) > TowerManager.teamWave(30, 1)
+                && TowerManager.teamHealth(30, 4) > 1.3D, "4 jugadores: mas zombis con tope (" + TowerManager.teamWave(30, 4) + ") y mas vida (x"
+                + String.format("%.2f", TowerManager.teamHealth(30, 4)) + ")");
+
+        // Rangos: bonus pequeno
+        check(h, com.zombicity.combo.ComboTracker.rankBonus(com.zombicity.combo.Rank.S, 20) > 0
+                && com.zombicity.combo.ComboTracker.rankBonus(com.zombicity.combo.Rank.S_PLUS, 20) > com.zombicity.combo.ComboTracker.rankBonus(com.zombicity.combo.Rank.S, 20)
+                && com.zombicity.combo.ComboTracker.rankBonus(com.zombicity.combo.Rank.A, 20) == 0, "S y S+ dan unos pocos pedazos, A no");
+
+        // Minijefes
+        check(h, com.zombicity.entity.MiniBoss.Variant.forFloor(10) == com.zombicity.entity.MiniBoss.Variant.EXECUTIONER
+                && com.zombicity.entity.MiniBoss.Variant.forFloor(20) == com.zombicity.entity.MiniBoss.Variant.STALKER
+                && com.zombicity.entity.MiniBoss.Variant.forFloor(30) == com.zombicity.entity.MiniBoss.Variant.PYRO
+                && com.zombicity.entity.MiniBoss.Variant.forFloor(40) == com.zombicity.entity.MiniBoss.Variant.FROST
+                && com.zombicity.entity.MiniBoss.Variant.forFloor(60) == com.zombicity.entity.MiniBoss.Variant.EXECUTIONER
+                && com.zombicity.entity.MiniBoss.Variant.forFloor(90) == com.zombicity.entity.MiniBoss.Variant.FROST, "un minijefe distinto cada 10 pisos");
+        check(h, com.zombicity.tower.FloorObjective.isMiniBossFloor(10) && !com.zombicity.tower.FloorObjective.isMiniBossFloor(50)
+                && !com.zombicity.tower.FloorObjective.isMiniBossFloor(100) && !com.zombicity.tower.FloorObjective.isMiniBossFloor(15), "los minijefes no pisan a los jefes");
+
+        // Nivel 3: el jefe empieza transformandose
+        com.zombicity.entity.boss.PharaohBoss boss = com.zombicity.ModEntities.PHARAOH_BOSS.get().create(level);
+        boss.moveTo(h.absoluteVec(new Vec3(4, 2, 4)));
+        boss.setupForTeam(25, 1, 3);
+        level.addFreshEntity(boss);
+        whenTrue(h, () -> boss.getPhase() == 2 || boss.isTransforming(), 200, () -> {
+            check(h, boss.getPhase() == 2 || boss.isTransforming(), "nivel 3: el jefe empieza en su segunda fase");
+            boss.discard();
+            h.succeed();
+        });
+    }
+
+    /**
+     * Simulacion del balance: golpes para matar un zombi comun y un bruto segun el piso, la corrupcion y lo que
+     * tiene el jugador a esa altura (espada, forja, filo y fuerza), con 1 y 4 jugadores. La tabla queda en el log.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "w_balance")
+    public static void balanceSimulation(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        GrietaProgress team = GrietaProgress.get(level.getServer());
+        int savedCorruption = team.corruption;
+        StringBuilder table = new StringBuilder("\n[BALANCE] piso | corr | golpe | zombi (golpes) | bruto (golpes) | zombis 1j / 4j | vida x4j\n");
+        double[][] hits = new double[4][5];
+        int[] floors = {1, 25, 50, 75, 100};
+        try {
+            for (int c = 0; c <= 3; c++) {
+                team.corruption = c;
+                for (int fi = 0; fi < floors.length; fi++) {
+                    int floor = floors[fi];
+                    // Equipo esperado: espada de hierro al inicio -> legendaria forjada III con Filo V arriba
+                    double sword = floor < 20 ? 6 : floor < 50 ? 9 + 1.5 : floor < 75 ? 10 + 3 + 2 : 11 + 3 + 3;
+                    // Fuerza: crece con los pisos hasta 30; desde la corrupcion 2 ya se puede tener al doble (60)
+                    int strength = c == 0 ? Math.min(30, floor * 3 / 10) : c == 1 ? 30 : 60;
+                    double hit = sword * (1.0D + 0.05D * strength);
+                    Zombie z = EntityType.ZOMBIE.create(level);
+                    TowerManager.prepare(z, floor);
+                    com.zombicity.entity.BruteZombie b = com.zombicity.ModEntities.BRUTE_ZOMBIE.get().create(level);
+                    TowerManager.prepare(b, floor);
+                    double zh = Math.ceil(z.getMaxHealth() / hit);
+                    double armor = b.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+                    double tough = b.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS);
+                    float dealt = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb((float) hit, (float) armor, (float) tough);
+                    double bh = Math.ceil(b.getMaxHealth() / dealt);
+                    hits[c][fi] = zh;
+                    table.append(String.format("[BALANCE] %4d | %4d | %5.1f | %5.0f hp (%2.0f) | %6.0f hp (%2.0f) | %2d / %2d | x%.2f%n", floor, c, hit,
+                            z.getMaxHealth(), zh, b.getMaxHealth(), bh, TowerManager.teamWave(floor, 1), TowerManager.teamWave(floor, 4), TowerManager.teamHealth(floor, 4)));
+                }
+            }
+        } finally {
+            team.corruption = savedCorruption;
+        }
+        ZombiCity.LOGGER.info(table.toString());
+        // Arriba de todo ningun zombi muere de un golpe ni pide mas de 8
+        for (int c = 0; c <= 3; c++) check(h, hits[c][4] >= 2 && hits[c][4] <= 8, "piso 100, corrupcion " + c + ": " + hits[c][4] + " golpes por zombi");
+        // Con las mejoras al doble la corrupcion 2 no es mas facil que la 1, ni la 3 que la 2
+        check(h, hits[2][4] >= hits[1][4] - 1 && hits[3][4] >= hits[2][4], "cada nivel de corrupcion pide igual o mas golpes ("
+                + hits[1][4] + " / " + hits[2][4] + " / " + hits[3][4] + ")");
+        // 4 jugadores: la vida total del piso por jugador no baja de 3/4 de la de uno solo
+        for (int floor : floors) {
+            double solo = TowerManager.teamWave(floor, 1);
+            double four = TowerManager.teamWave(floor, 4) * TowerManager.teamHealth(floor, 4) / 4.0D;
+            check(h, four >= solo * 0.75D && TowerManager.teamWave(floor, 4) <= 48, "piso " + floor + " con 4: " + String.format("%.1f", four) + " zombis-equivalentes por jugador (solo " + solo + ")");
+        }
         h.succeed();
     }
 }

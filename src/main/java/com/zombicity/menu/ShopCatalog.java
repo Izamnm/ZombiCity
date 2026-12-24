@@ -36,6 +36,11 @@ public final class ShopCatalog {
      */
     public static final float PRICE_SCALE = 1.5F;
 
+    /** Escala de precios con el multiplicador de la configuracion del mundo. */
+    public static float priceScale() {
+        return PRICE_SCALE * (float) com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.PRICE_MULTIPLIER);
+    }
+
     /** {@code limit}: cuantas puede comprar cada jugador en cada explorador (0 = sin limite). */
     public record Offer(int slot, Supplier<ItemStack> stack, int price, int limit) {
         public Offer(int slot, Supplier<ItemStack> stack, int price) {
@@ -97,7 +102,7 @@ public final class ShopCatalog {
             int inRow = row < rows - 1 ? per : entries.size() - row * per;
             int col = (9 - inRow) / 2 + i % per;
             int rowOffset = rows == 1 ? 1 : 0;
-            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE), entries.get(i).limit()));
+            offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * priceScale()), entries.get(i).limit()));
         }
         // Estante de pociones: todos los exploradores (menos el alquimista, que tiene todas) traen las basicas
         // en la fila de abajo, a los lados de la espada especial
@@ -105,7 +110,7 @@ public final class ShopCatalog {
             int[] slots = {19, 20, 24, 25};
             for (int i = 0; i < SHELF.size(); i++) {
                 Entry e = SHELF.get(i);
-                offers.add(new Offer(slots[i], e.stack(), Math.round(e.price() * PRICE_SCALE), e.limit()));
+                offers.add(new Offer(slots[i], e.stack(), Math.round(e.price() * priceScale()), e.limit()));
             }
         }
         return offers;

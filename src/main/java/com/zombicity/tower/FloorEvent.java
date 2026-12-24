@@ -42,7 +42,7 @@ public enum FloorEvent {
         if (forced != null) return forced;
         if (!enabled) return NONE;
         if (floor < 6 || com.zombicity.entity.boss.BossKind.forFloor(floor) != null || floor > TowerLayout.FLOORS) return NONE;
-        if (random.nextFloat() >= CHANCE) return NONE;
+        if (random.nextFloat() >= com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.EVENT_CHANCE)) return NONE;
         return values()[1 + random.nextInt(values().length - 1)];
     }
 }

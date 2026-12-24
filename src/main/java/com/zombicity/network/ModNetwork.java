@@ -87,7 +87,7 @@ public final class ModNetwork {
     }
 
     public static void sendKillCount(ServerPlayer player, int kills, boolean heart) {
-        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new KillCountPacket(kills, heart));
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new KillCountPacket(kills, heart, com.zombicity.event.HeartCounter.goal()));
     }
 
     /** Combo actual, puntos del piso, rango en vivo, ticks que le quedan al combo y (si >= 0) el rango final del piso. */
@@ -112,18 +112,19 @@ public final class ModNetwork {
     }
 
     /** Zombis que llevas en el mundo normal hacia el corazon seguro (100). */
-    public record KillCountPacket(int kills, boolean heart) {
+    public record KillCountPacket(int kills, boolean heart, int goal) {
         static void encode(KillCountPacket msg, FriendlyByteBuf buf) {
             buf.writeVarInt(msg.kills);
             buf.writeBoolean(msg.heart);
+            buf.writeVarInt(msg.goal);
         }
 
         static KillCountPacket decode(FriendlyByteBuf buf) {
-            return new KillCountPacket(buf.readVarInt(), buf.readBoolean());
+            return new KillCountPacket(buf.readVarInt(), buf.readBoolean(), buf.readVarInt());
         }
 
         static void handle(KillCountPacket msg, Supplier<NetworkEvent.Context> ctx) {
-            ClientGrietaState.setKills(msg.kills, msg.heart);
+            ClientGrietaState.setKills(msg.kills, msg.heart, msg.goal);
             ctx.get().setPacketHandled(true);
         }
     }

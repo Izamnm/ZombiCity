@@ -57,6 +57,15 @@ public final class ModEntities {
             () -> EntityType.Builder.<ExplorerEntity>of(ExplorerEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F).clientTrackingRange(10).build("explorer"));
 
+    public static final RegistryObject<EntityType<com.zombicity.entity.SealKeeper>> SEAL_KEEPER = ENTITIES.register("seal_keeper",
+            () -> EntityType.Builder.<com.zombicity.entity.SealKeeper>of(com.zombicity.entity.SealKeeper::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F).clientTrackingRange(10).build("seal_keeper"));
+
+    public static final RegistryObject<EntityType<com.zombicity.entity.MiniBoss>> MINI_BOSS = ENTITIES.register("miniboss",
+            () -> EntityType.Builder.<com.zombicity.entity.MiniBoss>of(com.zombicity.entity.MiniBoss::new, MobCategory.MONSTER)
+                    .sized(0.6F * com.zombicity.entity.MiniBoss.SCALE, 1.95F * com.zombicity.entity.MiniBoss.SCALE).fireImmune()
+                    .clientTrackingRange(10).build("miniboss"));
+
     public static final RegistryObject<EntityType<MummyZombie>> MUMMY_ZOMBIE = ENTITIES.register("mummy_zombie",
             () -> EntityType.Builder.<MummyZombie>of(MummyZombie::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("mummy_zombie"));
@@ -168,6 +177,8 @@ public final class ModEntities {
         event.put(RUNNER_ZOMBIE.get(), RunnerZombie.createAttributes().build());
         event.put(BRUTE_ZOMBIE.get(), BruteZombie.createAttributes().build());
         event.put(EXPLORER.get(), ExplorerEntity.createAttributes().build());
+        event.put(SEAL_KEEPER.get(), com.zombicity.entity.SealKeeper.createAttributes().build());
+        event.put(MINI_BOSS.get(), com.zombicity.entity.MiniBoss.createAttributes().build());
         event.put(ALLY_WITHER.get(), AllyWither.createAllyAttributes().build());
         event.put(MUMMY_ZOMBIE.get(), MummyZombie.createAttributes().build());
         event.put(CURSE_BAT.get(), CurseBat.createCurseAttributes().build());

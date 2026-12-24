@@ -87,6 +87,14 @@ public final class ComboTracker {
 
     /** Piso despejado: a cada uno su rango. */
     public static void finishFloor(List<ServerPlayer> players) {
+        finishFloor(players, 0);
+    }
+
+    /**
+     * Piso despejado: a cada uno su rango. Con S o S+ (si esta prendido en la configuracion) unos pocos pedazos
+     * de mas: un 10% / 20% de lo que vale el piso.
+     */
+    public static void finishFloor(List<ServerPlayer> players, int floor) {
         if (totalHp <= 0 || floorDone) return;
         floorDone = true;
         for (ServerPlayer p : players) {
@@ -94,9 +102,25 @@ public final class ComboTracker {
             Rank rank = Rank.forRatio(ratio(s));
             s.lastRank = rank;
             send(p, s, rank.ordinal());
+            int bonus = rankBonus(rank, floor);
+            if (bonus > 0) {
+                com.zombicity.tower.ShardWallet.add(p, bonus);
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("zombicity.combo.bonus", rank.label, bonus)
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
             p.level().playSound(null, p.blockPosition(), rank.ordinal() >= Rank.S.ordinal() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE
                     : SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, rank.ordinal() >= Rank.S.ordinal() ? 1.4F : 0.6F + 0.1F * rank.ordinal());
         }
+    }
+
+    /** Pedazos extra por el rango (0 si no es S o S+, o si esta apagado). */
+    public static int rankBonus(Rank rank, int floor) {
+        if (floor <= 0 || rank.ordinal() < Rank.S.ordinal() || !com.zombicity.ModConfigs.b(com.zombicity.ModConfigs.RANK_BONUS)) return 0;
+        double pct = rank == Rank.S_PLUS ? com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.RANK_BONUS_S_PLUS)
+                : com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.RANK_BONUS_S);
+        if (pct <= 0) return 0;
+        double floorValue = com.zombicity.tower.TowerManager.baseWave(floor) * 1.6D;
+        return Math.max(1, (int) Math.round(floorValue * pct));
     }
 
     public static void reset() {

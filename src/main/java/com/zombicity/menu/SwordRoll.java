@@ -99,7 +99,7 @@ public final class SwordRoll {
     }
 
     public static int price(Sword sword, Difficulty difficulty) {
-        return Math.round(sword.basePrice * priceFactor(difficulty));
+        return Math.round(sword.basePrice * priceFactor(difficulty) * (float) com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.PRICE_MULTIPLIER));
     }
 
     /** Peso de cada espada con la suerte: cada punto de suerte hace mas probables las de mas abajo en la lista. */

@@ -37,6 +37,22 @@ public class GrietaProgress extends SavedData {
     public int event;
     /** Nueva partida+: cuantas veces se ha vencido al jefe final. Todo es mas fuerte y suelta mas. */
     public int corruption;
+    /** Objetivo del piso actual (ver FloorObjective). */
+    public int objective;
+    /** Ticks que le quedan al objetivo (aguantar, proteger). */
+    public int objTimer;
+    /** Ticks totales del objetivo (para la barra). */
+    public int objTotal;
+    /** Lo que falta del objetivo: elites vivas, runas por activar... */
+    public int objLeft;
+    /** El explorador que hay que proteger, o el minijefe. */
+    @javax.annotation.Nullable
+    public UUID objEntity;
+    /** Runas del cruce de lava y cuanto lleva cada una (20 = activada). */
+    public final List<net.minecraft.core.BlockPos> runes = new ArrayList<>();
+    public int[] runeProgress = new int[0];
+    /** Bloques que cambio el cruce de lava, para dejarlos como estaban. */
+    public final ListTag savedBlocks = new ListTag();
     /** Jugadores que estan dentro de La Grieta en esta subida (aunque esten desconectados). */
     public final Set<UUID> members = new LinkedHashSet<>();
 
@@ -65,7 +81,18 @@ public class GrietaProgress extends SavedData {
         bossFight = false;
         event = 0;
         wave.clear();
+        clearObjective();
         setDirty();
+    }
+
+    public void clearObjective() {
+        objective = 0;
+        objTimer = 0;
+        objTotal = 0;
+        objLeft = 0;
+        objEntity = null;
+        runes.clear();
+        runeProgress = new int[0];
     }
 
     private static GrietaProgress load(CompoundTag t) {
@@ -78,6 +105,15 @@ public class GrietaProgress extends SavedData {
         p.bossFight = t.getBoolean("bossFight");
         p.event = t.getInt("event");
         p.corruption = t.getInt("corruption");
+        p.objective = t.getInt("objective");
+        p.objTimer = t.getInt("objTimer");
+        p.objTotal = t.getInt("objTotal");
+        p.objLeft = t.getInt("objLeft");
+        if (t.hasUUID("objEntity")) p.objEntity = t.getUUID("objEntity");
+        for (long l : t.getLongArray("runes")) p.runes.add(net.minecraft.core.BlockPos.of(l));
+        p.runeProgress = t.getIntArray("runeProgress");
+        if (p.runeProgress.length != p.runes.size()) p.runeProgress = new int[p.runes.size()];
+        p.savedBlocks.addAll(t.getList("savedBlocks", Tag.TAG_COMPOUND));
         for (Tag id : t.getList("wave", Tag.TAG_INT_ARRAY)) p.wave.add(NbtUtils.loadUUID(id));
         for (Tag id : t.getList("members", Tag.TAG_INT_ARRAY)) p.members.add(NbtUtils.loadUUID(id));
         return p;
@@ -93,6 +129,14 @@ public class GrietaProgress extends SavedData {
         t.putBoolean("bossFight", bossFight);
         t.putInt("event", event);
         t.putInt("corruption", corruption);
+        t.putInt("objective", objective);
+        t.putInt("objTimer", objTimer);
+        t.putInt("objTotal", objTotal);
+        t.putInt("objLeft", objLeft);
+        if (objEntity != null) t.putUUID("objEntity", objEntity);
+        t.putLongArray("runes", runes.stream().mapToLong(net.minecraft.core.BlockPos::asLong).toArray());
+        t.putIntArray("runeProgress", runeProgress);
+        t.put("savedBlocks", savedBlocks.copy());
         ListTag w = new ListTag();
         for (UUID id : wave) w.add(NbtUtils.createUUID(id));
         t.put("wave", w);

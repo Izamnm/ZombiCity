@@ -31,6 +31,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.BRUTE_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "brute_zombie", BruteZombie.SCALE));
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(), SpellBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), ExplorerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SEAL_KEEPER.get(), com.zombicity.client.SealKeeperRenderer::new);
+        event.registerEntityRenderer(ModEntities.MINI_BOSS.get(), com.zombicity.client.MiniBossRenderer::new);
         event.registerEntityRenderer(ModEntities.THIEF_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "thief_zombie"));
         event.registerEntityRenderer(ModEntities.SHIELD_ZOMBIE.get(), ctx -> new GrietaZombieRenderer<>(ctx, "shield_zombie"));
         event.registerEntityRenderer(ModEntities.EXPLOSIVE_ZOMBIE.get(), com.zombicity.client.boss.ExplosiveZombieRenderer::new);

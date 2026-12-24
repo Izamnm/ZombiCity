@@ -42,7 +42,7 @@ public final class HeartCountHud {
         GuiGraphics g = event.getGuiGraphics();
         int w = event.getWindow().getGuiScaledWidth(), h = event.getWindow().getGuiScaledHeight();
         Component text = heart ? Component.translatable("zombicity.heart.counter_done")
-                : Component.literal(ClientGrietaState.kills() + "/" + HeartCounter.GUARANTEED);
+                : Component.literal(ClientGrietaState.kills() + "/" + ClientGrietaState.killsGoal());
         float scale = 0.75F;
         int tw = (int) (mc.font.width(text) * scale);
         int x = w - tw - 16, y = h - 14;

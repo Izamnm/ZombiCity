@@ -20,9 +20,14 @@ public enum Rank {
         this.threshold = threshold;
     }
 
+    /** Umbral de este rango (se puede cambiar en la configuracion del mundo). */
+    public float threshold() {
+        return ordinal() == 0 ? 0.0F : com.zombicity.ModConfigs.rankThreshold(ordinal(), threshold);
+    }
+
     public static Rank forRatio(float ratio) {
         Rank best = D;
-        for (Rank r : values()) if (ratio >= r.threshold) best = r;
+        for (Rank r : values()) if (ratio >= r.threshold()) best = r;
         return best;
     }
 
