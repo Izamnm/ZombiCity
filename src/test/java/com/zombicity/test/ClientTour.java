@@ -170,6 +170,57 @@ public final class ClientTour {
                     });
                 }
                 case "skills" -> mc.setScreen(new com.zombicity.client.skill.SkillsScreen(null));
+                case "lore" -> mc.setScreen(new com.zombicity.client.tome.LoreBookScreen());
+                case "stats" -> mc.setScreen(new com.zombicity.client.StatsScreen(null));
+                case "combo" -> {
+                    // combo C P R: combo, puntos y rango en vivo (solo la pantalla)
+                    String[] a = arg.split(" ");
+                    com.zombicity.network.ClientGrietaState.setCombo(Integer.parseInt(a[0]), Integer.parseInt(a[1]), Integer.parseInt(a[2]), 45, -1, Integer.parseInt(a[0]));
+                }
+                case "rank" -> {
+                    String[] a = arg.split(" ");
+                    com.zombicity.network.ClientGrietaState.setCombo(0, Integer.parseInt(a[1]), Integer.parseInt(a[0]), 0, Integer.parseInt(a[0]), Integer.parseInt(a[2]));
+                }
+                case "kills" -> com.zombicity.network.ClientGrietaState.setKills(Integer.parseInt(arg), false);
+                case "corrupt", "bosscast", "ascend", "bossclear", "intro" -> {
+                    var server = mc.getSingleplayerServer();
+                    var id = mc.player.getUUID();
+                    String[] a = arg.split(" ");
+                    String what = parts[0];
+                    if (server != null) server.execute(() -> {
+                        var sp = server.getPlayerList().getPlayer(id);
+                        if (sp == null) return;
+                        switch (what) {
+                            case "corrupt" -> {
+                                // corrupt N F: nivel de corrupcion y piso a pintar de morado
+                                var g = server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA);
+                                com.zombicity.tower.GrietaProgress.get(server).corruption = Integer.parseInt(a[0]);
+                                if (a.length > 1 && g != null) com.zombicity.tower.CorruptDecor.corruptFloor(g, Integer.parseInt(a[1]));
+                                for (var p : server.getPlayerList().getPlayers()) com.zombicity.tower.TowerManager.sync(p);
+                            }
+                            case "bosscast" -> {
+                                var bosses = sp.serverLevel().getEntitiesOfClass(com.zombicity.entity.boss.GrietaBoss.class, sp.getBoundingBox().inflate(48),
+                                        boss -> boss.isAlive() && !boss.isDeadOrDying());
+                                if (!bosses.isEmpty()) bosses.get(0).castNow(Integer.parseInt(a[0]), Integer.parseInt(a[1]));
+                            }
+                            case "intro" -> com.zombicity.event.LoreEvents.intro(sp);
+                            case "bossclear" -> {
+                                // quita los jefes sin la animacion de muerte (explosiones y barra)
+                                sp.serverLevel().getEntitiesOfClass(com.zombicity.entity.boss.GrietaBoss.class, sp.getBoundingBox().inflate(64))
+                                        .forEach(net.minecraft.world.entity.Entity::discard);
+                                sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, sp.getBoundingBox().inflate(64),
+                                        e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+                            }
+                            case "ascend" -> {
+                                for (var s : com.zombicity.stats.PlayerStats.Stat.values()) com.zombicity.stats.PlayerStats.setLevel(sp, s, s.maxLevel);
+                                com.zombicity.stats.PlayerStats.setAscended(sp, true);
+                                com.zombicity.stats.PlayerStats.setLevel(sp, com.zombicity.stats.PlayerStats.Stat.STRENGTH, 44);
+                                com.zombicity.stats.PlayerStats.setLevel(sp, com.zombicity.stats.PlayerStats.Stat.HEALTH, 52);
+                            }
+                            default -> {}
+                        }
+                    });
+                }
                 case "skill" -> com.zombicity.client.skill.SkillKeys.press();
                 case "learn" -> {
                     // learn ID N: sube la habilidad N niveles (en creativo no cuesta)

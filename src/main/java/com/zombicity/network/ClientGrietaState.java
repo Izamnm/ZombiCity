@@ -72,12 +72,21 @@ public final class ClientGrietaState {
     public static int comboRank() { return comboRank; }
     public static int comboMax() { return comboMax; }
     /** Ticks (con decimales) que le quedan al combo antes de cortarse. */
-    public static float comboLeft() { return Math.max(0, comboEndsAt - System.currentTimeMillis() / 50.0F); }
+    public static float comboLeft() { return Math.max(0, -ticksSince(comboEndsAt)); }
+
+    /**
+     * Ticks (con decimales) desde el momento {@code tick} (en ticks del reloj: milisegundos / 50).
+     * Se resta en long: con float los milisegundos de hoy pierden precision (saltos de ~2000 ticks).
+     */
+    public static float ticksSince(long tick) {
+        long ms = System.currentTimeMillis();
+        return (ms / 50L - tick) + (ms % 50L) / 50.0F;
+    }
     public static long comboChangedAt() { return comboChangedAt; }
     public static int lastRank() { return lastRank; }
     public static long lastRankAt() { return lastRankAt; }
 
-    static void setCombo(int c, int points, int rank, int left, int finalRank, int max) {
+    public static void setCombo(int c, int points, int rank, int left, int finalRank, int max) {
         long now = System.currentTimeMillis() / 50L;
         if (c != combo) comboChangedAt = now;
         combo = c;
@@ -88,6 +97,9 @@ public final class ClientGrietaState {
         if (finalRank >= 0) {
             lastRank = finalRank;
             lastRankAt = now;
+        } else if (c == 0 && points == 0) {
+            // empezo un piso nuevo: se olvida el rango del anterior
+            lastRank = -1;
         }
     }
 
@@ -100,7 +112,7 @@ public final class ClientGrietaState {
     public static long killsAt() { return killsAt; }
     public static boolean heartDropped() { return heartDropped; }
 
-    static void setKills(int k, boolean heart) {
+    public static void setKills(int k, boolean heart) {
         kills = k;
         heartDropped = heart;
         killsAt = System.currentTimeMillis() / 50L;
@@ -128,7 +140,7 @@ public final class ClientGrietaState {
 
     /** Ticks que le faltan a la espera (con decimales para que la barra baje suave). */
     public static float cooldownLeft(float partialTick) {
-        return Math.max(0, readyAt - System.currentTimeMillis() / 50.0F);
+        return Math.max(0, -ticksSince(readyAt));
     }
 
     static void setSkills(int[] levels, int eq, int best, boolean awakened, int cooldown, int total, boolean hasMark, boolean locked) {

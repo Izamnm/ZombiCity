@@ -31,7 +31,7 @@ public final class HeartCountHud {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-        float age = System.currentTimeMillis() / 50.0F - ClientGrietaState.killsAt();
+        float age = ClientGrietaState.ticksSince(ClientGrietaState.killsAt());
         boolean heart = ClientGrietaState.heartDropped();
         int show = heart ? SHOW * 2 : SHOW;
         if (age < 0 || age > show + FADE) return;

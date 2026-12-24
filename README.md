@@ -241,6 +241,52 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
 
+## Combos, lore y la Grieta Corrupta morada (v0.11)
+
+El mod ahora se llama **La Grieta** en Minecraft (lista de mods, pestaña creativa, controles y logros).
+
+### Combos y rangos por piso
+- Cada golpe a un monstruo de La Grieta (espada, runas, habilidades, tus sombras y mascotas) suma al **combo** si no pasan más de 3 s desde el anterior. Si te pegan, el combo baja a la mitad.
+- Puntos = daño hecho × multiplicador del combo (+10 % por golpe seguido, hasta ×3 con 20).
+- Al despejar el piso, tus puntos contra el "par" (la vida de todo lo que salió en el piso, repartida entre los jugadores) dan el rango: **S+** (2.1), **S** (1.6), **A** (1.2), **B** (0.9), **C** (0.6) o **D**.
+- Se ve en la esquina superior izquierda (rango en vivo, combo, barrita de tiempo y puntos) y al terminar el piso sale el rango final en grande. Solo es estético. Aparece hasta que entras por primera vez a La Grieta.
+
+### Una runa por piso
+- En la torre solo puedes **elegir (cambiar) la runa equipada una vez por piso**. Usarla con **V** es igual que antes (con su espera). Al subir de piso o salir de la torre se puede volver a elegir. En la pantalla de la rama el botón dice "Elegida" mientras tanto.
+
+### Jefes con skins nuevas y ataques únicos
+- El **Faraón**, el **Archinigromante** y el **Coloso** usan las skins nuevas (con partes que brillan: ojos y oro, ojos rojos, grietas de lava).
+- Faraón: **Juicio del Sol**, anillos dorados que salen de él uno tras otro, cada uno con un hueco para pasar (5 en la fase 2).
+- Archinigromante: **Cadenas de almas**, te amarra y te jala hacia él durante 2 s; si al final sigues a menos de 7 bloques, las almas explotan (9 de daño + Wither II).
+- Coloso: **Erupción**, golpea el piso y se abren grietas de lava en estrella que avanzan hacia afuera (6 líneas; 8 en la fase 2) y queman.
+
+### Grieta Corrupta morada
+- Con corrupción 1 o más: el cielo, la luna, las estrellas y la niebla se vuelven morados, flotan motas moradas y chispas de portal, y los monstruos y jefes de la subida llevan un aura morada.
+- Al llegar a cada piso su decoración cambia: ladrillos rojos → purpur, vidrio rojo → morado, luces → luces perladas, verrugas → amatista, magma → obsidiana llorona, velas rojas → moradas...
+
+### Mejoras al doble
+- Al completar la **Grieta Corrupta** (vencer a la Sombra con corrupción 1 o más), las mejoras del personaje pueden subir **al doble** (vida 80, fuerza 60, velocidad 60, inteligencia 20), pero solo cuando ya tienes **todas al máximo normal**. Si te falta alguna, el panel te lo recuerda.
+- Después del nivel 30 la velocidad sube solo +1 % por nivel (x2.8 en el 60) para que se pueda jugar; el puño sigue subiendo con la fuerza (12.8 de daño con fuerza 60).
+
+### Corazón de zombi seguro
+- Las probabilidades no cambian (1 % + 1 % por nivel de Saqueo), pero en el mundo normal cada zombi que matas suma 1: **el zombi 100 suelta el corazón seguro** (y el contador vuelve a 0 cada vez que sale un corazón).
+- Al matar un zombi aparece un contador chiquito en rojo (por ejemplo "37/100") en la esquina inferior derecha, que se desvanece a los 3 s.
+
+### Lore
+- Al empezar un mundo sale en el chat: *"Algo se siente extraño..."* y *"El mundo se comienza a fracturar"*.
+- **Cerebro de zombi** (verde): sale con las mismas probabilidades que el corazón.
+- **Crónica de la Grieta** = libro + cerebro de zombi. Como el códice, en la mano se ve en 3D y se abre solo; con clic derecho se lee la historia de cómo los zombis llegaron al mundo y por qué hay que subir la torre.
+
+### Efectos de los poderes
+- La **Barrera** ahora es una burbuja azul transparente. Desde adentro (tu propia burbuja, el Dominio del Monarca, las columnas de luz) los efectos casi desaparecen para no tapar la vista; los demás los ven completos.
+- Los picos de tierra salen desde 2.5 bloques (antes salía uno pegado a la cara) y el humo del Sigilo y las partículas de las runas salen más abajo.
+
+### Bugs y balance
+- El Paso Sombrío ya no te deja en portales (la salida de la azotea, atajos), lava ni fuego.
+- Los zombis de la subida ya no se convierten (ahogado, aldeano...): antes el piso los daba por muertos.
+- La barra de espera de la runa (V) se veía mal: los tiempos del HUD perdían precisión y daban saltos. Ya baja suave.
+- Vida de los zombis: +4.5 % por piso (antes 5 %). Mejorar runas cuesta 25 % menos. Runa de Barrera: 50 pedazos.
+
 ## Rama de habilidades, runas y espadas nuevas (v0.10)
 
 ### Rama de habilidades (runas legendarias, tecla **V**)

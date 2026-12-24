@@ -35,8 +35,7 @@ public final class ComboHud {
         if (!ModWorldGen.isGrieta(mc.level) || !ClientGrietaState.awake()) return;
         GuiGraphics g = event.getGuiGraphics();
         Font font = mc.font;
-        float now = System.currentTimeMillis() / 50.0F;
-        float sinceFinal = now - ClientGrietaState.lastRankAt();
+        float sinceFinal = ClientGrietaState.ticksSince(ClientGrietaState.lastRankAt());
         int combo = ClientGrietaState.combo();
         int x = 8, y = 8;
 
@@ -45,6 +44,8 @@ public final class ComboHud {
             return;
         }
         if (combo <= 0 && ClientGrietaState.comboPoints() <= 0) return;
+        // piso terminado y ya se mostro el rango final: se esconde hasta el siguiente piso
+        if (combo <= 0 && ClientGrietaState.lastRank() >= 0) return;
 
         Rank rank = Rank.byId(ClientGrietaState.comboRank());
         // fondo
@@ -54,7 +55,7 @@ public final class ComboHud {
         bigText(g, font, rank.label, x + 2, y + 2, 3.0F, rank.color, 1.0F);
         int tx = x + 34;
         if (combo > 0) {
-            float bump = Mth.clamp(1.0F - (now - ClientGrietaState.comboChangedAt()) / 5.0F, 0.0F, 1.0F);
+            float bump = Mth.clamp(1.0F - ClientGrietaState.ticksSince(ClientGrietaState.comboChangedAt()) / 5.0F, 0.0F, 1.0F);
             String c = "x" + combo;
             bigText(g, font, c, tx, y + 1, 1.6F + 0.4F * bump, comboColor(combo), 1.0F);
             g.drawString(font, Component.translatable("zombicity.combo.label"), tx + (int) (font.width(c) * (1.6F + 0.4F * bump)) + 3, y + 5, 0xFFDDDDDD, true);

@@ -25,7 +25,9 @@ public final class LoreEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount != DELAY) return;
+        // a partir de los 3 s y con el jugador vivo (si entra muerto, sale al reaparecer)
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                || player.tickCount < DELAY || player.tickCount % 10 != 0 || !player.isAlive()) return;
         CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (persisted.getBoolean(TAG_INTRO)) return;
         persisted.putBoolean(TAG_INTRO, true);

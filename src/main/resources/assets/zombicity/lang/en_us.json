@@ -95,7 +95,7 @@
   "zombicity.stat.intelligence": "Intelligence",
   "zombicity.stat.health.desc": "Each level: +half a heart of max health.",
   "zombicity.stat.strength.desc": "Each level: +5% damage (sword, arrows and runes). Bare-handed, your fist gets stronger too: at max level it hits like a netherite sword.",
-  "zombicity.stat.speed.desc": "Each level: +5% speed (up to x2.5).",
+  "zombicity.stat.speed.desc": "Each level: +5% speed (x2.5 at level 30). Doubled levels: +1% each.",
   "zombicity.stat.intelligence.desc": "Each level: +5% chance for a zombie to drop an extra Rift Shard.",
   "zombicity.stat.health.effect": "+%s hearts",
   "zombicity.stat.strength.effect": "+%s%% damage",

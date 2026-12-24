@@ -223,8 +223,9 @@ public class PharaohBoss extends GrietaBoss {
     protected void onStrike(ServerLevel level, Strike s) {
         Vec3 p = s.pos();
         if (s.color() == SUN_COLOR) {
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.3D, p.z, 8, 0.4D, 1.2D, 0.4D, 0.02D);
-            level.sendParticles(ParticleTypes.WAX_ON, p.x, p.y + 0.6D, p.z, 10, 0.5D, 0.8D, 0.5D, 0.0D);
+            // pocas chispas y bajitas: si el anillo pasa junto a la camara no tapa la vista
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.5D, 0.4D, 0.01D);
+            level.sendParticles(ParticleTypes.WAX_ON, p.x, p.y + 0.15D, p.z, 3, 0.5D, 0.1D, 0.5D, 0.0D);
             level.playSound(null, p.x, p.y, p.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 0.6F);
             return;
         }

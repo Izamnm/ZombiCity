@@ -90,6 +90,14 @@ public abstract class GrietaBoss extends Zombie implements Caster {
     /** Cada tick de un hechizo; {@code left} baja hasta 0 (el ultimo tick). */
     protected abstract void castTick(int attack, int left, List<Player> targets);
 
+    /** Lanza ya un ataque concreto (lo usan las pruebas y el recorrido de capturas). */
+    public void castNow(int which, int duration) {
+        attack = which;
+        castLeft = duration;
+        entityData.set(CASTING, true);
+        cooldown = duration + 200;
+    }
+
     /** Ticks entre ataques en la fase 1. */
     protected int baseCooldown() {
         return 70;

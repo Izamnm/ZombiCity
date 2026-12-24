@@ -727,6 +727,8 @@ public class TowerGameTests {
         double baseSpeed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).getBaseValue();
 
         // Muere de verdad (con keepInventory apagado a proposito: el mod lo vuelve a prender)
+        // (lo que haya dejado otra prueba por aqui no cuenta)
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(4)).forEach(Entity::discard);
         p.hurt(level.damageSources().fellOutOfWorld(), 10000.0F);
         check(h, !p.isAlive(), "el jugador murio");
         check(h, rules.getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY), "keepInventory se activa solo con el mod");

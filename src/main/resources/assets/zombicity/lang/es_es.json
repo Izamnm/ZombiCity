@@ -95,7 +95,7 @@
   "zombicity.stat.intelligence": "Inteligencia",
   "zombicity.stat.health.desc": "Cada nivel: +medio corazón de vida máxima.",
   "zombicity.stat.strength.desc": "Cada nivel: +5% de daño (espada, flechas y runas). Con la mano vacía tu puño también se fortalece: al máximo pega como una espada de netherita.",
-  "zombicity.stat.speed.desc": "Cada nivel: +5% de velocidad (máximo x2.5).",
+  "zombicity.stat.speed.desc": "Cada nivel: +5% de velocidad (x2.5 en el nivel 30). Niveles al doble: +1% cada uno.",
   "zombicity.stat.intelligence.desc": "Cada nivel: +5% de probabilidad de que un zombi suelte un Pedazo de Grieta extra.",
   "zombicity.stat.health.effect": "+%s corazones",
   "zombicity.stat.strength.effect": "+%s%% de daño",
