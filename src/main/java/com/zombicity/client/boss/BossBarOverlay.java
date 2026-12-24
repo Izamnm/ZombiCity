@@ -5,15 +5,10 @@ import com.zombicity.entity.boss.BossKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LerpingBossEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.event.TickEvent;
@@ -34,7 +29,9 @@ public final class BossBarOverlay {
     public static final int FRAME_W = 256, FRAME_H = 28, BAR_X = 24, BAR_Y = 10, BAR_W = 208, BAR_H = 8;
     private static final Map<UUID, Float> TRAIL = new HashMap<>();
     private static long lastSeen = -100;
-    private static SoundInstance music;
+    /** El jefe a la vista (si hay varios, manda el final). */
+    private static BossKind seen;
+    private static BossMusic music;
 
     private BossBarOverlay() {}
 
@@ -48,6 +45,7 @@ public final class BossBarOverlay {
         event.setIncrement(42);
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) lastSeen = mc.level.getGameTime();
+        if (seen != BossKind.SHADE) seen = kind;
         draw(event.getGuiGraphics(), event.getX() + 91, event.getY(), kind, boss.getName(), boss.getProgress(), boss.getId(),
                 mc.level == null ? 0 : mc.level.getGameTime() + event.getPartialTick());
     }
@@ -96,13 +94,20 @@ public final class BossBarOverlay {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         boolean active = mc.level != null && mc.level.getGameTime() - lastSeen < 10 && mc.level.getGameTime() >= lastSeen;
+        if (!active) seen = null;
+        boolean playing = music != null && mc.getSoundManager().isActive(music);
+        if (active || playing) mc.getMusicManager().stopPlaying();
         if (active) {
-            mc.getMusicManager().stopPlaying();
-            if (music == null || !mc.getSoundManager().isActive(music)) {
-                music = new SimpleSoundInstance(SoundEvents.MUSIC_DRAGON.value().getLocation(), SoundSource.MUSIC, 1.0F, 1.0F,
-                        RandomSource.create(), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+            BossMusic.Track track = BossMusic.Track.of(seen);
+            if (playing && music.track == track) {
+                music.setFading(false);
+            } else {
+                if (playing) mc.getSoundManager().stop(music);
+                music = new BossMusic(track);
                 mc.getSoundManager().play(music);
             }
+        } else if (playing && mc.level != null) {
+            music.setFading(true);
         } else if (music != null) {
             mc.getSoundManager().stop(music);
             music = null;

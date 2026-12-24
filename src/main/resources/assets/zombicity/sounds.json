@@ -42,5 +42,21 @@
         "volume": 1.0
       }
     ]
+  },
+  "boss_music": {
+    "sounds": [
+      {
+        "name": "zombicity:music/boss",
+        "stream": true
+      }
+    ]
+  },
+  "boss_music_final": {
+    "sounds": [
+      {
+        "name": "zombicity:music/boss_final",
+        "stream": true
+      }
+    ]
   }
 }

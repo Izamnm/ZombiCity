@@ -181,7 +181,7 @@ Los poderes **nunca lastiman a jugadores**, ni al explorador, ni a los withers a
 
 ### Jefes (cada 25 pisos)
 Cada jefe tiene **barra de jefe propia** (marco gótico con su emblema, relleno de su color, estela blanca del daño
-recién hecho y marca en la mitad), **música de batalla**, **risa malvada** y una **fase 2** al bajar de la mitad de vida
+recién hecho y marca en la mitad), **música de batalla** propia (el jefe final tiene la suya, más épica), **risa malvada** y una **fase 2** al bajar de la mitad de vida
 (se transforma 3 s, ríe y se vuelve más rápido y agresivo). Su vida sube con los jugadores del equipo y con la dificultad.
 
 | Piso | Jefe | Cómo pelea |
@@ -564,3 +564,9 @@ Necesitas Java 17.
 ./gradlew build        # el mod queda en build/libs/zombicity-<versión>.jar
 ./gradlew runClient    # abre Minecraft con el mod para probar
 ```
+
+## Créditos de la música
+
+- Música de los jefes: **"GameChanger OST" (boss fight), de Carameii** — [video original](https://youtu.be/K_9j1k3jH-Q). El jefe final
+  usa la canción completa; los demás, una versión recortada y suavizada de la misma. Derechos del autor: es de uso gratuito **sin fines de
+  lucro**, así que no se puede ganar dinero con el mod mientras la incluya (para eso hace falta su permiso).
