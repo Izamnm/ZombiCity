@@ -38,9 +38,10 @@ public enum FloorEvent {
     public static boolean enabled = true;
     public static FloorEvent forced;
 
-    public static FloorEvent roll(RandomSource random, int floor) {
+    /** {@code calm}: toca un piso tranquilo, sin sorpresas. */
+    public static FloorEvent roll(RandomSource random, int floor, boolean calm) {
         if (forced != null) return forced;
-        if (!enabled) return NONE;
+        if (!enabled || calm) return NONE;
         if (floor < 6 || com.zombicity.entity.boss.BossKind.forFloor(floor) != null || floor > TowerLayout.FLOORS) return NONE;
         if (random.nextFloat() >= com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.EVENT_CHANCE)) return NONE;
         return values()[1 + random.nextInt(values().length - 1)];

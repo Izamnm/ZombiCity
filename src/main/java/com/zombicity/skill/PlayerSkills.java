@@ -124,7 +124,7 @@ public final class PlayerSkills {
     /** Piso de la torre en el que esta el jugador con su equipo (0 si no esta subiendo). */
     public static int towerFloor(ServerPlayer player) {
         if (!ModWorldGen.isGrieta(player.level()) || !TowerManager.plays(player)) return 0;
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         return team.members.contains(player.getUUID()) && team.isActive() ? team.floor : 0;
     }
 
@@ -207,7 +207,7 @@ public final class PlayerSkills {
             player.displayClientMessage(Component.translatable("zombicity.skill.awakened").withStyle(ChatFormatting.LIGHT_PURPLE), false);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.4F);
         }
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         if (team.members.contains(player.getUUID()) && team.floor > d.getInt(TAG_BEST)) {
             int before = d.getInt(TAG_BEST);
             d.putInt(TAG_BEST, team.floor);

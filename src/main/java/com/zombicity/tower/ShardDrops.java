@@ -28,7 +28,68 @@ public final class ShardDrops {
     private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.15F), 0.9F);
     private static final List<ItemEntity> TRACKED = new ArrayList<>();
 
+    /** Pedazo de un zombi: lo recoge uno y lo cobra todo el equipo. */
+    static final String TAG_SHARED = "zombicity_shared";
+    /** Botin personal de un jefe: solo lo recoge su duenno. */
+    private static final String TAG_OWNER = "zombicity_loot_for";
+    /** Fracciones de pedazo que le quedaron pendientes a cada jugador. */
+    private static final java.util.Map<java.util.UUID, Float> CARRY = new java.util.HashMap<>();
+
     private ShardDrops() {}
+
+    /**
+     * Reparto en equipo: con 4 jugadores salen el doble de zombis que con 1 (no el cuadruple), asi que si los pedazos
+     * fueran de quien los recoge cada uno ganaria la mitad que subiendo solo. Por eso un pedazo recogido le paga a todo
+     * el equipo: a cada quien la parte {@link GrietaProgress#share} (zombis de uno solo / zombis del equipo), que da
+     * justo lo que ganaria solo. Devuelve lo que le toco a quien lo recogio.
+     */
+    public static int payTeam(net.minecraft.server.level.ServerPlayer picker, int amount) {
+        ServerLevel level = picker.serverLevel();
+        List<net.minecraft.server.level.ServerPlayer> players = List.of(picker);
+        GrietaProgress team = GrietaProgress.of(picker);
+        if (com.zombicity.ModConfigs.b(com.zombicity.ModConfigs.SHARED_LOOT) && com.zombicity.world.ModWorldGen.isGrieta(level)) {
+            List<net.minecraft.server.level.ServerPlayer> active = TowerManager.activePlayers(level, team);
+            if (active.contains(picker)) players = active;
+        }
+        if (players.size() == 1) {
+            ShardWallet.add(picker, amount);
+            return amount;
+        }
+        // (si varios cayeron, los que siguen en pie se reparten su parte)
+        float share = Math.max(team.share, 1.0F / players.size());
+        int mine = 0;
+        for (net.minecraft.server.level.ServerPlayer p : players) {
+            float total = amount * share + CARRY.getOrDefault(p.getUUID(), 0.0F);
+            int n = (int) (total + 1.0E-3F);
+            CARRY.put(p.getUUID(), total - n);
+            ShardWallet.add(p, n);
+            if (p == picker) mine = n;
+        }
+        return mine;
+    }
+
+    /** Parte de cada pedazo para cada uno en esa torre: lo que sale una sola vez (elites, minijefe) se divide entre esto. */
+    public static float share(LivingEntity zombie) {
+        return com.zombicity.ModConfigs.b(com.zombicity.ModConfigs.SHARED_LOOT) ? Math.max(0.05F, GrietaProgress.at(zombie).share) : 1.0F;
+    }
+
+    /** Botin de jefe para un jugador concreto: aparece a sus pies y nadie mas lo puede recoger. */
+    public static ItemEntity personal(net.minecraft.server.level.ServerPlayer owner, ItemStack stack) {
+        double a = owner.getRandom().nextDouble() * Math.PI * 2;
+        ItemEntity item = new ItemEntity(owner.level(), owner.getX() + Math.cos(a), owner.getY() + 0.6D, owner.getZ() + Math.sin(a), stack);
+        item.setDeltaMovement(-Math.cos(a) * 0.03D, 0.25D, -Math.sin(a) * 0.03D);
+        item.setGlowingTag(true);
+        item.setPickUpDelay(20);
+        item.setTarget(owner.getUUID()); // (y no se juntan con los de otro)
+        item.getPersistentData().putUUID(TAG_OWNER, owner.getUUID());
+        return item;
+    }
+
+    /** Botin personal de otro jugador (los ultimos 10 segundos antes de borrarse ya es de cualquiera). */
+    static boolean belongsToOther(ItemEntity item, net.minecraft.world.entity.player.Player player) {
+        return item.getPersistentData().hasUUID(TAG_OWNER) && !item.getPersistentData().getUUID(TAG_OWNER).equals(player.getUUID())
+                && item.lifespan - item.getAge() > 200;
+    }
 
     public static int amountFor(LivingEntity zombie) {
         if (zombie instanceof NecromancerZombie || zombie instanceof BruteZombie || zombie instanceof com.zombicity.entity.MummyZombie) return 3;
@@ -46,6 +107,7 @@ public final class ShardDrops {
                 new ItemStack(ModItems.GRIETA_SHARD.get(), Math.max(1, Math.round((amountFor(zombie) + extra) * (float) com.zombicity.ModConfigs.d(com.zombicity.ModConfigs.SHARD_MULTIPLIER)))));
         item.setDefaultPickUpDelay();
         item.lifespan = LIFESPAN;
+        item.getPersistentData().putBoolean(TAG_SHARED, true);
         TRACKED.add(item);
         return item;
     }

@@ -178,8 +178,8 @@ public final class ClientTour {
                     var server = mc.getSingleplayerServer();
                     int max = Integer.parseInt(arg);
                     if (server != null) server.execute(() -> {
-                        com.zombicity.tower.GrietaProgress.get(server).maxCleared = max;
-                        com.zombicity.tower.RiftWarps.ensure(server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA));
+                        com.zombicity.tower.GrietaProgress.of(server.getPlayerList().getPlayers().get(0)).maxCleared = max;
+                        com.zombicity.tower.RiftWarps.ensure(server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA), com.zombicity.tower.GrietaProgress.of(server.getPlayerList().getPlayers().get(0)));
                     });
                 }
                 case "skills" -> mc.setScreen(new com.zombicity.client.skill.SkillsScreen(null));
@@ -208,8 +208,8 @@ public final class ClientTour {
                             case "corrupt" -> {
                                 // corrupt N F: nivel de corrupcion y piso a pintar de morado
                                 var g = server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA);
-                                com.zombicity.tower.GrietaProgress.get(server).corruption = Integer.parseInt(a[0]);
-                                if (a.length > 1 && g != null) com.zombicity.tower.CorruptDecor.corruptFloor(g, Integer.parseInt(a[1]));
+                                com.zombicity.tower.GrietaProgress.of(server.getPlayerList().getPlayers().get(0)).corruption = Integer.parseInt(a[0]);
+                                if (a.length > 1 && g != null) com.zombicity.tower.CorruptDecor.corruptFloor(g, com.zombicity.tower.GrietaProgress.of(server.getPlayerList().getPlayers().get(0)), Integer.parseInt(a[1]));
                                 for (var p : server.getPlayerList().getPlayers()) com.zombicity.tower.TowerManager.sync(p);
                             }
                             case "bosscast" -> {
@@ -260,6 +260,44 @@ public final class ClientTour {
                     if (mc.screen != null) for (var c : mc.screen.children())
                         if (c instanceof com.zombicity.client.ShopButton b) { b.onPress(); break; }
                 }
+                case "team" -> mc.setScreen(new com.zombicity.client.TeamScreen(null));
+                case "click" -> {
+                    // click CLAVE: aprieta el boton de la pantalla que tenga ese texto (como lo haria el jugador)
+                    String want = net.minecraft.network.chat.Component.translatable(arg).getString();
+                    boolean found = false;
+                    if (mc.screen != null) for (var c : java.util.List.copyOf(mc.screen.children())) {
+                        if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals(want)) {
+                            b.onPress();
+                            found = true;
+                            break;
+                        }
+                    }
+                    ZombiCity.LOGGER.info("[TOUR] click {} -> {}", want, found);
+                }
+                case "torune" -> {
+                    // torune Y: a la runa apagada mas cercana del cruce de lava (los bloques de runa estan a esa altura)
+                    int y = Integer.parseInt(arg);
+                    net.minecraft.core.BlockPos best = null;
+                    for (var pos : net.minecraft.core.BlockPos.betweenClosed(mc.player.getBlockX() - 24, y, mc.player.getBlockZ() - 24, mc.player.getBlockX() + 24, y, mc.player.getBlockZ() + 24)) {
+                        if (mc.level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.SHROOMLIGHT)
+                                && (best == null || pos.distToCenterSqr(mc.player.position()) < best.distToCenterSqr(mc.player.position()))) best = pos.immutable();
+                    }
+                    ZombiCity.LOGGER.info("[TOUR] runa {}", best);
+                    if (best != null) mc.player.connection.sendCommand("tp @s " + (best.getX() + 0.5) + " " + (y + 1) + " " + (best.getZ() + 0.5));
+                }
+                // Para coordinar dos clientes: mark X avisa y until X espera ese aviso
+                case "mark" -> {
+                    try { Files.writeString(Path.of(System.getProperty("java.io.tmpdir"), "zombicity_tour_" + arg), "x"); }
+                    catch (java.io.IOException e) { ZombiCity.LOGGER.error("[TOUR] mark", e); }
+                }
+                case "until" -> {
+                    if (!Files.exists(Path.of(System.getProperty("java.io.tmpdir"), "zombicity_tour_" + arg))) {
+                        steps.addFirst(line);
+                        waiting = 10;
+                        return;
+                    }
+                }
+                case "where" -> ZombiCity.LOGGER.info("[TOUR] estoy en {} {} vida {}", mc.level.dimension().location(), mc.player.position(), mc.player.getHealth());
                 case "mouse" -> {
                     // mueve el raton (en pixeles de la interfaz) para ver tooltips
                     double scale = mc.getWindow().getGuiScale();

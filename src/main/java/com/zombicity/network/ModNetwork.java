@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ZombiCity.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -24,6 +24,16 @@ public final class ModNetwork {
                 .encoder(OpenStairPacket::encode)
                 .decoder(OpenStairPacket::decode)
                 .consumerMainThread(OpenStairPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(TeamPacket.class, 7, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TeamPacket::encode)
+                .decoder(TeamPacket::decode)
+                .consumerMainThread(TeamPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(TeamActionPacket.class, 8, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TeamActionPacket::encode)
+                .decoder(TeamActionPacket::decode)
+                .consumerMainThread(TeamActionPacket::handle)
                 .add();
         CHANNEL.messageBuilder(ShardsPacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ShardsPacket::encode)
@@ -57,11 +67,107 @@ public final class ModNetwork {
                 .add();
     }
 
+    public static void sendTeam(ServerPlayer player, TeamPacket packet) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    /** El cliente pide algo de la pantalla de equipo. */
+    public static void sendTeamAction(int action, @javax.annotation.Nullable java.util.UUID target, String name) {
+        CHANNEL.sendToServer(new TeamActionPacket(action, target == null ? new java.util.UUID(0, 0) : target, name));
+    }
+
+    /** Lo que muestra la pantalla de equipo: tu equipo, los demas jugadores del mundo y tus invitaciones. */
+    public record TeamPacket(boolean shared, int max, String leader, boolean isLeader, int maxCleared, int corruption, int floor,
+                             java.util.List<Member> members, java.util.List<Member> others, java.util.List<Pending> invites) {
+        /** {@code teamSize}: cuantos son en el equipo de ese jugador (solo importa en {@code others}). */
+        public record Member(java.util.UUID id, String name, boolean online, boolean leader, boolean inside, int teamSize, boolean invited) {
+            static void encode(FriendlyByteBuf buf, Member m) {
+                buf.writeUUID(m.id);
+                buf.writeUtf(m.name, 64);
+                buf.writeByte((m.online ? 1 : 0) | (m.leader ? 2 : 0) | (m.inside ? 4 : 0) | (m.invited ? 8 : 0));
+                buf.writeVarInt(m.teamSize);
+            }
+
+            static Member decode(FriendlyByteBuf buf) {
+                java.util.UUID id = buf.readUUID();
+                String name = buf.readUtf(64);
+                int flags = buf.readByte();
+                return new Member(id, name, (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0, buf.readVarInt(), (flags & 8) != 0);
+            }
+        }
+
+        /** Invitacion pendiente: quien, cuantos son y ticks que le quedan. */
+        public record Pending(String from, int size, int left) {
+            static void encode(FriendlyByteBuf buf, Pending p) {
+                buf.writeUtf(p.from, 64);
+                buf.writeVarInt(p.size);
+                buf.writeVarInt(p.left);
+            }
+
+            static Pending decode(FriendlyByteBuf buf) {
+                return new Pending(buf.readUtf(64), buf.readVarInt(), buf.readVarInt());
+            }
+        }
+
+        static void encode(TeamPacket msg, FriendlyByteBuf buf) {
+            buf.writeBoolean(msg.shared);
+            buf.writeVarInt(msg.max);
+            buf.writeUtf(msg.leader, 64);
+            buf.writeBoolean(msg.isLeader);
+            buf.writeVarInt(msg.maxCleared);
+            buf.writeVarInt(msg.corruption);
+            buf.writeVarInt(msg.floor);
+            buf.writeCollection(msg.members, Member::encode);
+            buf.writeCollection(msg.others, Member::encode);
+            buf.writeCollection(msg.invites, Pending::encode);
+        }
+
+        static TeamPacket decode(FriendlyByteBuf buf) {
+            return new TeamPacket(buf.readBoolean(), buf.readVarInt(), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readList(Member::decode), buf.readList(Member::decode), buf.readList(Pending::decode));
+        }
+
+        static void handle(TeamPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ClientGrietaState.setTeam(msg);
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public record TeamActionPacket(int action, java.util.UUID target, String name) {
+        public static final int REFRESH = 0, INVITE = 1, ACCEPT = 2, DECLINE = 3, LEAVE = 4, KICK = 5;
+
+        static void encode(TeamActionPacket msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.action);
+            buf.writeUUID(msg.target);
+            buf.writeUtf(msg.name, 64);
+        }
+
+        static TeamActionPacket decode(FriendlyByteBuf buf) {
+            return new TeamActionPacket(buf.readVarInt(), buf.readUUID(), buf.readUtf(64));
+        }
+
+        static void handle(TeamActionPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            ctx.get().setPacketHandled(true);
+            if (player == null) return;
+            var teams = com.zombicity.tower.GrietaTeams.get(player.server);
+            switch (msg.action) {
+                case REFRESH -> teams.sync(player);
+                case INVITE -> teams.invite(player, player.server.getPlayerList().getPlayer(msg.target));
+                case ACCEPT -> teams.accept(player, msg.name.isEmpty() ? null : msg.name);
+                case DECLINE -> teams.decline(player, msg.name.isEmpty() ? null : msg.name);
+                case LEAVE -> teams.leave(player);
+                case KICK -> teams.kick(player, msg.target);
+                default -> {}
+            }
+        }
+    }
+
     public static void sendOpenStair(ServerPlayer player, int stairFloor) {
         // Jugadores falsos (de pruebas o de otros mods) no tienen conexion real
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
-        int corruption = player.server == null ? 0 : com.zombicity.tower.GrietaProgress.get(player.server).corruption;
+        int corruption = player.server == null ? 0 : com.zombicity.tower.GrietaProgress.of(player).corruption;
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenStairPacket(stairFloor, corruption));
     }
 

@@ -14,10 +14,35 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Progreso del EQUIPO en la torre (todos los jugadores del mundo suben juntos). Se guarda con el mundo.
+ * Progreso de UN equipo en SU torre. Se guarda con el mundo, en un archivo por torre.
+ * Quien esta en que equipo lo lleva {@link GrietaTeams}.
  */
 public class GrietaProgress extends SavedData {
     private static final String NAME = "zombicity_grieta";
+
+    /** Numero de torre (ver {@link com.zombicity.world.TowerLayout#SPACING}). */
+    public final int slot;
+
+    public GrietaProgress() {
+        this(0);
+    }
+
+    public GrietaProgress(int slot) {
+        this.slot = slot;
+    }
+
+    /** Barra del piso (no se guarda). */
+    @javax.annotation.Nullable
+    net.minecraft.server.level.ServerBossEvent bar;
+    /** Jugadores que habia al empezar el piso (para la vida de los zombis que salen despues). */
+    public int teamSize = 1;
+    /** Parte de cada pedazo que le toca a cada uno (ver {@link ShardDrops#share}). */
+    public float share = 1.0F;
+    /** Pisos tranquilos que faltan antes de que pueda salir otro evento u objetivo. */
+    public int calm;
+    /** Cruce de lava en marcha (no se guarda: si el servidor se reinicia, el cruce empieza de nuevo). */
+    @javax.annotation.Nullable
+    LavaField lava;
 
     /** Piso mas alto que el equipo ha despejado alguna vez (no se pierde al morir). */
     public int maxCleared;
@@ -56,8 +81,48 @@ public class GrietaProgress extends SavedData {
     /** Jugadores que estan dentro de La Grieta en esta subida (aunque esten desconectados). */
     public final Set<UUID> members = new LinkedHashSet<>();
 
+    /** La torre 0 (la de siempre). Para lo demas: {@link #of} y {@link #at}. */
     public static GrietaProgress get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(GrietaProgress::load, GrietaProgress::new, NAME);
+        return GrietaTeams.get(server).progress(0);
+    }
+
+    /** El equipo de un jugador. */
+    public static GrietaProgress of(net.minecraft.server.level.ServerPlayer player) {
+        return GrietaTeams.get(player.server).of(player);
+    }
+
+    /** El equipo duenno de la torre donde esta esa criatura (o uno vacio, si no esta en La Grieta). */
+    public static GrietaProgress at(net.minecraft.world.entity.Entity entity) {
+        return GrietaTeams.at(entity.level(), entity.getX());
+    }
+
+    static String fileName(int slot) {
+        return slot == 0 ? NAME : NAME + "_" + slot;
+    }
+
+    // ------------------------------------------------------------------ su torre
+
+    public int originX() {
+        return com.zombicity.world.TowerLayout.originX(slot);
+    }
+
+    public net.minecraft.world.phys.Vec3 arrival(int floor) {
+        return com.zombicity.world.TowerLayout.arrival(floor).add(originX(), 0, 0);
+    }
+
+    public net.minecraft.world.phys.Vec3 shopkeeper(int floor) {
+        return com.zombicity.world.TowerLayout.shopkeeper(floor).add(originX(), 0, 0);
+    }
+
+    /** Entrada de la isla. */
+    public net.minecraft.world.phys.Vec3 spawn() {
+        return new net.minecraft.world.phys.Vec3(com.zombicity.world.TowerLayout.SPAWN_X + originX(),
+                com.zombicity.world.TowerLayout.SPAWN_Y, com.zombicity.world.TowerLayout.SPAWN_Z);
+    }
+
+    /** Este sitio esta en la zona de esta torre. */
+    public boolean owns(double x) {
+        return com.zombicity.world.TowerLayout.slotAt(x) == slot;
     }
 
     public boolean canClimbFrom(int stairFloor) {
@@ -80,6 +145,8 @@ public class GrietaProgress extends SavedData {
         waveSize = 0;
         bossFight = false;
         event = 0;
+        teamSize = 1;
+        share = 1.0F;
         wave.clear();
         clearObjective();
         setDirty();
@@ -93,10 +160,14 @@ public class GrietaProgress extends SavedData {
         objEntity = null;
         runes.clear();
         runeProgress = new int[0];
+        lava = null;
     }
 
-    private static GrietaProgress load(CompoundTag t) {
-        GrietaProgress p = new GrietaProgress();
+    static GrietaProgress load(CompoundTag t, int slot) {
+        GrietaProgress p = new GrietaProgress(slot);
+        p.teamSize = Math.max(1, t.getInt("teamSize"));
+        p.share = t.contains("share") ? t.getFloat("share") : 1.0F;
+        p.calm = t.getInt("calm");
         p.maxCleared = t.getInt("maxCleared");
         p.floor = t.getInt("floor");
         p.spawned = t.getBoolean("spawned");
@@ -121,6 +192,9 @@ public class GrietaProgress extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag t) {
+        t.putInt("teamSize", teamSize);
+        t.putFloat("share", share);
+        t.putInt("calm", calm);
         t.putInt("maxCleared", maxCleared);
         t.putInt("floor", floor);
         t.putBoolean("spawned", spawned);

@@ -47,7 +47,7 @@ public final class CorruptionRules {
 
     public static boolean has(LivingEntity e, Rule rule) {
         if (e.level().getServer() == null || !ModWorldGen.isGrieta(e.level())) return false;
-        return has(GrietaProgress.get(e.level().getServer()), rule);
+        return has(GrietaProgress.at(e), rule);
     }
 
     /** Lista de reglas al empezar la subida corrupta. */
@@ -64,7 +64,7 @@ public final class CorruptionRules {
 
     /** Regla 1: un zombi de la subida murio. */
     public static void onWaveDeath(ServerLevel level, LivingEntity zombie, int floor) {
-        if (!has(GrietaProgress.get(level.getServer()), Rule.DEATH_BLAST)) return;
+        if (!has(GrietaProgress.at(zombie), Rule.DEATH_BLAST)) return;
         float damage = 3.0F + floor / 12.0F;
         Vec3 pos = zombie.position();
         Strikes.add(level, pos, 2.6F, 22, damage, 0xB040FF, Strikes.Style.BLAST, null, p -> {

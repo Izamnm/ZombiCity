@@ -84,12 +84,17 @@ public class ArchNecroBoss extends GrietaBoss {
     public void placePylons() {
         if (!(level() instanceof ServerLevel server)) return;
         pylonsPlaced = true;
+        // Los que sigan en pie se cambian por los nuevos (si no, en la fase 2 quedaban dos en el mismo sitio)
+        for (UUID id : pylons) {
+            if (server.getEntity(id) != null) server.getEntity(id).discard();
+        }
+        pylons.clear();
         Vec3 c = arenaCenter();
         for (int i = 0; i < PYLONS; i++) {
             double a = Math.PI / 4 + i * Math.PI / 2;
             SoulPylon pylon = ModEntities.SOUL_PYLON.get().create(server);
             if (pylon == null) continue;
-            pylon.moveTo(Math.cos(a) * 10 + 0.5D, c.y + 2.2D, Math.sin(a) * 10 + 0.5D, 0, 0);
+            pylon.moveTo(c.x + Math.cos(a) * 10, c.y + 2.2D, Math.sin(a) * 10 + 0.5D, 0, 0);
             pylon.setBoss(this);
             server.addFreshEntity(pylon);
             pylons.add(pylon.getUUID());
@@ -208,7 +213,7 @@ public class ArchNecroBoss extends GrietaBoss {
                     Vec3 c = arenaCenter();
                     for (int tries = 0; tries < 10; tries++) {
                         double a = random.nextDouble() * Math.PI * 2, r = 8 + random.nextDouble() * 7;
-                        double x = Math.cos(a) * r + 0.5D, z = Math.sin(a) * r + 0.5D;
+                        double x = c.x + Math.cos(a) * r, z = Math.sin(a) * r + 0.5D;
                         if (!level.getBlockState(net.minecraft.core.BlockPos.containing(x, c.y, z)).isAir()
                                 || !level.getBlockState(net.minecraft.core.BlockPos.containing(x, c.y + 1, z)).isAir()) continue;
                         com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.5D, 1.0D, 0.5D, 0.05D);

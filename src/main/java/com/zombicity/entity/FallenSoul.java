@@ -49,8 +49,8 @@ public class FallenSoul extends Entity {
         double x = dead.getX(), y = dead.getY() + 0.6D, z = dead.getZ();
         // Si cayo al vacio (o murio fuera de la torre), el alma aparece en el piso del equipo, donde se puede alcanzar
         if (!com.zombicity.world.TowerLayout.isInsideTower(x, z) || y < com.zombicity.world.TowerLayout.BASE_Y) {
-            int floor = Math.max(1, com.zombicity.tower.GrietaProgress.get(dead.server).floor);
-            net.minecraft.world.phys.Vec3 at = com.zombicity.world.TowerLayout.arrival(floor);
+            com.zombicity.tower.GrietaProgress team = com.zombicity.tower.GrietaProgress.of(dead);
+            net.minecraft.world.phys.Vec3 at = team.arrival(Math.max(1, team.floor));
             x = at.x;
             y = at.y + 0.6D;
             z = at.z;
@@ -113,6 +113,14 @@ public class FallenSoul extends Entity {
             player.displayClientMessage(Component.translatable("zombicity.soul.offline").withStyle(ChatFormatting.GRAY), true);
             return InteractionResult.CONSUME;
         }
+        if (com.zombicity.tower.GrietaProgress.of(dead) != com.zombicity.tower.GrietaProgress.at(this)) {
+            // Ya cambio de equipo: recupera sus pedazos, pero no vuelve a esta torre
+            com.zombicity.tower.ShardWallet.add(dead, shards);
+            dead.displayClientMessage(Component.translatable("zombicity.soul.recovered", shards).withStyle(ChatFormatting.AQUA), false);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
+            discard();
+            return InteractionResult.CONSUME;
+        }
         if (dead.isAlive()) {
             // Ya habia reaparecido: vuelve a La Grieta (si no esta ya ahi) con sus pedazos
             bringBack(dead, shards);
@@ -126,7 +134,7 @@ public class FallenSoul extends Entity {
         com.zombicity.fx.Particles.send(server, ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 0.5D, getZ(), 40, 0.4D, 0.6D, 0.4D, 0.3D);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
         Component msg = Component.translatable("zombicity.soul.revived", player.getDisplayName(), dead.getDisplayName()).withStyle(ChatFormatting.AQUA);
-        for (ServerPlayer p : server.players()) p.displayClientMessage(msg, false);
+        for (ServerPlayer p : com.zombicity.tower.GrietaTeams.get(server.getServer()).online(com.zombicity.tower.GrietaProgress.of(dead).slot)) p.displayClientMessage(msg, false);
         if (player instanceof ServerPlayer sp) com.zombicity.ModAdvancements.award(sp, "revive");
         discard();
         return InteractionResult.CONSUME;

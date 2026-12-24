@@ -60,15 +60,24 @@ public final class GrietaCommand {
         return r;
     }
 
+    /** El equipo de quien escribe el comando (desde la consola, la torre 0). */
+    private static GrietaProgress teamOf(CommandContext<CommandSourceStack> c) {
+        ServerPlayer player = c.getSource().getPlayer();
+        return player != null ? GrietaProgress.of(player) : GrietaProgress.get(c.getSource().getServer());
+    }
+
     private static int floor(CommandContext<CommandSourceStack> c, int floor) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         ServerLevel grieta = player.server.getLevel(ModWorldGen.LA_GRIETA);
         if (grieta == null) return 0;
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         TowerManager.adminStartAt(grieta, team, floor);
         for (ServerPlayer p : player.server.getPlayerList().getPlayers()) {
-            if (p != player && !team.members.contains(p.getUUID())) continue;
-            Vec3 pos = TowerLayout.arrival(floor);
+            if (p != player && (GrietaProgress.of(p) != team || !team.members.contains(p.getUUID()))) continue;
+            Vec3 pos = team.arrival(floor);
+            // Quien viene de fuera (o estaba de espectador) se une primero: unirse lo lleva al piso ya despejado
+            if (p.level() != grieta) p.teleportTo(grieta, pos.x, pos.y, pos.z, p.getYRot(), p.getXRot());
+            if (TowerManager.plays(p) && !team.members.contains(p.getUUID())) TowerManager.join(p);
             p.teleportTo(grieta, pos.x, pos.y, pos.z, p.getYRot(), p.getXRot());
         }
         c.getSource().sendSuccess(() -> Component.translatable("zombicity.command.floor", floor), true);
@@ -95,7 +104,7 @@ public final class GrietaCommand {
 
     private static int corruption(CommandContext<CommandSourceStack> c, int level) {
         var server = c.getSource().getServer();
-        GrietaProgress team = GrietaProgress.get(server);
+        GrietaProgress team = teamOf(c);
         team.corruption = level;
         team.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) TowerManager.sync(p);
@@ -104,7 +113,7 @@ public final class GrietaCommand {
     }
 
     private static int status(CommandContext<CommandSourceStack> c) {
-        GrietaProgress team = GrietaProgress.get(c.getSource().getServer());
+        GrietaProgress team = teamOf(c);
         FloorObjective o = FloorObjective.values()[Math.floorMod(team.objective, FloorObjective.values().length)];
         c.getSource().sendSuccess(() -> Component.translatable("zombicity.command.status", team.floor, team.maxCleared, team.corruption,
                 Component.translatable(o.key()), team.members.size(), team.waveSize), false);

@@ -97,13 +97,19 @@ public final class ShardWallet {
     @SubscribeEvent
     public static void onPickup(EntityItemPickupEvent event) {
         ItemEntity item = event.getItem();
-        if (!item.getItem().is(ModItems.GRIETA_SHARD.get()) || event.getEntity().level().isClientSide) return;
+        if (event.getEntity().level().isClientSide) return;
+        if (ShardDrops.belongsToOther(item, event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!item.getItem().is(ModItems.GRIETA_SHARD.get())) return;
         event.setCanceled(true);
         Player player = event.getEntity();
         int n = item.getItem().getCount();
         player.take(item, n);
         item.discard();
-        add(player, n);
+        if (player instanceof ServerPlayer sp && item.getPersistentData().getBoolean(ShardDrops.TAG_SHARED)) ShardDrops.payTeam(sp, n);
+        else add(player, n);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
                 0.25F, 1.4F + player.getRandom().nextFloat() * 0.4F);
     }

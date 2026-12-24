@@ -97,7 +97,7 @@ public class ShadeGhoul extends Zombie implements Ally {
         touchCooldown = 20;
         DamageSource src = p != null ? damageSources().indirectMagic(this, p) : damageSources().mobAttack(this);
         foe.invulnerableTime = 0;
-        boolean big = foe instanceof GrietaBoss || foe instanceof SoulPylon;
+        boolean big = foe instanceof GrietaBoss || foe instanceof MiniBoss || foe instanceof SoulPylon;
         foe.hurt(src, big ? BOSS_DAMAGE : Math.max(1000.0F, foe.getMaxHealth() * 4));
         com.zombicity.fx.Particles.send(server, SHADOW, foe.getX(), foe.getY(0.5D), foe.getZ(), 30, 0.4D, 0.6D, 0.4D, 0);
         com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, foe.getX(), foe.getY(0.5D), foe.getZ(), 8, 0.3D, 0.5D, 0.3D, 0.05D);

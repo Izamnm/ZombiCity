@@ -45,7 +45,8 @@ public class GrietaChunkGenerator extends ChunkGenerator {
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState random,
                                                         StructureManager structures, ChunkAccess chunk) {
         ChunkPos cp = chunk.getPos();
-        int minX = cp.getMinBlockX(), minZ = cp.getMinBlockZ();
+        // Cada equipo tiene su torre (todas iguales): se genera con las coordenadas respecto al centro de la suya
+        int minX = TowerLayout.localX(cp.getMinBlockX()), minZ = cp.getMinBlockZ();
         Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -117,6 +118,7 @@ public class GrietaChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
+        x = TowerLayout.localX(x);
         for (int y = TowerLayout.TOP_Y; y >= TowerLayout.MIN_Y; y--) {
             BlockState s = TowerLayout.get(x, y, z);
             if (s != null && type.isOpaque().test(s)) return y + 1;
@@ -126,6 +128,7 @@ public class GrietaChunkGenerator extends ChunkGenerator {
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
+        x = TowerLayout.localX(x);
         int min = level.getMinBuildHeight();
         BlockState[] column = new BlockState[level.getHeight()];
         for (int i = 0; i < column.length; i++) {

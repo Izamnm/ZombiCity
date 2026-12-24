@@ -45,19 +45,30 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public class TowerGameTests {
     static {
+        com.zombicity.tower.GrietaTeams.sharedOverride = true; // aqui, una sola torre para todos (los equipos: TeamGameTests)
         com.zombicity.tower.FloorEvent.enabled = false; // las pruebas cuentan zombis y pedazos exactos
         com.zombicity.tower.FloorObjective.enabled = false; // y los pisos con objetivo solo cuando se fuerzan
     }
 
     // ------------------------------------------------------------------ utilidades
 
-    private static void check(GameTestHelper h, boolean ok, String what) {
-        if (!ok) h.fail(what);
+    static void check(GameTestHelper h, boolean ok, String what) {
+        if (!ok) {
+            // (que un fallo no arrastre a las demas pruebas: sus jugadores salen y las reglas vuelven a lo normal)
+            ServerLevel grieta = h.getLevel().getServer().getLevel(ModWorldGen.LA_GRIETA);
+            if (grieta != null) for (ServerPlayer p : java.util.List.copyOf(grieta.players())) {
+                TowerManager.leave(p);
+                p.server.getPlayerList().remove(p);
+            }
+            com.zombicity.tower.GrietaTeams.sharedOverride = true;
+            com.zombicity.tower.FloorObjective.forced = null;
+            h.fail(what);
+        }
         ZombiCity.LOGGER.info("[TEST OK] {}", what);
     }
 
     /** Como makeMockServerPlayerInLevel, pero con un canal de red simulado (Forge lo necesita al cambiar de dimension). */
-    private static ServerPlayer enterPlayer(GameTestHelper h, String name) {
+    static ServerPlayer enterPlayer(GameTestHelper h, String name) {
         ServerPlayer player = realPlayer(h, name);
         GrietaTravel.enter(player);
         player.hasChangedDimension(); // el cliente real confirma la llegada; el falso no
@@ -65,7 +76,7 @@ public class TowerGameTests {
     }
 
     /** Jugador de prueba en el mundo normal, con canal de red simulado. */
-    private static ServerPlayer realPlayer(GameTestHelper h, String name) {
+    static ServerPlayer realPlayer(GameTestHelper h, String name) {
         ServerLevel level = h.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
@@ -76,7 +87,7 @@ public class TowerGameTests {
         return player;
     }
 
-    private static void killAndRemove(ServerPlayer p) {
+    static void killAndRemove(ServerPlayer p) {
         if (p.isAlive()) p.hurt(p.serverLevel().damageSources().fellOutOfWorld(), 10000.0F);
         p.server.getPlayerList().remove(p);
     }
@@ -87,7 +98,7 @@ public class TowerGameTests {
                 z -> z.isAlive() && TowerManager.isWaveEntity(z));
     }
 
-    private static void moveTo(ServerPlayer p, Vec3 v) {
+    static void moveTo(ServerPlayer p, Vec3 v) {
         p.teleportTo(p.serverLevel(), v.x, v.y, v.z, 0.0F, 0.0F);
     }
 
@@ -113,7 +124,7 @@ public class TowerGameTests {
     }
 
     /** Espera (hasta max ticks) a que pase algo que depende de la IA, y luego sigue (la revision la hace then). */
-    private static void whenTrue(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
+    static void whenTrue(GameTestHelper h, java.util.function.BooleanSupplier cond, int max, Runnable then) {
         if (cond.getAsBoolean() || max <= 0) then.run();
         else h.runAfterDelay(10, () -> whenTrue(h, cond, max - 10, then));
     }
@@ -956,8 +967,12 @@ public class TowerGameTests {
         com.zombicity.tower.ShardWallet.add(p, 64 * 13);
         check(h, menu.buy(p, com.zombicity.menu.SwordRoll.SLOT) && p.getInventory().countItem(ModItems.RUBY_SWORD.get()) == 1
                 && com.zombicity.tower.ShardWallet.get(p) == 64 * 13 - 800, "se compra con pedazos");
-        check(h, !explorer.getSpecial().present() && !menu.buy(p, com.zombicity.menu.SwordRoll.SLOT)
-                && menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().isEmpty(), "es unica: no se puede comprar dos veces");
+        ServerPlayer mate = realPlayer(h, "companero");
+        check(h, explorer.getSpecial(mate.getUUID()).present() && new ShopMenu(3, mate.getInventory(), explorer).hasSpecial(),
+                "la espada que compra uno no se la quita a su companero");
+        mate.server.getPlayerList().remove(mate);
+        check(h, !explorer.getSpecial(p.getUUID()).present() && !menu.buy(p, com.zombicity.menu.SwordRoll.SLOT)
+                && menu.getSlot(com.zombicity.menu.SwordRoll.SLOT).getItem().isEmpty(), "una por jugador: no se puede comprar dos veces");
         explorer.discard();
 
         // --- Torre mas dificil
@@ -1292,7 +1307,8 @@ public class TowerGameTests {
             mummy.kill();
             h.runAfterDelay(2, () -> {
                 check(h, level.getEntitiesOfClass(com.zombicity.entity.CurseBat.class, around).isEmpty(), "si la momia muere, sus murcielagos se deshacen");
-                var items = level.getEntitiesOfClass(ItemEntity.class, around, e -> !e.getItem().is(Items.ROTTEN_FLESH));
+                var items = level.getEntitiesOfClass(ItemEntity.class, around, e -> !e.getItem().is(Items.ROTTEN_FLESH)
+                        && !e.getItem().is(Items.POINTED_DRIPSTONE)); // (se caen solas de las cuevas del mundo de prueba)
                 check(h, items.isEmpty(), "los murcielagos no sueltan nada " + items.stream().map(e -> e.getItem().toString()).toList());
                 killAndRemove(p);
                 h.succeed();
@@ -1310,11 +1326,11 @@ public class TowerGameTests {
         team.wave.clear();
     }
 
-    private static List<ItemEntity> dropsNear(ServerLevel g, Entity e) {
+    static List<ItemEntity> dropsNear(ServerLevel g, Entity e) {
         return g.getEntitiesOfClass(ItemEntity.class, e.getBoundingBox().inflate(6), ItemEntity::isAlive);
     }
 
-    private static int count(List<ItemEntity> drops, net.minecraft.world.item.Item item) {
+    static int count(List<ItemEntity> drops, net.minecraft.world.item.Item item) {
         return drops.stream().filter(i -> i.getItem().is(item)).mapToInt(i -> i.getItem().getCount()).sum();
     }
 
@@ -1521,8 +1537,8 @@ public class TowerGameTests {
             check(h, thief.getStolen() == com.zombicity.entity.ThiefZombie.STEAL && com.zombicity.tower.ShardWallet.get(a) == 35
                     && thief.isFleeing(), "el ladron roba " + com.zombicity.entity.ThiefZombie.STEAL + " pedazos y huye");
             thief.hurt(g.damageSources().playerAttack(a), 1000.0F);
-            check(h, count(dropsNear(g, thief), ModItems.GRIETA_SHARD.get()) >= com.zombicity.entity.ThiefZombie.STEAL + 1,
-                    "al matarlo devuelve lo robado");
+            check(h, com.zombicity.tower.ShardWallet.get(a) == 40, "al matarlo en equipo, lo robado vuelve directo a su duenno");
+            com.zombicity.tower.ShardWallet.set(a, 35);
             dropsNear(g, thief).forEach(Entity::discard);
 
             // Morir en la Grieta: pierde la mitad, queda su alma, su companero la rescata
@@ -1746,7 +1762,7 @@ public class TowerGameTests {
         loadTower(g);
         g.setChunkForced(-1, 2, true);
         whenTowerReady(h, g, () -> {
-            com.zombicity.tower.RiftWarps.ensure(g);
+            com.zombicity.tower.RiftWarps.ensure(g, team);
             boolean built = true;
             for (int i = 0; i < 3; i++) {
                 BlockState st = g.getBlockState(com.zombicity.tower.RiftWarps.portal(i));
@@ -1756,7 +1772,7 @@ public class TowerGameTests {
             check(h, built, "en la isla hay 3 portales de atajo (25, 50, 75), apagados al principio");
             int labels = g.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new AABB(-14, 60, 18, -2, 80, 38)).size();
             check(h, labels == 3, "cada portal tiene su cartel (" + labels + ")");
-            com.zombicity.tower.RiftWarps.ensure(g);
+            com.zombicity.tower.RiftWarps.ensure(g, team);
             labels = g.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class, new AABB(-14, 60, 18, -2, 80, 38)).size();
             check(h, labels == 3, "volver a entrar no duplica los carteles");
 
@@ -1765,7 +1781,7 @@ public class TowerGameTests {
 
             // Ya vencieron a los jefes del 25 y el 50
             team.maxCleared = 50;
-            com.zombicity.tower.RiftWarps.ensure(g);
+            com.zombicity.tower.RiftWarps.ensure(g, team);
             BlockState w50 = g.getBlockState(com.zombicity.tower.RiftWarps.portal(1));
             check(h, g.getBlockState(com.zombicity.tower.RiftWarps.portal(0)).getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED)
                     && w50.getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED)
@@ -1834,7 +1850,7 @@ public class TowerGameTests {
 
             // Nueva partida+: los atajos se apagan
             team.maxCleared = 0;
-            com.zombicity.tower.RiftWarps.ensure(g);
+            com.zombicity.tower.RiftWarps.ensure(g, team);
             check(h, !g.getBlockState(com.zombicity.tower.RiftWarps.portal(0)).getValue(com.zombicity.block.RiftWarpBlock.UNLOCKED),
                     "si se reinicia el progreso los atajos se apagan");
 

@@ -46,10 +46,10 @@ Todo esto se puede desactivar en `config/zombicity-common.toml`.
 ## Paso 2: la subida, zombis nuevos y tiendas (hecho)
 
 ### Cómo se sube (en equipo)
-- Todos los jugadores que están en La Grieta suben **juntos, como un equipo**.
+- Cada jugador sube **su propia torre**, solo o con los que invite a su equipo (ver *Equipos*, v0.13).
 - Cada escalera está tapada por un **Sello de la Grieta** (membrana roja).
 - Los zombis de un piso **aparecen cuando el equipo llega** a ese piso, nunca antes, y son
-  **los del piso × número de jugadores** (piso 1: 5 con uno, 10 con dos…; hasta 24 por jugador).
+  **los del piso más un 70 % por cada compañero** (hasta 24 con un jugador y 48 con el equipo completo).
 - Cuando matan a todos (barra roja de arriba) el sello se abre para el equipo.
 - Cuando alguien sube, los que se quedaron abajo aparecen arriba. **No se puede volver a bajar.**
 - Si alguien muere o sale, el equipo sigue; si vuelve a entrar, aparece en el piso del equipo.
@@ -241,6 +241,47 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
 
+## Equipos, lava viva y pisos tranquilos (v0.13)
+
+### Cada equipo tiene su torre
+- **Solo**: cada jugador tiene **su propia torre**, con su progreso, sus atajos y su Grieta Corrupta.
+- **En equipo** (hasta 4): los invitados suben la torre del **líder**. La torre de cada invitado se queda como la dejó.
+- **Botón en el inventario** (el de las dos personitas, junto a stats y habilidades): se ve quién sube contigo y los demás jugadores del mundo, con un botón **Invitar**. Al invitado le llega un aviso en el chat y un punto amarillo en su botón; la invitación dura 2 minutos.
+- También con comandos: `/equipo invitar|aceptar|rechazar|salir|expulsar`.
+- Cualquiera del equipo puede invitar, pero solo el líder puede expulsar. Si el líder sale, el equipo se deshace y cada quien vuelve a su torre. No se puede cambiar de equipo a media pelea.
+- **Lo que ayudas a despejar también cuenta en tu torre**, si era el siguiente piso que te tocaba. Los jefes solo cuentan si peleaste contra ellos.
+- Todas las torres están en la misma dimensión, separadas 1024 bloques, y solo se cargan las que tienen gente dentro. Cada torre recorrida ocupa unos 9 MB en disco.
+- Medido en un servidor dedicado con dos clientes: una torre con 2 jugadores y 45 zombis, ~10 ms por tick; dos torres peleando a la vez (54 zombis), ~12 ms. Siempre a 20 TPS (el límite es 50 ms).
+- Los mundos de antes conservan su torre y su progreso. Si la subieron varios, cada uno empieza su torre con lo que ya habían desbloqueado.
+- Para volver a **una sola torre para todo el servidor**: `equipos.torrePorEquipo = false` en `zombicity-server.toml`.
+
+### Botín en equipo
+- **Pedazos**: los que recoge uno le pagan a **todo el equipo**. Cada quien gana lo mismo que si subiera solo (con 4 salen 48 zombis en vez de 24, y cada uno cobra lo de 24).
+- **Jefes**: cada jugador en pie recibe **su propio botín completo** a sus pies (esencia, diamantes rojos, pedazos y, con la Sombra, su espada y su corona). Nadie puede recoger el de otro.
+- **Ladrón**: lo que robó vuelve a su dueño aunque el zombi se esfume.
+
+### Espadas legendarias con 1, 2, 3 o 4 jugadores
+Cada jugador tiene **su propia tirada** en cada explorador y ve **su** espada, no la de los demás. Tu suerte es la misma solo que acompañado, y que un compañero compre la suya no te quita la tuya. Se compra una por jugador y explorador.
+
+En dificultad normal, sin suerte extra, en una tienda que no es de armas (en la de armas la probabilidad de cada uno es el doble):
+
+| Pisos | Cada jugador | Alguien del equipo: 2 | 3 | 4 |
+|---|---|---|---|---|
+| 5-25 | 22 % | 39 % | 53 % | 63 % |
+| 30-50 | 30 % | 51 % | 66 % | 76 % |
+| 55-75 | 38 % | 62 % | 76 % | 85 % |
+| 80-100 | 46 % | 71 % | 84 % | 91 % |
+
+### La lava viva
+- Las piedras se **agrietan si te quedas parado** y se hunden; vuelven a salir a los 3 segundos. El centro y las plataformas de las runas son firmes.
+- Con cada runa **el camino cambia de forma**. Con la primera empiezan los **géiseres**; con la segunda, un **brazo de fuego** gira alrededor del centro (dos desde el piso 60).
+- **Brasas doradas** en algunas piedras: písalas para ganar pedazos para todo el equipo.
+- Caer no mata de golpe: la lava te quita vida una vez (de 4 a 14 según el piso) y te **escupe a la orilla**. La resistencia al fuego no sirve para cruzar nadando, ni los cubos para apagarla.
+- Con 3 o 4 jugadores son 4 runas.
+
+### Pisos tranquilos
+Después de cada piso con evento, objetivo o minijefe vienen al menos **2 pisos normales** ("mata a todos" y ya). También son siempre normales los pisos con tienda y el piso anterior a un jefe. Se cambia con `pisos.calmFloors`.
+
 ## Pisos con objetivo, minijefes, configuración y accesibilidad (v0.12)
 
 ### Pisos con objetivo
@@ -251,7 +292,7 @@ Desde el piso 3, cada piso normal tiene un 35 % de traer un objetivo distinto a 
 | **Sobrevive** | Aguanta 60 s mientras los zombis no paran de llegar | 4 + piso/2 |
 | **Protege al Guardián del Sello** | Un guardián azul queda en el centro 45 s. Algunos zombis van solo por él (le hacen la mitad de daño y se cura si lo dejan en paz). Si muere, el piso pasa a "mata a todos" con una oleada extra | 4 + piso/2 |
 | **Caza élites** | 3 zombis élite (dorados, el doble de vida, con nombre). Mátalos y el piso queda despejado | 4 + piso/2 |
-| **Cruza la lava** (desde el piso 8) | El centro del piso se llena de lava con piedras para cruzar. Párate 1 s sobre cada una de las 3 runas. Salen chorros de fuego hacia ti y alrededor de las runas | ×1.5 |
+| **Cruza la lava** (desde el piso 8) | El centro del piso se llena de lava con piedras para cruzar. Párate 1 s sobre cada una de las 3 runas. El camino cambia mientras cruzas (ver *La lava viva*, v0.13) | ×1.5 |
 
 La lava se queda dentro del piso: tiene un borde de piedra negra y todos los bloques se guardan y se restauran al terminar, al morir o al reiniciar el servidor.
 
@@ -298,7 +339,8 @@ Con 4 jugadores hay más zombis (hasta 48) y cada uno tiene ×2 de vida. Por jug
 Todos los números importantes se pueden cambiar sin tocar el código:
 - **De cada mundo / servidor** (lo cambia el dueño): `saves/<mundo>/serverconfig/zombicity-server.toml` (en un servidor, `world/serverconfig/zombicity-server.toml`). Ahí están:
   - vida y daño de los zombis por piso, tamaño de las oleadas, escala por jugador, potenciados;
-  - probabilidad de eventos y objetivos, segundos de "sobrevive" y "protege", minijefes sí/no y su vida;
+  - una torre por equipo o una para todos, tamaño del equipo, botín repartido;
+  - probabilidad de eventos y objetivos, pisos tranquilos, segundos de "sobrevive" y "protege", minijefes sí/no y su vida;
   - vida y daño extra de la Corrupta, sus reglas sí/no;
   - precios (multiplicador), pedazos (multiplicador), cuántos zombis hacen falta para el corazón seguro;
   - umbrales de los rangos y el bonus de S/S+.
@@ -511,6 +553,7 @@ que un bloque celeste lastime al caer, el botín de la Sombra, la Nueva partida+
 la forja I→III, todas las pociones (y el estante de los exploradores), el límite de los necrófagos, el piso del tesoro, el ladrón, la penalización al morir y rescatar el alma.
 Desde v0.12 también: los 5 objetivos de piso (sobrevive, guardián que muere, élites, lava que no se sale del piso, minijefe del piso 10), las reglas de la Corrupta,
 la configuración (precios ×2, valores por defecto), el bonus de rango, las partículas reducidas, la oscuridad suave y una simulación de balance por piso, corrupción y número de jugadores.
+Desde v0.13 también: dos torres a la vez, invitar y salir del equipo, el botín de jefe para 4 jugadores, las espadas con 1, 2, 3 y 4, la lava que cambia (siempre se puede llegar a todas las runas), los pisos tranquilos, los cubos y la entrada de la tienda pagada entre dos.
 
 ## Compilar
 Necesitas Java 17.

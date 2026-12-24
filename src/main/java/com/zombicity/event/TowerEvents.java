@@ -76,7 +76,7 @@ public final class TowerEvents {
                     .withStyle(net.minecraft.ChatFormatting.DARK_RED), false);
         }
         boolean teamAlive = false;
-        for (ServerPlayer p : TowerManager.activePlayers(player.serverLevel())) {
+        for (ServerPlayer p : TowerManager.activePlayers(player.serverLevel(), com.zombicity.tower.GrietaProgress.of(player))) {
             if (p != player) teamAlive = true;
         }
         if (teamAlive) {
@@ -95,6 +95,20 @@ public final class TowerEvents {
         int shards = data.getInt(com.zombicity.entity.FallenSoul.TAG_REVIVE) - 1;
         data.remove(com.zombicity.entity.FallenSoul.TAG_REVIVE);
         player.server.execute(() -> com.zombicity.entity.FallenSoul.bringBack(player, shards));
+    }
+
+    /** Restos de una subida que ya termino (guardados en una parte de la torre que no estaba cargada al limpiar). */
+    @SubscribeEvent
+    public static void onJoinLevel(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel level && ModWorldGen.isGrieta(level)
+                && TowerManager.isLeftover(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** En el cruce de lava la lava no te quema viva: te escupe (ver LavaField). Tampoco sirve la resistencia al fuego para nadar. */
+    @SubscribeEvent
+    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.LAVA)
+                && com.zombicity.tower.LavaField.covers(player)) event.setCanceled(true);
     }
 
     /** Los invocados del nigromante salen del piso poco a poco; los congelados no se mueven. */
@@ -162,7 +176,19 @@ public final class TowerEvents {
         }
         if (entity instanceof com.zombicity.entity.boss.GrietaBoss boss) {
             event.getDrops().clear();
-            int corruption = com.zombicity.tower.GrietaProgress.get(boss.getServer()).corruption;
+            com.zombicity.tower.GrietaProgress team = com.zombicity.tower.GrietaProgress.at(boss);
+            int corruption = team.corruption;
+            // En equipo, cada jugador en pie recibe un botin completo (la esencia, los diamantes, la espada de la Sombra...)
+            java.util.List<ServerPlayer> winners = ModWorldGen.isGrieta(boss.level()) && com.zombicity.ModConfigs.b(com.zombicity.ModConfigs.SHARED_LOOT)
+                    ? TowerManager.activePlayers((ServerLevel) boss.level(), team) : java.util.List.of();
+            if (winners.size() > 1) {
+                for (ServerPlayer p : winners) {
+                    for (net.minecraft.world.item.ItemStack stack : boss.bossLoot(corruption)) event.getDrops().add(ShardDrops.personal(p, stack));
+                    p.displayClientMessage(net.minecraft.network.chat.Component.translatable("zombicity.boss.own_loot")
+                            .withStyle(net.minecraft.ChatFormatting.GOLD), false);
+                }
+                return;
+            }
             for (net.minecraft.world.item.ItemStack stack : boss.bossLoot(corruption)) {
                 net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(boss.level(), boss.getX(), boss.getY(0.5D), boss.getZ(), stack);
                 item.setDeltaMovement((boss.getRandom().nextDouble() - 0.5D) * 0.4D, 0.35D, (boss.getRandom().nextDouble() - 0.5D) * 0.4D);
@@ -188,11 +214,16 @@ public final class TowerEvents {
         float fortune = killerEntity instanceof net.minecraft.world.entity.LivingEntity k
                 ? com.zombicity.effect.ModEffects.fortuneMultiplier(k) : 1.0F;
         float mult = fortune * com.zombicity.tower.TowerManager.eventFor(entity).shardMultiplier
-                * (1 + com.zombicity.tower.GrietaProgress.get(entity.getServer()).corruption);
+                * (1 + com.zombicity.tower.GrietaProgress.at(entity).corruption);
+        // Las elites, el minijefe y lo robado salen una vez para todo el equipo (no "por jugador"): asi cada quien cobra completo
+        float share = ShardDrops.share(entity);
         extra += Math.round(base * mult) - base;
-        if (entity instanceof com.zombicity.entity.ThiefZombie thief) extra += thief.getStolen();
-        if (com.zombicity.tower.Objectives.isElite(entity)) extra += Math.round(6 * mult);
-        if (entity instanceof com.zombicity.entity.MiniBoss) extra += Math.round(25 * mult);
+        if (entity instanceof com.zombicity.entity.ThiefZombie thief) {
+            if (share < 1.0F) thief.giveBack();
+            extra += thief.getStolen();
+        }
+        if (com.zombicity.tower.Objectives.isElite(entity)) extra += Math.round(6 * mult / share);
+        if (entity instanceof com.zombicity.entity.MiniBoss) extra += Math.round(25 * mult / share);
         event.getDrops().add(ShardDrops.create(entity, extra));
     }
 
@@ -202,7 +233,11 @@ public final class TowerEvents {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel any) com.zombicity.tower.Strikes.tick(any);
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !ModWorldGen.isGrieta(level)) return;
         ShardDrops.tick(level);
+        com.zombicity.tower.LavaField.tickPlayers(level);
+        com.zombicity.world.GrietaBorder.tick(level);
         if (level.getGameTime() % 5 == 0) TowerManager.tick(level);
+        // Aqui no nace nada solo: sin esto el juego lo intenta en cada chunk y cada tick (cambiar la dificultad lo vuelve a activar)
+        if (level.getGameTime() % 20 == 0) level.getChunkSource().setSpawnSettings(false, false);
         RandomSource random = level.random;
         for (ServerPlayer player : level.players()) {
             if (random.nextInt(220) != 0) continue;

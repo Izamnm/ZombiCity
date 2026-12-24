@@ -161,8 +161,27 @@ public final class ClientGrietaState {
         swapLocked = locked;
     }
 
+    // ---- equipo
+    private static volatile ModNetwork.TeamPacket team;
+    private static volatile long teamAt;
+
+    /** Lo ultimo que mando el servidor de tu equipo (null si todavia nada). */
+    @javax.annotation.Nullable
+    public static ModNetwork.TeamPacket team() { return team; }
+
+    static void setTeam(ModNetwork.TeamPacket value) {
+        team = value;
+        teamAt = System.currentTimeMillis() / 50L;
+    }
+
+    /** Segundos que le quedan a una invitacion. */
+    public static int inviteSeconds(ModNetwork.TeamPacket.Pending p) {
+        return Math.max(0, Math.round((p.left() - ticksSince(teamAt)) / 20.0F));
+    }
+
     /** Al salir de un mundo o servidor se olvida todo (el siguiente manda lo suyo al entrar). */
     public static void reset() {
+        team = null;
         skills = new int[0];
         equipped = -1;
         bestFloor = 0;

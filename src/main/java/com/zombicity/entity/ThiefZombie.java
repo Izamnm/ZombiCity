@@ -20,13 +20,27 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Zombi ladron: rapido y fragil. Si te pega, te roba hasta 5 Pedazos de Grieta y sale corriendo.
- * Si lo matas, suelta todo lo que robo.
+ * Si lo matas, suelta todo lo que robo (en equipo vuelve directo a quien se lo quito).
  */
 public class ThiefZombie extends Zombie {
     public static final int STEAL = 5;
     public static final int FLEE_TICKS = 200;
     private int stolen;
     private int flee;
+    /** Lo que le quito a cada uno. */
+    private final java.util.Map<java.util.UUID, Integer> victims = new java.util.HashMap<>();
+
+    /** Devuelve lo robado a sus duennos conectados. Lo que sobre (duennos que ya no estan) es lo que queda en {@link #getStolen}. */
+    public void giveBack() {
+        if (!(level() instanceof ServerLevel server)) return;
+        victims.forEach((id, n) -> {
+            if (!(server.getPlayerByUUID(id) instanceof net.minecraft.server.level.ServerPlayer p) || n > stolen) return;
+            com.zombicity.tower.ShardWallet.add(p, n);
+            p.displayClientMessage(Component.translatable("zombicity.thief.returned", n).withStyle(ChatFormatting.GREEN), true);
+            stolen -= n;
+        });
+        victims.clear();
+    }
 
     public ThiefZombie(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
@@ -52,6 +66,7 @@ public class ThiefZombie extends Zombie {
             int n = com.zombicity.tower.ShardWallet.take(p, STEAL);
             if (n > 0) {
                 stolen += n;
+                victims.merge(p.getUUID(), n, Integer::sum);
                 flee = FLEE_TICKS;
                 setTarget(null);
                 p.displayClientMessage(Component.translatable("zombicity.thief.stole", n).withStyle(ChatFormatting.GOLD), true);
@@ -90,11 +105,23 @@ public class ThiefZombie extends Zombie {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Stolen", stolen);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        victims.forEach((id, n) -> {
+            CompoundTag v = new CompoundTag();
+            v.putUUID("Id", id);
+            v.putInt("N", n);
+            list.add(v);
+        });
+        tag.put("Victims", list);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         stolen = tag.getInt("Stolen");
+        victims.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Victims", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (t instanceof CompoundTag v && v.hasUUID("Id")) victims.put(v.getUUID("Id"), v.getInt("N"));
+        }
     }
 }

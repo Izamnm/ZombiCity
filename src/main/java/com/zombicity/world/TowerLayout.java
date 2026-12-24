@@ -154,7 +154,35 @@ public final class TowerLayout {
         return (y - BASE_Y) / FLOOR_H;
     }
 
+    // ------------------------------------------------------------------ una torre por equipo
+
+    /**
+     * Cada equipo tiene su propia torre, todas iguales y en la misma dimension, separadas 1024 bloques hacia el este
+     * (multiplo de 16 para que caigan igual en los chunks). La numero 0 es la de siempre, en el centro.
+     */
+    public static final int SPACING = 1024;
+
+    /** De que torre es esta columna (todo lo que hay al oeste es de la 0). */
+    public static int slotAt(double x) {
+        return Math.max(0, Mth.floor((x + SPACING / 2.0D) / SPACING));
+    }
+
+    public static int originX(int slot) {
+        return slot * SPACING;
+    }
+
+    /** X respecto al centro de su torre. */
+    public static double localX(double x) {
+        return x - originX(slotAt(x));
+    }
+
+    public static int localX(int x) {
+        return x - originX(slotAt(x));
+    }
+
+    /** Dentro de los muros de la torre que haya en esa zona. */
     public static boolean isInsideTower(double x, double z) {
+        x = localX(x);
         return x * x + z * z <= (double) (R - WALL) * (R - WALL);
     }
 

@@ -40,7 +40,9 @@ minecraft {
             if (project.hasProperty('serverTour')) {
                 property 'zombicity.tour', 'true'
                 property 'zombicity.serverTour', 'true'
-                args '--quickPlayMultiplayer', 'localhost:25565', '--width', '1280', '--height', '720', '--username', 'Tester'
+                args '--quickPlayMultiplayer', 'localhost:25565', '--width', '1280', '--height', '720', '--username', (project.findProperty('tourName') ?: 'Tester')
+                // un segundo cliente a la vez: -PtourName=Amiga -PtourDir=build/run2
+                if (project.hasProperty('tourDir')) workingDirectory project.file(project.property('tourDir'))
             }
             if (project.hasProperty('tour')) {
                 property 'zombicity.tour', 'true'

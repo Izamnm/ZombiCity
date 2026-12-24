@@ -41,7 +41,7 @@ public class GrietaSealBlock extends Block {
             return ClientGrietaState.openStairFloor() == stairFloor;
         }
         if (player instanceof ServerPlayer sp) {
-            return GrietaProgress.get(sp.server).canClimbFrom(stairFloor);
+            return GrietaProgress.of(sp).canClimbFrom(stairFloor);
         }
         return false;
     }

@@ -275,7 +275,9 @@ public class ShadeBoss extends GrietaBoss {
                     Player t = any(targets);
                     Vec3 back = t.getLookAngle().multiply(1, 0, 1).normalize().scale(-3.0D);
                     Vec3 to = t.position().add(back);
-                    if (to.x * to.x + to.z * to.z < 17 * 17) {
+                    double lx = to.x - originX();
+                    // (dentro de SU azotea y donde quepa: no dentro de un muro ni de una columna)
+                    if (lx * lx + to.z * to.z < 17 * 17 && level.noCollision(this, getDimensions(getPose()).makeBoundingBox(to.x, t.getY() + 0.1D, to.z).deflate(0.2D))) {
                         com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);
                         teleportTo(to.x, t.getY(), to.z);
                         com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);

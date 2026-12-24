@@ -19,7 +19,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -29,14 +28,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /** Lo que pasa en los pisos con objetivo (ver {@link FloorObjective}). */
@@ -45,12 +39,8 @@ public final class Objectives {
     public static final String TAG_HUNTER = "zombicity_hunter";
     public static final String ELITE_TEAM = "zombicity_elite";
     public static final int ELITES = 3;
-    public static final int RUNES = 3;
-    /** Radio del lago de lava. */
-    public static final int LAVA_R = 9;
     private static final UUID ELITE_HP = UUID.fromString("3c1f8a0e-77b2-4f4e-9d61-6121b0a51e06");
-    private static final int RUNE_TICKS = 20;
-    private static final int KEEPER_COLOR = 0x4DA6FF, RUNE_COLOR = 0xFFAA33, TRAP_COLOR = 0xFF5A1A;
+    private static final int KEEPER_COLOR = 0x4DA6FF;
 
     private Objectives() {}
 
@@ -67,7 +57,7 @@ public final class Objectives {
             case ESCORT -> {
                 SealKeeper keeper = ModEntities.SEAL_KEEPER.get().create(level);
                 if (keeper != null) {
-                    keeper.moveTo(0.5D, TowerLayout.floorBaseY(floor) + 1, 0.5D, 0.0F, 0.0F);
+                    keeper.moveTo(team.originX() + 0.5D, TowerLayout.floorBaseY(floor) + 1, 0.5D, 0.0F, 0.0F);
                     keeper.setup(floor, n);
                     level.addFreshEntity(keeper);
                     team.objEntity = keeper.getUUID();
@@ -142,7 +132,7 @@ public final class Objectives {
         MiniBoss boss = ModEntities.MINI_BOSS.get().create(level);
         if (boss == null) return null;
         double y = TowerLayout.floorBaseY(floor) + 1;
-        boss.moveTo(0.5D, y, 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
+        boss.moveTo(team.originX() + 0.5D, y, 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         boss.finalizeSpawn(level, level.getCurrentDifficultyAt(boss.blockPosition()), MobSpawnType.EVENT, null, null);
         boss.setVariant(MiniBoss.Variant.forFloor(floor));
         TowerManager.prepare(boss, floor);
@@ -206,7 +196,7 @@ public final class Objectives {
                 return elites == 0 || alive == 0;
             }
             case LAVA -> {
-                tickLava(level, team, players);
+                LavaField.tick(level, team, players);
                 return team.objLeft <= 0;
             }
             case MINIBOSS -> {
@@ -228,7 +218,7 @@ public final class Objectives {
             if (z == null) continue;
             if (hunters && level.random.nextBoolean()) z.getPersistentData().putBoolean(TAG_HUNTER, true);
             team.waveSize++;
-            ComboTracker.addToPar(z.getMaxHealth());
+            ComboTracker.addToPar(team.slot, z.getMaxHealth());
         }
         team.setDirty();
     }
@@ -274,6 +264,9 @@ public final class Objectives {
                 }
             }
             case LAVA -> {
+                // La lava se enfria de golpe
+                com.zombicity.fx.Particles.send(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, team.originX() + 0.5D, TowerLayout.floorBaseY(team.floor) + 2.2D, 0.5D, 60, 5.0D, 0.2D, 5.0D, 0.01D);
+                level.playSound(null, team.originX(), TowerLayout.floorBaseY(team.floor) + 2, 0, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.5F, 0.6F);
                 restoreBlocks(level, team);
                 rewardMult = 1.5D;
             }
@@ -308,6 +301,7 @@ public final class Objectives {
             com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, e.getX(), e.getY(0.5D), e.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.02D);
             com.zombicity.fx.Particles.send(level, ParticleTypes.POOF, e.getX(), e.getY(0.5D), e.getZ(), 6, 0.3D, 0.5D, 0.3D, 0.02D);
             TowerManager.leaveEmpoweredTeam(e);
+            if (e instanceof com.zombicity.entity.ThiefZombie thief) thief.giveBack(); // (huye, pero sin lo robado)
             e.discard();
             n++;
         }
@@ -317,82 +311,12 @@ public final class Objectives {
     // ------------------------------------------------------------------ cruce de lava
 
     public static void buildLava(ServerLevel level, GrietaProgress team, int floor) {
-        RandomSource random = level.random;
-        int y = TowerLayout.floorBaseY(floor) + 1;
-        Set<Long> stones = new HashSet<>();
-        double a0 = random.nextDouble() * Math.PI * 2;
-        platform(stones, 0, 0);
-        team.runes.clear();
-        for (int k = 0; k < RUNES; k++) {
-            double a = a0 + k * Math.PI * 2 / RUNES;
-            int rx = (int) Math.round(Math.cos(a) * 6), rz = (int) Math.round(Math.sin(a) * 6);
-            platform(stones, rx, rz);
-            team.runes.add(new BlockPos(rx, y, rz));
-            // desde la orilla hasta la runa, y de la runa al centro: piedras con un hueco para saltar
-            line(stones, Math.cos(a) * (LAVA_R + 0.5D), Math.sin(a) * (LAVA_R + 0.5D), rx, rz);
-            line(stones, rx, rz, 0, 0);
-            // y una orilla mas, a media vuelta, para no hacer fila
-            double b = a + Math.PI / RUNES;
-            line(stones, Math.cos(b) * (LAVA_R + 0.5D), Math.sin(b) * (LAVA_R + 0.5D), 0, 0);
-        }
-        team.runeProgress = new int[team.runes.size()];
-        team.savedBlocks.clear();
-        BlockState stone = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
-        BlockState curb = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
-        BlockState lava = Blocks.LAVA.defaultBlockState();
-        int r2 = LAVA_R * LAVA_R;
-        for (int x = -LAVA_R - 1; x <= LAVA_R + 1; x++) {
-            for (int z = -LAVA_R - 1; z <= LAVA_R + 1; z++) {
-                int d2 = x * x + z * z;
-                BlockPos pos = new BlockPos(x, y, z);
-                if (d2 <= r2) {
-                    boolean isStone = stones.contains(BlockPos.asLong(x, 0, z));
-                    place(level, team, pos, isStone ? stone : lava);
-                    for (int up = 1; up <= 2; up++) {
-                        if (!level.getBlockState(pos.above(up)).isAir()) place(level, team, pos.above(up), Blocks.AIR.defaultBlockState());
-                    }
-                } else if (inDisk(x + 1, z, r2) || inDisk(x - 1, z, r2) || inDisk(x, z + 1, r2) || inDisk(x, z - 1, r2)) {
-                    place(level, team, pos, curb);
-                }
-            }
-        }
-        for (BlockPos rune : team.runes) place(level, team, rune, Blocks.SHROOMLIGHT.defaultBlockState());
-        team.setDirty();
-    }
-
-    private static boolean inDisk(int x, int z, int r2) {
-        return x * x + z * z <= r2;
-    }
-
-    private static void platform(Set<Long> stones, int cx, int cz) {
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) stones.add(BlockPos.asLong(cx + dx, 0, cz + dz));
-    }
-
-    private static void line(Set<Long> stones, double x0, double z0, double x1, double z1) {
-        double len = Math.hypot(x1 - x0, z1 - z0);
-        for (double t = 0; t <= len; t += 2.0D) {
-            double f = t / Math.max(0.001D, len);
-            stones.add(BlockPos.asLong((int) Math.round(x0 + (x1 - x0) * f), 0, (int) Math.round(z0 + (z1 - z0) * f)));
-        }
-    }
-
-    private static void place(ServerLevel level, GrietaProgress team, BlockPos pos, BlockState state) {
-        boolean known = false;
-        long key = pos.asLong();
-        for (Tag t : team.savedBlocks) {
-            if (((CompoundTag) t).getLong("pos") == key) { known = true; break; }
-        }
-        if (!known) {
-            CompoundTag tag = new CompoundTag();
-            tag.putLong("pos", key);
-            tag.put("state", NbtUtils.writeBlockState(level.getBlockState(pos)));
-            team.savedBlocks.add(tag);
-        }
-        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        LavaField.build(level, team, floor);
     }
 
     /** Deja el piso como estaba antes de la lava. */
     public static void restoreBlocks(ServerLevel level, GrietaProgress team) {
+        team.lava = null;
         if (team.savedBlocks.isEmpty()) return;
         var blocks = level.holderLookup(Registries.BLOCK);
         for (Tag t : team.savedBlocks) {
@@ -402,57 +326,6 @@ public final class Objectives {
         }
         team.savedBlocks.clear();
         team.setDirty();
-    }
-
-    private static void tickLava(ServerLevel level, GrietaProgress team, List<ServerPlayer> players) {
-        long time = level.getGameTime();
-        int floor = team.floor;
-        // Runas: parate encima un segundo
-        for (int i = 0; i < team.runes.size(); i++) {
-            BlockPos rune = team.runes.get(i);
-            if (team.runeProgress[i] >= RUNE_TICKS) continue;
-            double cx = rune.getX() + 0.5D, cz = rune.getZ() + 0.5D;
-            boolean on = false;
-            for (ServerPlayer p : players) {
-                double dx = p.getX() - cx, dz = p.getZ() - cz;
-                if (dx * dx + dz * dz <= 2.6D && p.getY() >= rune.getY() + 0.5D && p.getY() <= rune.getY() + 3.0D) on = true;
-            }
-            if (on) {
-                team.runeProgress[i] += 5;
-                com.zombicity.fx.Particles.send(level, ParticleTypes.ENCHANT, cx, rune.getY() + 1.5D, cz, 10, 0.4D, 0.4D, 0.4D, 0.5D);
-                if (team.runeProgress[i] >= RUNE_TICKS) {
-                    team.objLeft--;
-                    level.setBlock(rune, Blocks.VERDANT_FROGLIGHT.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    RuneCircle.spawn(level, cx, rune.getY() + 1, cz, 2.0F, 0x5CFF7A, 40);
-                    com.zombicity.fx.Particles.send(level, ParticleTypes.HAPPY_VILLAGER, cx, rune.getY() + 1.5D, cz, 20, 0.6D, 0.6D, 0.6D, 0.0D);
-                    level.playSound(null, rune, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.4F);
-                    Component msg = Component.translatable("zombicity.objective.lava.rune", RUNES - team.objLeft, RUNES).withStyle(ChatFormatting.GOLD);
-                    for (ServerPlayer p : players) p.displayClientMessage(msg, true);
-                }
-                team.setDirty();
-            }
-            if (time % 20 < 5) {
-                RuneCircle.spawn(level, cx, rune.getY() + 1, cz, 1.5F, RUNE_COLOR, 24);
-                com.zombicity.fx.Particles.send(level, ParticleTypes.END_ROD, cx, rune.getY() + 2.5D, cz, 3, 0.05D, 1.0D, 0.05D, 0.0D);
-            }
-        }
-        // Chorros de fuego: al que esta cruzando, un poco adelante de donde va
-        float damage = 3.0F + floor / 10.0F;
-        if (time % 40 < 5) {
-            for (ServerPlayer p : players) {
-                double d2 = p.getX() * p.getX() + p.getZ() * p.getZ();
-                if (d2 > (LAVA_R + 2) * (LAVA_R + 2)) continue;
-                Vec3 lead = p.position().add(p.getDeltaMovement().multiply(8, 0, 8));
-                Strikes.add(level, new Vec3(lead.x, TowerLayout.floorBaseY(floor) + 2, lead.z), 1.5F, 22, damage, TRAP_COLOR, Strikes.Style.FIRE, null,
-                        pl -> pl.setSecondsOnFire(3));
-            }
-        }
-        if (time % 30 < 5 && !team.runes.isEmpty()) {
-            BlockPos r = team.runes.get(level.random.nextInt(team.runes.size()));
-            double a = level.random.nextDouble() * Math.PI * 2;
-            Strikes.add(level, new Vec3(r.getX() + 0.5D + Math.cos(a) * 2.5D, r.getY() + 1, r.getZ() + 0.5D + Math.sin(a) * 2.5D), 1.5F, 26, damage,
-                    TRAP_COLOR, Strikes.Style.FIRE, null, pl -> pl.setSecondsOnFire(3));
-        }
     }
 
     // ------------------------------------------------------------------ textos

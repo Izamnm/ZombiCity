@@ -38,16 +38,20 @@ public final class RiftWarps {
         return new BlockPos(X, Y, Z[i]);
     }
 
+    /** El mismo portal en la isla de otro equipo. */
+    public static BlockPos portal(GrietaProgress team, int i) {
+        return portal(i).offset(team.originX(), 0, 0);
+    }
+
     /** Construye lo que falte, enciende/apaga los portales segun el progreso y pone los carteles. */
-    public static void ensure(ServerLevel grieta) {
-        GrietaProgress team = GrietaProgress.get(grieta.getServer());
+    public static void ensure(ServerLevel grieta, GrietaProgress team) {
         for (int i = 0; i < 3; i++) {
-            if (!grieta.getBlockState(portal(i)).is(ModBlocks.RIFT_WARP.get())) build(grieta, i);
+            if (!grieta.getBlockState(portal(team, i)).is(ModBlocks.RIFT_WARP.get())) build(grieta, team.originX() + X, i);
             boolean on = team.maxCleared >= RiftWarpBlock.FLOORS[i];
             BlockState state = ModBlocks.RIFT_WARP.get().defaultBlockState()
                     .setValue(RiftWarpBlock.CHECKPOINT, i).setValue(RiftWarpBlock.UNLOCKED, on);
             for (int dy = 0; dy < 3; dy++) {
-                BlockPos pos = portal(i).above(dy);
+                BlockPos pos = portal(team, i).above(dy);
                 if (grieta.getBlockState(pos) != state) grieta.setBlock(pos, state, Block.UPDATE_CLIENTS);
             }
         }
@@ -59,28 +63,29 @@ public final class RiftWarps {
     }
 
     /** Arco de piedra negra de 3x5 con el portal adentro, mirando al camino. */
-    private static void build(ServerLevel level, int i) {
+    private static void build(ServerLevel level, int px, int i) {
         int c = Z[i];
-        for (int x = X - 1; x <= X + 1; x++)
+        for (int x = px - 1; x <= px + 1; x++)
             for (int z = c - 1; z <= c + 1; z++) {
                 set(level, x, Y - 1, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
                 for (int y = Y; y <= Y + 5; y++) set(level, x, y, z, Blocks.AIR);
             }
-        set(level, X, Y - 1, c, Blocks.GILDED_BLACKSTONE);
+        set(level, px, Y - 1, c, Blocks.GILDED_BLACKSTONE);
         for (int y = Y; y <= Y + 3; y++) {
-            set(level, X, y, c - 1, y == Y + 3 ? Blocks.CHISELED_POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS);
-            set(level, X, y, c + 1, y == Y + 3 ? Blocks.CHISELED_POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS);
+            set(level, px, y, c - 1, y == Y + 3 ? Blocks.CHISELED_POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS);
+            set(level, px, y, c + 1, y == Y + 3 ? Blocks.CHISELED_POLISHED_BLACKSTONE : Blocks.POLISHED_BLACKSTONE_BRICKS);
         }
-        set(level, X, Y + 3, c, Blocks.POLISHED_BLACKSTONE_BRICKS);
-        set(level, X, Y + 4, c, ACCENT[i]);
+        set(level, px, Y + 3, c, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        set(level, px, Y + 4, c, ACCENT[i]);
         // Caminito hasta el camino principal
-        for (int x = X + 2; x <= -4; x++) set(level, x, Y - 1, c, Blocks.POLISHED_BLACKSTONE_BRICKS);
-        for (int x = X + 2; x <= -4; x++) set(level, x, Y, c, Blocks.AIR);
+        for (int x = px + 2; x <= px + 4; x++) set(level, x, Y - 1, c, Blocks.POLISHED_BLACKSTONE_BRICKS);
+        for (int x = px + 2; x <= px + 4; x++) set(level, x, Y, c, Blocks.AIR);
     }
 
     /** Carteles flotantes ("Piso 25 · El Faraon Eterno", y si esta cerrado, que falta). */
     private static void labels(ServerLevel level, GrietaProgress team) {
-        AABB box = new AABB(X - 3, Y, Z[0] - 3, X + 3, Y + 8, Z[2] + 3);
+        int px = team.originX() + X;
+        AABB box = new AABB(px - 3, Y, Z[0] - 3, px + 3, Y + 8, Z[2] + 3);
         for (Entity e : level.getEntitiesOfClass(Entity.class, box, e -> e.getTags().contains(LABEL_TAG))) e.discard();
         for (int i = 0; i < 3; i++) {
             int floor = RiftWarpBlock.FLOORS[i];
@@ -99,7 +104,7 @@ public final class RiftWarps {
             ListTag tags = new ListTag();
             tags.add(StringTag.valueOf(LABEL_TAG));
             tag.put("Tags", tags);
-            double lx = X + 0.5D, ly = Y + 5.6D, lz = Z[i] + 0.5D;
+            double lx = px + 0.5D, ly = Y + 5.6D, lz = Z[i] + 0.5D;
             Entity label = EntityType.loadEntityRecursive(tag, level, e -> {
                 e.moveTo(lx, ly, lz, 0.0F, 0.0F);
                 return e;

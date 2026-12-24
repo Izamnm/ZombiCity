@@ -56,6 +56,12 @@ public class ExplorerEntity extends PathfinderMob {
         entityData.define(TIER, 0);
     }
 
+    /** Sin riendas: no se lo pueden llevar arrastrando. */
+    @Override
+    public boolean canBeLeashed(Player player) {
+        return false;
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 10.0F, 1.0F));
@@ -97,8 +103,32 @@ public class ExplorerEntity extends PathfinderMob {
         return entityData.get(TIER);
     }
 
+    /** La espada de siempre (la misma para todos). Con {@link #setRollsPerPlayer} cada jugador tiene la suya. */
     public com.zombicity.menu.SwordRoll.Special getSpecial() {
         return special;
+    }
+
+    /** La espada que este explorador le ofrece a ese jugador (NONE si no trae o si ya la compro). */
+    public com.zombicity.menu.SwordRoll.Special getSpecial(java.util.UUID player) {
+        return specials.getOrDefault(player, special);
+    }
+
+    /** Ya la compro: para el no hay otra en este explorador (los demas siguen teniendo la suya). */
+    public void sellSpecial(java.util.UUID player) {
+        specials.put(player, com.zombicity.menu.SwordRoll.Special.NONE);
+    }
+
+    private final java.util.Map<java.util.UUID, com.zombicity.menu.SwordRoll.Special> specials = new java.util.HashMap<>();
+    private boolean rollsPerPlayer;
+
+    public void setRollsPerPlayer(boolean rolls) {
+        rollsPerPlayer = rolls;
+    }
+
+    /** Tira los dados para un jugador, con SU suerte. Una sola vez por explorador (abrir la tienda de nuevo no cambia nada). */
+    public void rollFor(ServerPlayer player) {
+        if (!rollsPerPlayer || specials.containsKey(player.getUUID())) return;
+        specials.put(player.getUUID(), com.zombicity.menu.SwordRoll.roll(random, getShopType(), getTier(), level().getDifficulty(), player.getLuck()));
     }
 
     public void setSpecial(com.zombicity.menu.SwordRoll.Special special) {
@@ -185,6 +215,8 @@ public class ExplorerEntity extends PathfinderMob {
         }
         if (!level().isClientSide && player instanceof ServerPlayer sp) {
             ShopType type = getShopType();
+            rollFor(sp); // (el que llego tarde tambien tiene su tirada)
+            com.zombicity.menu.SwordRoll.Special special = getSpecial(sp.getUUID());
             NetworkHooks.openScreen(sp,
                     new SimpleMenuProvider((id, inv, p) -> new ShopMenu(id, inv, this), Component.translatable("zombicity.shop.title", shopName())),
                     buf -> {
@@ -261,6 +293,16 @@ public class ExplorerEntity extends PathfinderMob {
         tag.putInt("StockSeed", stockSeed);
         tag.putInt("SpecialSword", special.sword());
         tag.putInt("SpecialPrice", special.price());
+        tag.putBoolean("RollsPerPlayer", rollsPerPlayer);
+        net.minecraft.nbt.ListTag swords = new net.minecraft.nbt.ListTag();
+        specials.forEach((id, s) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Player", id);
+            e.putInt("Sword", s.sword());
+            e.putInt("Price", s.price());
+            swords.add(e);
+        });
+        tag.put("Swords", swords);
     }
 
     @Override
@@ -278,6 +320,12 @@ public class ExplorerEntity extends PathfinderMob {
         stockSeed = tag.getInt("StockSeed");
         special = tag.contains("SpecialSword") ? new com.zombicity.menu.SwordRoll.Special(tag.getInt("SpecialSword"), tag.getInt("SpecialPrice"))
                 : com.zombicity.menu.SwordRoll.Special.NONE;
+        rollsPerPlayer = tag.getBoolean("RollsPerPlayer");
+        specials.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("Swords", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (e.hasUUID("Player")) specials.put(e.getUUID("Player"), new com.zombicity.menu.SwordRoll.Special(e.getInt("Sword"), e.getInt("Price")));
+        }
         refreshName();
     }
 }

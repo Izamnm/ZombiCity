@@ -31,6 +31,10 @@ public final class ModConfigs {
     public static final ForgeConfigSpec.DoubleValue EMPOWER_PER_FLOOR;
     public static final ForgeConfigSpec.DoubleValue EVENT_CHANCE;
     public static final ForgeConfigSpec.DoubleValue OBJECTIVE_CHANCE;
+    public static final ForgeConfigSpec.IntValue CALM_FLOORS;
+    public static final ForgeConfigSpec.BooleanValue TOWER_PER_TEAM;
+    public static final ForgeConfigSpec.IntValue TEAM_MAX;
+    public static final ForgeConfigSpec.BooleanValue SHARED_LOOT;
     public static final ForgeConfigSpec.IntValue SURVIVE_SECONDS;
     public static final ForgeConfigSpec.IntValue ESCORT_SECONDS;
     public static final ForgeConfigSpec.BooleanValue MINI_BOSSES;
@@ -100,6 +104,8 @@ public final class ModConfigs {
                 .defineInRange("eventChance", 0.15D, 0.0D, 1.0D);
         OBJECTIVE_CHANCE = s.comment("Probabilidad de que un piso nuevo tenga otro objetivo (aguantar, proteger, elites, lava).")
                 .defineInRange("objectiveChance", 0.35D, 0.0D, 1.0D);
+        CALM_FLOORS = s.comment("Pisos normales seguros (sin evento ni objetivo) despues de cada piso con evento, objetivo o minijefe.")
+                .defineInRange("calmFloors", 2, 0, 50);
         SURVIVE_SECONDS = s.comment("Segundos que hay que aguantar en los pisos de supervivencia.")
                 .defineInRange("surviveSeconds", 60, 10, 600);
         ESCORT_SECONDS = s.comment("Segundos que tarda el explorador en abrir el sello.")
@@ -110,6 +116,16 @@ public final class ModConfigs {
                 .defineInRange("miniBossHp", 1.0D, 0.1D, 20.0D);
         BOSS_HP_PER_PLAYER = s.comment("Vida extra de los jefes por cada jugador de mas (0.6 = +60%).")
                 .defineInRange("bossHpPerPlayer", 0.6D, 0.0D, 4.0D);
+        s.pop();
+
+        s.push("equipos");
+        TOWER_PER_TEAM = s.comment("true: cada jugador (o equipo) sube su propia torre. false: una sola torre para todo el servidor y todos suben juntos.")
+                .define("torrePorEquipo", true);
+        TEAM_MAX = s.comment("Jugadores por equipo como maximo.")
+                .defineInRange("maxJugadores", 4, 1, 16);
+        SHARED_LOOT = s.comment("true: los pedazos que recoge uno se reparten entre todo el equipo (cada quien gana lo mismo que si subiera solo),",
+                        "y los jefes sueltan un botin completo para cada jugador. false: todo es de quien lo recoja.")
+                .define("botinCompartido", true);
         s.pop();
 
         s.push("corrupta");

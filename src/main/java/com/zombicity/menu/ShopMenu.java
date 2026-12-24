@@ -46,7 +46,7 @@ public class ShopMenu extends AbstractContainerMenu {
     private final int tier;
     private final Player player;
     private final DataSlot open = DataSlot.standalone();
-    /** 1 mientras la espada especial siga a la venta (se vende una sola vez). */
+    /** 1 mientras la espada especial siga a la venta (una por jugador). */
     private final DataSlot specialLeft = DataSlot.standalone();
     private final SwordRoll.Special special;
     /** Semilla del surtido (solo el Mercader la usa). */
@@ -57,7 +57,7 @@ public class ShopMenu extends AbstractContainerMenu {
     private final DataSlot[] left = new DataSlot[SALE_SLOTS];
 
     public ShopMenu(int id, Inventory inv, ExplorerEntity explorer) {
-        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial(), explorer.getStockSeed());
+        this(id, inv, explorer, explorer.getShopType(), explorer.isShopOpen(), explorer.getTier(), explorer.getSpecial(inv.player.getUUID()), explorer.getStockSeed());
     }
 
     private ShopMenu(int id, Inventory inv, @Nullable ExplorerEntity explorer, ShopType type, boolean isOpen, int tier, SwordRoll.Special special, int seed) {
@@ -134,14 +134,16 @@ public class ShopMenu extends AbstractContainerMenu {
 
     public boolean hasSpecial() {
         if (!special.present() || specialLeft.get() != 1) return false;
-        // En el servidor manda el explorador: si otro jugador ya se la llevo, ya no esta
-        return explorer == null || player.level().isClientSide || explorer.getSpecial().present();
+        // En el servidor manda el explorador (cada jugador tiene la suya, y la compra una sola vez)
+        return explorer == null || player.level().isClientSide || explorer.getSpecial(player.getUUID()).present();
     }
 
-    /** Si otro jugador compro la espada mientras esta tienda estaba abierta, se quita de la vitrina. */
+    /** Si ya no la puede comprar, se quita de la vitrina. */
     @Override
     public void broadcastChanges() {
-        if (explorer != null && !player.level().isClientSide && specialLeft.get() == 1 && !explorer.getSpecial().present()) {
+        // Otro jugador pago la entrada mientras mirabas: se abre para todos (y no se cobra dos veces)
+        if (explorer != null && !player.level().isClientSide && open.get() == 0 && explorer.isShopOpen()) open.set(1);
+        if (explorer != null && !player.level().isClientSide && specialLeft.get() == 1 && !explorer.getSpecial(player.getUUID()).present()) {
             specialLeft.set(0);
             stock.setItem(SwordRoll.SLOT, ItemStack.EMPTY);
         }
@@ -180,6 +182,11 @@ public class ShopMenu extends AbstractContainerMenu {
             return buyStat(player, PlayerStats.Stat.values()[id - BUTTON_STAT]);
         }
         if (isOpen() || explorer == null) return false;
+        if (explorer.isShopOpen()) {
+            open.set(1);
+            broadcastChanges();
+            return true;
+        }
         Item currency;
         int price;
         if (id == BUTTON_PAY_DIAMONDS) {
@@ -275,10 +282,10 @@ public class ShopMenu extends AbstractContainerMenu {
         }
         ItemStack bought = offer.stack().get();
         if (slot == SwordRoll.SLOT && hasSpecial()) {
-            // La espada es unica: se la lleva quien la compra
+            // Una por jugador en cada explorador: la de los companneros sigue ahi
             specialLeft.set(0);
             stock.setItem(slot, ItemStack.EMPTY);
-            explorer.setSpecial(SwordRoll.Special.NONE);
+            explorer.sellSpecial(player.getUUID());
             player.level().playSound(null, explorer.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6F, 1.0F);
         }
         if (!player.getInventory().add(bought)) player.drop(bought, false);

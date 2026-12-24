@@ -12,7 +12,9 @@ import java.util.function.Supplier;
 
 /**
  * Las espadas de La Grieta no estan en los catalogos: cada explorador, al llegar, tira los dados y a veces
- * trae UNA espada (hueco del centro de la fila de abajo). Se vende una sola vez.
+ * trae una espada (hueco del centro de la fila de abajo).
+ * En equipo cada jugador tiene su propia tirada: con 1, 2, 3 o 4 jugadores cada quien tiene las mismas
+ * probabilidades que subiendo solo, ve SU espada y nadie se la puede ganar. Se compra una vez por explorador.
  *
  * - Nivel de la tienda: las tiendas de mas arriba traen espadas mejores.
  * - Tipo: la tienda de armas trae espada mucho mas seguido que las demas.

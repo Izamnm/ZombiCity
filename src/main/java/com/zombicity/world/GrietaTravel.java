@@ -36,10 +36,12 @@ public final class GrietaTravel {
         ServerLevel grieta = server.getLevel(ModWorldGen.LA_GRIETA);
         if (grieta == null || from == grieta) return;
 
-        Vec3 target = new Vec3(TowerLayout.SPAWN_X, TowerLayout.SPAWN_Y, TowerLayout.SPAWN_Z);
+        // Cada equipo llega a su propia isla
+        com.zombicity.tower.GrietaProgress team = teamFor(server, entity);
+        Vec3 target = team.spawn();
         Entity moved = entity.changeDimension(grieta, new GrietaTeleporter(target, TowerLayout.SPAWN_YAW));
         if (moved instanceof ServerPlayer player) {
-            com.zombicity.tower.RiftWarps.ensure(grieta);
+            com.zombicity.tower.RiftWarps.ensure(grieta, com.zombicity.tower.GrietaProgress.of(player));
             grieta.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.AMBIENT, 0.6F, 0.6F);
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
             player.connection.send(new ClientboundSetTitleTextPacket(
@@ -47,6 +49,15 @@ public final class GrietaTravel {
             player.connection.send(new ClientboundSetSubtitleTextPacket(
                     Component.translatable("zombicity.grieta.subtitle").withStyle(ChatFormatting.RED)));
         }
+    }
+
+    /** Un jugador, a su torre; una mascota, a la de su duenno; lo demas (objetos tirados...), a la del jugador mas cercano. */
+    private static com.zombicity.tower.GrietaProgress teamFor(MinecraftServer server, Entity entity) {
+        Entity who = entity;
+        if (entity instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwner() != null) who = pet.getOwner();
+        else if (entity instanceof net.minecraft.world.entity.projectile.Projectile shot && shot.getOwner() != null) who = shot.getOwner();
+        else if (!(entity instanceof Player)) who = entity.level().getNearestPlayer(entity, 16.0D);
+        return who instanceof ServerPlayer p ? com.zombicity.tower.GrietaProgress.of(p) : com.zombicity.tower.GrietaProgress.get(server);
     }
 
     public static final int EXIT_FIRE_RESISTANCE_TICKS = 200;

@@ -221,9 +221,14 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         return f > 0 ? f : kind().floor;
     }
 
+    /** Centro de la torre en la que esta (cada equipo tiene la suya). */
+    protected int originX() {
+        return TowerLayout.originX(TowerLayout.slotAt(getX()));
+    }
+
     /** Centro de la arena: el piso del jefe, delante del altar de salida. */
     public Vec3 arenaCenter() {
-        return new Vec3(0.5D, TowerLayout.floorBaseY(floor()) + 1, 4.5D);
+        return new Vec3(originX() + 0.5D, TowerLayout.floorBaseY(floor()) + 1, 4.5D);
     }
 
     protected void backToArena() {
@@ -255,7 +260,7 @@ public abstract class GrietaBoss extends Zombie implements Caster {
 
         if (tickCount % 20 == 0 && ModWorldGenCheck.inGrieta(level)) {
             Vec3 c = arenaCenter();
-            double dx = getX(), dz = getZ();
+            double dx = getX() - originX(), dz = getZ();
             if (dx * dx + dz * dz > (TowerLayout.R - 3) * (TowerLayout.R - 3) || getY() < c.y - 3) backToArena();
         }
 
@@ -372,8 +377,9 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         for (int i = 0; i < count && made < room; i++) {
             double a = random.nextDouble() * Math.PI * 2, r = 3.0D + random.nextDouble() * radius;
             double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
-            if (x * x + z * z > 17 * 17) {
-                x *= 0.6D;
+            double lx = x - originX();
+            if (lx * lx + z * z > 17 * 17) {
+                x = originX() + lx * 0.6D;
                 z *= 0.6D;
             }
             int y = TowerLayout.floorBaseY(floor()) + 1;
@@ -482,12 +488,20 @@ public abstract class GrietaBoss extends Zombie implements Caster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("BossPhase", getPhase());
+        // (si se guarda a media transformacion, al volver la termina)
+        tag.putBoolean("StartEnraged", startEnraged || isTransforming());
+        net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
+        for (UUID id : minions) ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        tag.put("Minions", ids);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("BossPhase")) entityData.set(PHASE, Math.max(1, tag.getInt("BossPhase")));
+        startEnraged = tag.getBoolean("StartEnraged");
+        minions.clear();
+        for (net.minecraft.nbt.Tag id : tag.getList("Minions", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) minions.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
         bar.setName(getType().getDescription());
     }
 

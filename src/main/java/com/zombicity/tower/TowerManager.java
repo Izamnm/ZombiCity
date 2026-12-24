@@ -44,7 +44,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Reglas de la subida (en EQUIPO: todos los jugadores de La Grieta suben juntos):
+ * Reglas de la subida (cada equipo en su torre, ver {@link GrietaTeams}):
  * - Al llegar a un piso nuevo aparecen sus zombis (nunca antes), multiplicados por el numero de jugadores.
  * - La escalera hacia arriba solo se abre cuando los matan a todos.
  * - Cuando alguien sube, los que se quedaron abajo aparecen arriba con el. No se puede bajar.
@@ -65,16 +65,17 @@ public final class TowerManager {
             MobEffects.DAMAGE_RESISTANCE, MobEffects.FIRE_RESISTANCE, MobEffects.REGENERATION,
             MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_BOOST, MobEffects.JUMP, MobEffects.ABSORPTION);
 
-    @Nullable
-    private static ServerBossEvent bar;
-
     private TowerManager() {}
 
-    /** Al cerrar el mundo se suelta la barra (si no, en un jugador se queda con los jugadores del mundo anterior). */
+    /** Al cerrar el mundo se olvidan los golpes pendientes (si no, en un jugador pasarian al mundo siguiente). */
     public static void onServerStopped() {
-        if (bar != null) bar.removeAllPlayers();
-        bar = null;
         Strikes.clear();
+    }
+
+    private static void hideBar(GrietaProgress team) {
+        if (team.bar == null) return;
+        team.bar.removeAllPlayers();
+        team.bar = null;
     }
 
     // ------------------------------------------------------------------ equipo
@@ -83,11 +84,11 @@ public final class TowerManager {
         return !p.isCreative() && !p.isSpectator();
     }
 
-    /** Jugadores del equipo que estan conectados y vivos dentro de La Grieta. */
-    public static List<ServerPlayer> activePlayers(ServerLevel grieta) {
+    /** Jugadores de ese equipo que estan conectados y vivos dentro de La Grieta. */
+    public static List<ServerPlayer> activePlayers(ServerLevel grieta, GrietaProgress team) {
         List<ServerPlayer> list = new ArrayList<>();
         for (ServerPlayer p : grieta.players()) {
-            if (plays(p) && p.isAlive()) list.add(p);
+            if (plays(p) && p.isAlive() && GrietaProgress.of(p) == team) list.add(p);
         }
         return list;
     }
@@ -95,12 +96,13 @@ public final class TowerManager {
     /** Un jugador entra a La Grieta: se une al equipo (si ya van subiendo, aparece en su piso). */
     public static void join(ServerPlayer player) {
         if (!plays(player)) return;
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         team.members.add(player.getUUID());
         team.setDirty();
-        RiftWarps.ensure(player.serverLevel());
+        com.zombicity.combo.ComboTracker.join(player, team);
+        RiftWarps.ensure(player.serverLevel(), team);
         if (team.isActive()) {
-            Vec3 pos = TowerLayout.arrival(team.floor);
+            Vec3 pos = team.arrival(team.floor);
             player.teleportTo(player.serverLevel(), pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
             player.displayClientMessage(Component.translatable("zombicity.tower.joined", team.floor).withStyle(ChatFormatting.GOLD), false);
         }
@@ -109,23 +111,37 @@ public final class TowerManager {
 
     /** Un jugador sale de La Grieta (muerte o puerta). Si no queda nadie, se reinicia la subida. */
     public static void leave(ServerPlayer player) {
-        GrietaProgress team = GrietaProgress.get(player.server);
-        team.members.remove(player.getUUID());
-        team.setDirty();
-        if (bar != null) bar.removePlayer(player);
+        GrietaProgress team = GrietaProgress.of(player);
+        if (team.bar != null) team.bar.removePlayer(player);
         ModNetwork.sendOpenStair(player, -1);
-        if (team.members.isEmpty()) resetRun(player.server, team);
+        forget(player.server, team, player.getUUID());
+    }
+
+    /** Ese jugador ya no esta en la subida de ese equipo (aunque este desconectado). */
+    static void forget(MinecraftServer server, GrietaProgress team, UUID id) {
+        if (!team.members.remove(id)) return;
+        team.setDirty();
+        if (team.members.isEmpty()) resetRun(server, team);
+    }
+
+    /** Cambio de equipo estando dentro de La Grieta: a la isla de su torre nueva (o al piso donde va su equipo). */
+    static void toTeamTower(ServerPlayer player) {
+        GrietaProgress team = GrietaProgress.of(player);
+        Vec3 pos = team.spawn();
+        player.stopRiding();
+        player.teleportTo(player.serverLevel(), pos.x, pos.y, pos.z, TowerLayout.SPAWN_YAW, 0.0F);
+        player.serverLevel().playSound(null, BlockPos.containing(pos), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
+        RiftWarps.ensure(player.serverLevel(), team);
+        join(player);
+        sync(player);
     }
 
     private static void resetRun(MinecraftServer server, GrietaProgress team) {
-        removeWaveEntities(server);
+        removeWaveEntities(server, team);
         ServerLevel grieta = server.getLevel(ModWorldGen.LA_GRIETA);
         if (grieta != null) Objectives.restoreBlocks(grieta, team);
         team.resetRun();
-        if (bar != null) {
-            bar.removeAllPlayers();
-            bar = null;
-        }
+        hideBar(team);
     }
 
     /**
@@ -134,7 +150,7 @@ public final class TowerManager {
      */
     public static void warp(ServerPlayer player, int floor) {
         ServerLevel level = player.serverLevel();
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         com.zombicity.entity.boss.BossKind boss = com.zombicity.entity.boss.BossKind.forFloor(floor);
         if (plays(player) && team.maxCleared < floor) {
             player.displayClientMessage(Component.translatable("zombicity.warp.locked", boss == null ? Component.literal("?")
@@ -144,13 +160,13 @@ public final class TowerManager {
         }
         if (plays(player) && team.isActive()) {
             // El equipo ya va subiendo: con ellos
-            Vec3 pos = TowerLayout.arrival(team.floor);
+            Vec3 pos = team.arrival(team.floor);
             player.teleportTo(level, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
             player.displayClientMessage(Component.translatable("zombicity.tower.joined", team.floor).withStyle(ChatFormatting.GOLD), false);
             return;
         }
         if (plays(player)) {
-            removeExplorers(level);
+            removeExplorers(level, team);
             team.floor = floor;
             team.cleared = true;
             team.spawned = true;
@@ -160,7 +176,7 @@ public final class TowerManager {
             team.event = 0;
             team.setDirty();
         }
-        Vec3 pos = TowerLayout.arrival(floor);
+        Vec3 pos = team.arrival(floor);
         player.teleportTo(level, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
         com.zombicity.fx.Particles.send(level, net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1, pos.z, 40, 0.4D, 0.8D, 0.4D, 0.05D);
         level.playSound(null, BlockPos.containing(pos), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -169,16 +185,16 @@ public final class TowerManager {
                 Component.translatable("zombicity.floor", floor, TowerLayout.FLOORS).withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("zombicity.warp.arrived").withStyle(ChatFormatting.GRAY)));
         if (plays(player)) {
-            syncAll(level);
+            syncAll(level, team);
             // Si en ese piso hay tienda, el explorador esta (cerrado: ya pasaste por aqui)
-            if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, floor, false, activePlayers(level));
+            if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, team, floor, false, activePlayers(level, team));
         }
     }
 
     /** /lagrieta piso N: limpia el piso actual y deja al equipo listo para entrar al piso N al llegar. */
     public static void adminStartAt(ServerLevel level, GrietaProgress team, int floor) {
-        removeWaveEntities(level.getServer());
-        removeExplorers(level);
+        removeWaveEntities(level.getServer(), team);
+        removeExplorers(level, team);
         Objectives.restoreBlocks(level, team);
         team.clearObjective();
         team.floor = floor - 1;
@@ -193,31 +209,44 @@ public final class TowerManager {
     }
 
     public static void onLogin(ServerPlayer player) {
+        GrietaTeams.get(player.server).onLogin(player);
         sync(player);
         // (mundos de antes de los atajos: si ya estabas dentro, se construyen al conectarte)
-        if (com.zombicity.world.ModWorldGen.isGrieta(player.level())) RiftWarps.ensure(player.serverLevel());
+        if (com.zombicity.world.ModWorldGen.isGrieta(player.level())) RiftWarps.ensure(player.serverLevel(), GrietaProgress.of(player));
     }
 
     public static void onLogout(ServerPlayer player) {
-        if (bar != null) bar.removePlayer(player);
+        GrietaProgress team = GrietaProgress.of(player);
+        if (team.bar != null) team.bar.removePlayer(player);
     }
 
     public static void sync(ServerPlayer player) {
-        GrietaProgress team = GrietaProgress.get(player.server);
+        GrietaProgress team = GrietaProgress.of(player);
         ModNetwork.sendOpenStair(player, ModWorldGen.isGrieta(player.level()) ? team.openStairFloor() : -1);
     }
 
-    private static void syncAll(ServerLevel grieta) {
-        for (ServerPlayer p : grieta.players()) sync(p);
+    private static void syncAll(ServerLevel grieta, GrietaProgress team) {
+        for (ServerPlayer p : grieta.players()) if (GrietaProgress.of(p) == team) sync(p);
     }
 
     // ------------------------------------------------------------------ tick
 
     /** Se llama cada pocos ticks en La Grieta. */
     public static void tick(ServerLevel grieta) {
-        GrietaProgress team = GrietaProgress.get(grieta.getServer());
-        List<ServerPlayer> players = activePlayers(grieta);
+        // Cada torre con gente adentro, por separado
+        java.util.Set<GrietaProgress> teams = new java.util.LinkedHashSet<>();
+        for (ServerPlayer p : grieta.players()) teams.add(GrietaProgress.of(p));
+        for (GrietaProgress team : teams) tick(grieta, team);
+    }
+
+    private static void tick(ServerLevel grieta, GrietaProgress team) {
+        List<ServerPlayer> players = activePlayers(grieta, team);
         for (ServerPlayer p : players) {
+            // En la torre de otro equipo (lo sacaron estando desconectado, llego volando...): a la suya
+            if (!team.owns(p.getX())) {
+                toTeamTower(p);
+                continue;
+            }
             if (!team.members.contains(p.getUUID())) join(p);
             CorruptionRules.tickPlayer(p, team);
         }
@@ -230,7 +259,7 @@ public final class TowerManager {
                 enterFloor(grieta, team, floor, players);
             } else {
                 // Se quedo abajo, se colo arriba o tomo un atajo: al piso del equipo
-                Vec3 pos = TowerLayout.arrival(Math.max(1, team.floor));
+                Vec3 pos = team.arrival(Math.max(1, team.floor));
                 p.teleportTo(grieta, pos.x, pos.y, pos.z, p.getYRot(), p.getXRot());
                 if (floor > team.floor) {
                     p.displayClientMessage(Component.translatable("zombicity.tower.blocked").withStyle(ChatFormatting.DARK_RED), true);
@@ -247,28 +276,37 @@ public final class TowerManager {
         }
         if (team.spawned && !team.cleared) {
             // Si el piso no esta cargado no se puede contar (por ejemplo, justo al volver a conectarse)
-            if (!grieta.isPositionEntityTicking(BlockPos.containing(TowerLayout.arrival(team.floor)))) return;
+            if (!floorLoaded(grieta, team)) return;
             int alive = countAlive(grieta, team);
             if (Objectives.tick(grieta, team, players, alive)) floorCleared(grieta, team, players);
             else if (!team.bossFight) updateBar(grieta, team, alive);
-            else if (bar != null) {
-                bar.removeAllPlayers();
-                bar = null;
-            }
+            else hideBar(team);
         } else {
-            if (bar != null) {
-                bar.removeAllPlayers();
-                bar = null;
-            }
+            hideBar(team);
             // (por si el servidor se cerro a medio cruce de lava)
             if (!team.savedBlocks.isEmpty()) Objectives.restoreBlocks(grieta, team);
         }
     }
 
+    /**
+     * Las criaturas se cargan un poco despues que los bloques: si se contara antes, el piso pareceria vacio y se
+     * despejaria solo al volver a entrar al mundo.
+     */
+    static boolean floorLoaded(ServerLevel level, GrietaProgress team) {
+        int cx = team.originX() >> 4, r = (TowerLayout.R >> 4) + 1;
+        for (int x = -r; x < r; x++) {
+            for (int z = -r; z < r; z++) {
+                net.minecraft.world.level.ChunkPos cp = new net.minecraft.world.level.ChunkPos(cx + x, z);
+                if (!level.areEntitiesLoaded(cp.toLong()) || !level.isPositionEntityTicking(cp.getWorldPosition())) return false;
+            }
+        }
+        return true;
+    }
+
     private static void enterFloor(ServerLevel level, GrietaProgress team, int floor, List<ServerPlayer> players) {
-        removeExplorers(level);
-        currentTeamSize = Math.max(1, players.size());
-        if (team.corruption > 0) CorruptDecor.corruptFloor(level, floor);
+        removeExplorers(level, team);
+        team.teamSize = Math.max(1, players.size());
+        if (team.corruption > 0) CorruptDecor.corruptFloor(level, team, floor);
         team.floor = floor;
         team.cleared = false;
         team.spawned = true;
@@ -277,17 +315,22 @@ public final class TowerManager {
         com.zombicity.entity.boss.BossKind boss = beaten ? null : com.zombicity.entity.boss.BossKind.forFloor(floor);
         team.bossFight = boss != null;
         team.clearObjective();
-        FloorObjective objective = beaten || boss != null ? FloorObjective.KILL_ALL : FloorObjective.roll(level.random, floor);
-        FloorEvent event = beaten || boss != null || objective != FloorObjective.KILL_ALL ? FloorEvent.NONE : FloorEvent.roll(level.random, floor);
+        // Pisos tranquilos: los de tienda, el anterior a un jefe y los siguientes a uno especial son "mata a todos" y ya
+        boolean calm = team.calm > 0 || FloorObjective.isCalmFloor(floor);
+        FloorObjective objective = beaten || boss != null ? FloorObjective.KILL_ALL : FloorObjective.roll(level.random, floor, calm);
+        FloorEvent event = beaten || boss != null || objective != FloorObjective.KILL_ALL ? FloorEvent.NONE : FloorEvent.roll(level.random, floor, calm);
+        if (objective != FloorObjective.KILL_ALL || event != FloorEvent.NONE) team.calm = ModConfigs.i(ModConfigs.CALM_FLOORS);
+        else if (!beaten && team.calm > 0) team.calm--;
         team.event = event.ordinal();
         team.objective = objective.ordinal();
+        team.share = beaten ? 1.0F / team.teamSize : (float) (baseWave(floor) / (double) Math.max(1, teamWave(floor, team.teamSize)));
         team.waveSize = boss != null ? spawnBoss(level, team, boss, floor, players) : Objectives.start(level, team, floor, players, objective);
         team.setDirty();
         // Combos: el par del piso es la vida de todo lo que aparecio
         float waveHp = 0;
         for (UUID id : team.wave) if (level.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity l) waveHp += l.getMaxHealth();
-        com.zombicity.combo.ComboTracker.startFloor(players, waveHp);
-        syncAll(level);
+        com.zombicity.combo.ComboTracker.startFloor(team.slot, players, waveHp);
+        syncAll(level, team);
 
         for (ServerPlayer p : players) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(5, boss != null ? 60 : 30, 10));
@@ -333,21 +376,19 @@ public final class TowerManager {
         }
         team.event = 0;
         team.setDirty();
-        com.zombicity.combo.ComboTracker.finishFloor(players, floor);
+        com.zombicity.combo.ComboTracker.finishFloor(team.slot, players, floor);
+        GrietaTeams.get(level.getServer()).credit(team, floor, bossDown, team.corruption, players);
         for (ServerPlayer p : players) {
             if (floor == 25 || floor == 50 || floor == 75) com.zombicity.ModAdvancements.award(p, "floor_" + floor);
         }
         if (bossDown) bossDefeated(level, team, floor, players);
         if (bossDown && floor < TowerLayout.FLOORS) {
-            RiftWarps.ensure(level);
+            RiftWarps.ensure(level, team);
             Component warp = Component.translatable("zombicity.warp.unlocked", floor).withStyle(ChatFormatting.LIGHT_PURPLE);
             for (ServerPlayer p : players) p.displayClientMessage(warp, false);
         }
-        if (bar != null) {
-            bar.removeAllPlayers();
-            bar = null;
-        }
-        syncAll(level);
+        hideBar(team);
+        syncAll(level, team);
 
         Component msg = floor >= TowerLayout.FLOORS
                 ? Component.translatable("zombicity.tower.conquered").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
@@ -356,17 +397,17 @@ public final class TowerManager {
             level.playSound(null, p.blockPosition(), ModSounds.FLOOR_CLEARED.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             p.displayClientMessage(msg, false);
         }
-        if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, floor, firstTime, players);
+        if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, team, floor, firstTime, players);
     }
 
     // ------------------------------------------------------------------ zombis
 
-    /** Zombis frescos de un piso para UN jugador (el total se multiplica por jugadores). */
     /** Vida extra de los zombis por piso (de fabrica +4.5%: x5.5 en el piso 100). */
     public static double hpPerFloor() {
         return ModConfigs.d(ModConfigs.HP_PER_FLOOR);
     }
 
+    /** Zombis de un piso nuevo para UN jugador. */
     public static int baseWave(int floor) {
         return Math.min(ModConfigs.i(ModConfigs.WAVE_BASE) + floor, ModConfigs.i(ModConfigs.WAVE_MAX_PER_PLAYER));
     }
@@ -394,9 +435,6 @@ public final class TowerManager {
         int extra = corruption - 1;
         return 1.0D + ModConfigs.d(ModConfigs.CORRUPTION_HP) * corruption + ModConfigs.d(ModConfigs.CORRUPTION_HP_GROWTH) * extra * extra;
     }
-
-    /** Jugadores del equipo en el piso actual (para la vida de los zombis que salen en el). */
-    private static int currentTeamSize = 1;
 
     private static List<EntityType<? extends Zombie>> poolFor(int floor) {
         List<EntityType<? extends Zombie>> pool = new ArrayList<>(List.of(
@@ -486,7 +524,7 @@ public final class TowerManager {
     static Zombie spawnZombie(ServerLevel level, GrietaProgress team, int floor, List<ServerPlayer> players, @Nullable EntityType<? extends Zombie> type) {
         RandomSource random = level.random;
         FloorEvent event = FloorEvent.byId(team.event);
-        BlockPos pos = findSpawn(level, players, TowerLayout.floorBaseY(floor) + 1, random);
+        BlockPos pos = findSpawn(level, players, team.originX(), TowerLayout.floorBaseY(floor) + 1, random);
         if (pos == null) return null;
         if (type == null) {
             List<EntityType<? extends Zombie>> pool = poolFor(floor);
@@ -530,7 +568,7 @@ public final class TowerManager {
         com.zombicity.entity.boss.GrietaBoss boss = type.create(level);
         if (boss == null) return 0;
         double y = TowerLayout.floorBaseY(floor) + 1;
-        boss.moveTo(0.5D, y, -6.5D, 0.0F, 0.0F);
+        boss.moveTo(team.originX() + 0.5D, y, -6.5D, 0.0F, 0.0F);
         boss.setupForTeam(floor, Math.max(1, players.size()), team.corruption);
         level.addFreshEntity(boss);
         team.wave.add(boss.getUUID());
@@ -590,9 +628,9 @@ public final class TowerManager {
         team.corruption++;
         team.maxCleared = 0;
         team.setDirty();
-        CorruptDecor.corruptFloor(level, floor);
-        syncAll(level);
-        RiftWarps.ensure(level); // los atajos se apagan: la Grieta Corrupta se sube desde abajo
+        CorruptDecor.corruptFloor(level, team, floor);
+        syncAll(level, team);
+        RiftWarps.ensure(level, team); // los atajos se apagan: la Grieta Corrupta se sube desde abajo
         Component ng = Component.translatable("zombicity.ngplus.start", team.corruption).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
         for (ServerPlayer p : players) {
             p.displayClientMessage(ng, false);
@@ -603,7 +641,7 @@ public final class TowerManager {
     /** Evento del piso actual (solo cuenta para los zombis de ese piso). */
     public static FloorEvent eventFor(Entity zombie) {
         if (zombie.level().getServer() == null) return FloorEvent.NONE;
-        GrietaProgress team = GrietaProgress.get(zombie.level().getServer());
+        GrietaProgress team = GrietaProgress.at(zombie);
         if (zombie.getPersistentData().getInt(TAG_FLOOR) != team.floor) return FloorEvent.NONE;
         return FloorEvent.byId(team.event);
     }
@@ -662,17 +700,19 @@ public final class TowerManager {
         // Vida: +4.5% por piso, y segun la dificultad (x0.8 facil, x1.3 dificil)
         AttributeInstance health = zombie.getAttribute(Attributes.MAX_HEALTH);
         double diff = difficultyHealth(zombie.level().getDifficulty());
-        int corruption = zombie.level().getServer() == null ? 0 : GrietaProgress.get(zombie.level().getServer()).corruption;
-        double team = ModWorldGen.isGrieta(zombie.level()) ? teamHealth(floor, currentTeamSize) : 1.0D;
+        GrietaProgress owner = GrietaProgress.at(zombie);
+        int corruption = owner.corruption;
+        double team = ModWorldGen.isGrieta(zombie.level()) ? teamHealth(floor, owner.teamSize) : 1.0D;
         double hpBonus = (1.0D + (floor - 1) * hpPerFloor()) * diff * team
                 * corruptionHealth(corruption) - 1.0D;
         if (health != null && Math.abs(hpBonus) > 1.0E-4) {
             health.addPermanentModifier(new AttributeModifier(HEALTH_ID, "Grieta floor health", hpBonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
-        // Dano: +3% por piso
+        // Dano: +3% por piso (y la corrupcion, que tambien cuenta en el piso 1)
+        double dmgBonus = (floor - 1) * ModConfigs.d(ModConfigs.DAMAGE_PER_FLOOR) + corruption * ModConfigs.d(ModConfigs.CORRUPTION_DAMAGE);
         AttributeInstance damage = zombie.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (damage != null && floor > 1) {
-            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", (floor - 1) * ModConfigs.d(ModConfigs.DAMAGE_PER_FLOOR) + corruption * ModConfigs.d(ModConfigs.CORRUPTION_DAMAGE), AttributeModifier.Operation.MULTIPLY_BASE));
+        if (damage != null && dmgBonus > 0) {
+            damage.addPermanentModifier(new AttributeModifier(DAMAGE_ID, "Grieta floor damage", dmgBonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         // Armadura (+1 cada 8 pisos) y aguante a los empujones (hasta 40%)
         AttributeInstance armor = zombie.getAttribute(Attributes.ARMOR);
@@ -695,20 +735,21 @@ public final class TowerManager {
         if (!isWaveEntity(summoner)) return;
         int floor = summoner.getPersistentData().getInt(TAG_FLOOR);
         prepare(summon, floor);
-        GrietaProgress team = GrietaProgress.get(level.getServer());
+        GrietaProgress team = GrietaProgress.at(summoner);
         if (team.spawned && !team.cleared && team.floor == floor) {
             team.wave.add(summon.getUUID());
             team.waveSize++;
-            com.zombicity.combo.ComboTracker.addToPar(summon.getMaxHealth());
+            com.zombicity.combo.ComboTracker.addToPar(team.slot, summon.getMaxHealth());
             team.setDirty();
         }
     }
 
     @Nullable
-    static BlockPos findSpawn(ServerLevel level, List<ServerPlayer> players, int y, RandomSource random) {
+    static BlockPos findSpawn(ServerLevel level, List<ServerPlayer> players, int originX, int y, RandomSource random) {
         for (int attempt = 0; attempt < 40; attempt++) {
             int x = random.nextInt(33) - 16, z = random.nextInt(33) - 16;
             if (x * x + z * z > 16 * 16) continue;
+            x += originX;
             BlockPos pos = new BlockPos(x, y, z);
             boolean tooClose = false;
             for (ServerPlayer p : players) {
@@ -736,12 +777,12 @@ public final class TowerManager {
     }
 
     /** Quita los zombis y exploradores de la subida. */
-    private static void removeWaveEntities(MinecraftServer server) {
+    private static void removeWaveEntities(MinecraftServer server, GrietaProgress team) {
         ServerLevel level = server.getLevel(ModWorldGen.LA_GRIETA);
         if (level == null) return;
         List<Entity> toRemove = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
-            if (isWaveEntity(e) || e instanceof com.zombicity.entity.SealKeeper) toRemove.add(e);
+            if (team.owns(e.getX()) && (isWaveEntity(e) || e instanceof com.zombicity.entity.SealKeeper)) toRemove.add(e);
         }
         toRemove.forEach(e -> {
             leaveEmpoweredTeam(e);
@@ -749,29 +790,42 @@ public final class TowerManager {
         });
     }
 
-    private static void removeExplorers(ServerLevel level) {
+    /**
+     * Restos de una subida que ya termino, guardados en una parte de la torre que no estaba cargada cuando se limpio:
+     * al cargarse se borran (si no, un zombi viejo se quedaba en un piso que ya nadie cuenta).
+     */
+    public static boolean isLeftover(Entity e) {
+        boolean keeper = e instanceof com.zombicity.entity.SealKeeper;
+        if (!keeper && !isWaveEntity(e)) return false;
+        GrietaProgress team = GrietaProgress.at(e);
+        if (!team.owns(e.getX())) return false;
+        if (keeper) return team.cleared || !e.getUUID().equals(team.objEntity);
+        if (e.getPersistentData().getInt(TAG_FLOOR) != team.floor) return true;
+        return !(e instanceof ExplorerEntity) && team.cleared;
+    }
+
+    private static void removeExplorers(ServerLevel level, GrietaProgress team) {
         List<Entity> toRemove = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
-            if ((e instanceof ExplorerEntity && isWaveEntity(e)) || e instanceof com.zombicity.entity.SealKeeper) toRemove.add(e);
+            if (team.owns(e.getX()) && ((e instanceof ExplorerEntity && isWaveEntity(e)) || e instanceof com.zombicity.entity.SealKeeper)) toRemove.add(e);
         }
         toRemove.forEach(Entity::discard);
     }
 
     // ------------------------------------------------------------------ tienda
 
-    private static void spawnExplorer(ServerLevel level, int floor, boolean open, List<ServerPlayer> players) {
+    private static void spawnExplorer(ServerLevel level, GrietaProgress team, int floor, boolean open, List<ServerPlayer> players) {
         ExplorerEntity explorer = ModEntities.EXPLORER.get().create(level);
         if (explorer == null) return;
-        Vec3 pos = TowerLayout.shopkeeper(floor);
+        Vec3 pos = team.shopkeeper(floor);
         explorer.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
         ShopType type = ShopType.forFloor(floor);
         int tier = com.zombicity.menu.ShopCatalog.tierForFloor(floor);
         explorer.setup(type, open, tier);
         explorer.setStockSeed(level.random.nextInt());
-        // A veces trae una espada de La Grieta: depende del nivel, la dificultad y la suerte del equipo
-        float luck = 0.0F;
-        for (ServerPlayer p : players) luck = Math.max(luck, p.getLuck());
-        explorer.setSpecial(com.zombicity.menu.SwordRoll.roll(level.random, type, tier, level.getDifficulty(), luck));
+        // A veces trae espadas de La Grieta: una tirada por jugador, cada quien con su suerte (la de uno no se la lleva otro)
+        explorer.setRollsPerPlayer(true);
+        for (ServerPlayer p : players) explorer.rollFor(p);
         explorer.getPersistentData().putBoolean(TAG_WAVE, true);
         explorer.getPersistentData().putInt(TAG_FLOOR, floor);
         level.addFreshEntity(explorer);
@@ -780,11 +834,15 @@ public final class TowerManager {
         Component msg = Component.translatable(open ? "zombicity.shop.arrived" : "zombicity.shop.arrived_closed",
                 explorer.shopName()).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer p : players) p.displayClientMessage(msg, false);
-        com.zombicity.menu.SwordRoll.Special special = explorer.getSpecial();
-        if (special.present()) {
-            Component rumor = Component.translatable("zombicity.shop.sword_rumor", special.type().stack().getHoverName())
-                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
-            for (ServerPlayer p : players) p.displayClientMessage(rumor, false);
+        boolean any = false;
+        for (ServerPlayer p : players) {
+            com.zombicity.menu.SwordRoll.Special special = explorer.getSpecial(p.getUUID());
+            if (!special.present()) continue;
+            any = true;
+            p.displayClientMessage(Component.translatable(players.size() > 1 ? "zombicity.shop.sword_rumor_you" : "zombicity.shop.sword_rumor",
+                    special.type().stack().getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC), false);
+        }
+        if (any) {
             level.playSound(null, BlockPos.containing(pos), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.5F, 0.5F);
         }
     }
@@ -792,11 +850,12 @@ public final class TowerManager {
     // ------------------------------------------------------------------ barra
 
     private static void updateBar(ServerLevel level, GrietaProgress team, int alive) {
-        if (bar == null) {
-            bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+        if (team.bar == null) {
+            team.bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         }
+        ServerBossEvent bar = team.bar;
         for (ServerPlayer p : level.players()) {
-            if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
+            if (GrietaProgress.of(p) == team && !bar.getPlayers().contains(p)) bar.addPlayer(p);
         }
         int total = Math.max(team.waveSize, alive);
         FloorObjective objective = FloorObjective.byId(team.objective);

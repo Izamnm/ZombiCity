@@ -51,10 +51,20 @@ public enum FloorObjective {
         return floor % 10 == 0 && floor < TowerLayout.FLOORS && BossKind.forFloor(floor) == null;
     }
 
-    public static FloorObjective roll(RandomSource random, int floor) {
+    /**
+     * Pisos que siempre son normales, sin evento ni objetivo: los de tienda (para llegar tranquilo a comprar)
+     * y el de antes de un jefe. Los minijefes no cuentan: siempre salen en su piso.
+     */
+    public static boolean isCalmFloor(int floor) {
+        return TowerLayout.isShopFloor(floor) || BossKind.forFloor(floor + 1) != null;
+    }
+
+    /** {@code calm}: toca un piso tranquilo (solo el minijefe se lo salta). */
+    public static FloorObjective roll(RandomSource random, int floor, boolean calm) {
         if (forced != null) return forced;
         if (!enabled) return KILL_ALL;
         if (isMiniBossFloor(floor)) return ModConfigs.b(ModConfigs.MINI_BOSSES) ? MINIBOSS : KILL_ALL;
+        if (calm) return KILL_ALL;
         if (floor < 3 || floor >= TowerLayout.FLOORS || BossKind.forFloor(floor) != null) return KILL_ALL;
         if (random.nextFloat() >= ModConfigs.d(ModConfigs.OBJECTIVE_CHANCE)) return KILL_ALL;
         FloorObjective[] options = floor >= 8 ? new FloorObjective[]{SURVIVE, ESCORT, ELITES, LAVA} : new FloorObjective[]{SURVIVE, ESCORT, ELITES};

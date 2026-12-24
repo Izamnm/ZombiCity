@@ -67,6 +67,24 @@ public final class GrietaEvents {
         }
     }
 
+    /**
+     * Vaciar o llenar un cubo no pasa por "poner bloque": sin esto, un cubo de agua apagaba el cruce de lava
+     * y con uno vacio se podia sacar la lava.
+     */
+    @SubscribeEvent
+    public static void onBucket(net.minecraftforge.event.entity.player.FillBucketEvent event) {
+        if (protects(event.getLevel(), event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Los zombis de la subida, los jefes y el explorador no se suben a botes ni vagonetas (quedaban atrapados). */
+    @SubscribeEvent
+    public static void onMount(net.minecraftforge.event.entity.EntityMountEvent event) {
+        if (!event.isMounting() || event.getLevel().isClientSide || !ModWorldGen.isGrieta(event.getLevel())) return;
+        Entity rider = event.getEntityMounting();
+        if (rider instanceof net.minecraft.world.entity.Mob mob && (com.zombicity.tower.TowerManager.isWaveEntity(mob)
+                || mob instanceof com.zombicity.entity.boss.GrietaBoss || mob instanceof com.zombicity.entity.ExplorerEntity)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (ModConfigs.PROTECT_GRIETA.get() && ModWorldGen.isGrieta(event.getLevel())) {
@@ -85,7 +103,7 @@ public final class GrietaEvents {
             return;
         }
         int floor = TowerLayout.floorAt(player.getY());
-        double dx = player.getX(), dz = player.getZ();
+        double dx = TowerLayout.localX(player.getX()), dz = player.getZ();
         boolean insideTower = dx * dx + dz * dz <= (TowerLayout.R + 1) * (TowerLayout.R + 1);
         if (!insideTower || floor < 1) floor = 0;
         if (floor == data.getInt(TAG_FLOOR)) return;

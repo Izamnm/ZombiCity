@@ -40,12 +40,28 @@ public final class ComboTracker {
         /** Rango con el que termino el ultimo piso (null si aun no termina ninguno). */
         public Rank lastRank;
         long lastHit = -1000;
+        /** Torre en la que sube (cada equipo tiene su par). */
+        int slot;
+    }
+
+    /** El par del piso de un equipo. */
+    private static final class Par {
+        float totalHp;
+        boolean done = true;
+        int teamSize = 1;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
-    private static float totalHp;
-    private static boolean floorDone = true;
-    private static int teamSize = 1;
+    private static final Map<Integer, Par> PARS = new HashMap<>();
+
+    private static Par par(int slot) {
+        return PARS.computeIfAbsent(slot, s -> new Par());
+    }
+
+    /** Entra a la subida de un equipo (tambien a medio piso: cuenta contra el par de ese equipo). */
+    public static void join(ServerPlayer player, com.zombicity.tower.GrietaProgress team) {
+        state(player).slot = team.slot;
+    }
 
     private ComboTracker() {}
 
@@ -59,19 +75,22 @@ public final class ComboTracker {
     }
 
     public static float ratio(State s) {
-        float par = totalHp / Math.max(1, teamSize);
+        Par floor = par(s.slot);
+        float par = floor.totalHp / Math.max(1, floor.teamSize);
         return par <= 0 ? 0 : s.points / par;
     }
 
     // ------------------------------------------------------------------ pisos
 
     /** Empieza un piso: se reinician los puntos y se calcula el par con la vida de todo lo que aparecio. */
-    public static void startFloor(List<ServerPlayer> players, float waveHp) {
-        totalHp = waveHp;
-        floorDone = false;
-        teamSize = Math.max(1, players.size());
+    public static void startFloor(int slot, List<ServerPlayer> players, float waveHp) {
+        Par par = par(slot);
+        par.totalHp = waveHp;
+        par.done = false;
+        par.teamSize = Math.max(1, players.size());
         for (ServerPlayer p : players) {
             State s = state(p);
+            s.slot = slot;
             s.points = 0;
             s.combo = 0;
             s.maxCombo = 0;
@@ -81,22 +100,19 @@ public final class ComboTracker {
     }
 
     /** Un nigromante invoco mas: el par crece. */
-    public static void addToPar(float hp) {
-        if (!floorDone) totalHp += hp;
-    }
-
-    /** Piso despejado: a cada uno su rango. */
-    public static void finishFloor(List<ServerPlayer> players) {
-        finishFloor(players, 0);
+    public static void addToPar(int slot, float hp) {
+        Par par = par(slot);
+        if (!par.done) par.totalHp += hp;
     }
 
     /**
      * Piso despejado: a cada uno su rango. Con S o S+ (si esta prendido en la configuracion) unos pocos pedazos
      * de mas: un 10% / 20% de lo que vale el piso.
      */
-    public static void finishFloor(List<ServerPlayer> players, int floor) {
-        if (totalHp <= 0 || floorDone) return;
-        floorDone = true;
+    public static void finishFloor(int slot, List<ServerPlayer> players, int floor) {
+        Par par = par(slot);
+        if (par.totalHp <= 0 || par.done) return;
+        par.done = true;
         for (ServerPlayer p : players) {
             State s = state(p);
             Rank rank = Rank.forRatio(ratio(s));
@@ -125,8 +141,7 @@ public final class ComboTracker {
 
     public static void reset() {
         STATES.clear();
-        totalHp = 0;
-        floorDone = true;
+        PARS.clear();
     }
 
     // ------------------------------------------------------------------ golpes
