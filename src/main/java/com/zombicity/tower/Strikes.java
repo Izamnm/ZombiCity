@@ -35,7 +35,13 @@ public final class Strikes {
 
     public static void add(ServerLevel level, Vec3 pos, float radius, int delay, float damage, int color, Style style,
                            @Nullable Entity owner, @Nullable Consumer<Player> extra) {
-        RuneCircle.spawn(level, pos.x, pos.y + 0.02D, pos.z, radius, color, delay + 6);
+        add(level, pos, radius, delay, damage, color, style, owner, true, extra);
+    }
+
+    /** {@code telegraph}: false si el aviso lo dibuja otro (un anillo entero, por ejemplo). */
+    public static void add(ServerLevel level, Vec3 pos, float radius, int delay, float damage, int color, Style style,
+                           @Nullable Entity owner, boolean telegraph, @Nullable Consumer<Player> extra) {
+        if (telegraph) RuneCircle.spawn(level, pos.x, pos.y + 0.02D, pos.z, radius, color, delay + 6);
         PENDING.add(new Strike(level, pos, radius, damage, color, style, owner, extra, new int[]{delay}));
     }
 
@@ -66,29 +72,29 @@ public final class Strikes {
         float r = s.radius();
         int c = s.color();
         DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F), 1.6F);
-        level.sendParticles(dust, p.x, p.y + 0.4D, p.z, 12, r * 0.45D, 0.3D, r * 0.45D, 0.0D);
+        com.zombicity.fx.Particles.send(level, dust, p.x, p.y + 0.4D, p.z, 12, r * 0.45D, 0.3D, r * 0.45D, 0.0D);
         switch (s.style()) {
             case FIRE -> {
-                level.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.3D, p.z, 14, r * 0.4D, 0.4D, r * 0.4D, 0.03D);
-                level.sendParticles(ParticleTypes.LAVA, p.x, p.y + 0.3D, p.z, 3, r * 0.3D, 0.1D, r * 0.3D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, p.x, p.y + 0.3D, p.z, 14, r * 0.4D, 0.4D, r * 0.4D, 0.03D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, p.x, p.y + 0.3D, p.z, 3, r * 0.3D, 0.1D, r * 0.3D, 0.0D);
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.7F, 0.8F);
             }
             case FROST -> {
-                level.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y + 0.4D, p.z, 16, r * 0.45D, 0.4D, r * 0.45D, 0.02D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, p.x, p.y + 0.4D, p.z, 16, r * 0.45D, 0.4D, r * 0.45D, 0.02D);
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.6F, 1.4F);
             }
             case SHADOW -> {
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y + 0.4D, p.z, 14, r * 0.4D, 0.4D, r * 0.4D, 0.05D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, p.x, p.y + 0.4D, p.z, 14, r * 0.4D, 0.4D, r * 0.4D, 0.05D);
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.5F, 0.6F);
             }
             case SLAM -> {
-                level.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y + 0.3D, p.z, 2, r * 0.3D, 0.0D, r * 0.3D, 0.0D);
-                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y + 0.2D, p.z, 6, r * 0.4D, 0.0D, r * 0.4D, 0.01D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, p.x, p.y + 0.3D, p.z, 2, r * 0.3D, 0.0D, r * 0.3D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y + 0.2D, p.z, 6, r * 0.4D, 0.0D, r * 0.4D, 0.01D);
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8F, 0.7F);
             }
             case BLAST -> {
-                level.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y + 0.5D, p.z, 1, 0, 0, 0, 0);
-                level.sendParticles(ParticleTypes.WITCH, p.x, p.y + 0.5D, p.z, 10, r * 0.4D, 0.3D, r * 0.4D, 0.02D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, p.x, p.y + 0.5D, p.z, 1, 0, 0, 0, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.WITCH, p.x, p.y + 0.5D, p.z, 10, r * 0.4D, 0.3D, r * 0.4D, 0.02D);
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.3F);
             }
         }

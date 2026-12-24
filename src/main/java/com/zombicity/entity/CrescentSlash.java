@@ -78,7 +78,7 @@ public class CrescentSlash extends Entity {
             return;
         }
         float w = halfWidth();
-        server.sendParticles(RED, getX(), getY(), getZ(), 3, w * 0.5D, 0.3D, w * 0.5D, 0);
+        com.zombicity.fx.Particles.send(server, RED, getX(), getY(), getZ(), 3, w * 0.5D, 0.3D, w * 0.5D, 0);
         Entity ownerEntity = owner == null ? null : server.getEntity(owner);
         for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(w, 1.4D, w),
                 e -> RiftSwordItem.isFoe(e, ownerEntity))) {
@@ -86,7 +86,7 @@ public class CrescentSlash extends Entity {
             e.invulnerableTime = 0;
             e.hurt(ownerEntity instanceof Player p ? damageSources().playerAttack(p) : damageSources().magic(), damage);
             if (isBig()) e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
-            server.sendParticles(RED, e.getX(), e.getY(0.6D), e.getZ(), 15, 0.3D, 0.4D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(server, RED, e.getX(), e.getY(0.6D), e.getZ(), 15, 0.3D, 0.4D, 0.3D, 0);
         }
     }
 

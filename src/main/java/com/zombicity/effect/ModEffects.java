@@ -45,7 +45,7 @@ public final class ModEffects {
         if (!e.hasEffect(INVULNERABLE.get()) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         event.setCanceled(true);
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.ENCHANTED_HIT, e.getX(), e.getY(0.6D), e.getZ(), 8, 0.4D, 0.5D, 0.4D, 0.2D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.ENCHANTED_HIT, e.getX(), e.getY(0.6D), e.getZ(), 8, 0.4D, 0.5D, 0.4D, 0.2D);
             level.playSound(null, e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
                     net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.6F);
         }
@@ -72,7 +72,7 @@ public final class ModEffects {
             double a = e.tickCount * 0.5D;
             for (int i = 0; i < 3; i++) {
                 double ang = a + i * Math.PI * 2 / 3;
-                level.sendParticles(GOLD, e.getX() + Math.cos(ang) * 0.8D, e.getY() + 0.2D + (e.tickCount % 20) * 0.09D,
+                com.zombicity.fx.Particles.send(level, GOLD, e.getX() + Math.cos(ang) * 0.8D, e.getY() + 0.2D + (e.tickCount % 20) * 0.09D,
                         e.getZ() + Math.sin(ang) * 0.8D, 1, 0, 0, 0, 0);
             }
         }

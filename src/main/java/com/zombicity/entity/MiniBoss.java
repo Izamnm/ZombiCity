@@ -184,7 +184,7 @@ public class MiniBoss extends Zombie {
         Variant v = variant();
         if (tickCount % 3 == 0) {
             int c = v.color;
-            level.sendParticles(new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255F, ((c >> 8) & 255) / 255F, (c & 255) / 255F), 1.4F),
+            com.zombicity.fx.Particles.send(level, new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255F, ((c >> 8) & 255) / 255F, (c & 255) / 255F), 1.4F),
                     getX(), getY(0.6D), getZ(), 2, 0.5D, 0.7D, 0.5D, 0.0D);
         }
         if (casting > 0) {
@@ -234,7 +234,7 @@ public class MiniBoss extends Zombie {
                 for (int i = 1; i <= (int) (len / 1.8D); i++) {
                     Vec3 p = from.add(dir.scale(i * 1.8D));
                     Strikes.add(level, p, 1.4F, 20 + i, strikeDamage(), v.color, Strikes.Style.SHADOW, this,
-                            pl -> pl.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false)));
+                            pl -> com.zombicity.fx.Particles.darkness(pl, 40, false));
                 }
                 dashTarget = from.add(dir.scale(len));
                 level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 0.8F, 1.6F);
@@ -259,10 +259,12 @@ public class MiniBoss extends Zombie {
                 for (int ring = 0; ring < 3; ring++) {
                     double r = 3.0D + ring * 3.0D;
                     int n = (int) Math.round(r * 1.6D);
+                    // un solo anillo dibujado por onda
+                    RuneCircle.spawnRing(level, c.x, c.y, c.z, (float) r, 3.0F, v.color, 18 + ring * 10 + 6, 0.0F, 0.0F);
                     for (int i = 0; i < n; i++) {
                         double a = Math.PI * 2 * i / n + ring * 0.4D;
                         Vec3 q = c.add(Math.cos(a) * r, 0, Math.sin(a) * r);
-                        Strikes.add(level, q, 1.5F, 18 + ring * 10, strikeDamage() * 0.8F, v.color, Strikes.Style.FROST, this,
+                        Strikes.add(level, q, 1.5F, 18 + ring * 10, strikeDamage() * 0.8F, v.color, Strikes.Style.FROST, this, false,
                                 pl -> {
                                     pl.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
                                     pl.setTicksFrozen(Math.max(pl.getTicksFrozen(), 160));
@@ -281,15 +283,15 @@ public class MiniBoss extends Zombie {
             Vec3 from = position();
             teleportTo(dashTarget.x, getY(), dashTarget.z);
             if (!level.noCollision(this)) teleportTo(from.x, from.y, from.z);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(0.5D), getZ(), 20, 0.5D, 0.8D, 0.5D, 0.1D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, getX(), getY(0.5D), getZ(), 20, 0.5D, 0.8D, 0.5D, 0.1D);
             level.playSound(null, blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.0F, 0.6F);
             dashTarget = null;
         }
         if (v == Variant.PYRO && casting % 5 == 0) {
-            level.sendParticles(ParticleTypes.FLAME, getX(), getY(1.2D), getZ(), 6, 0.4D, 0.4D, 0.4D, 0.05D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, getX(), getY(1.2D), getZ(), 6, 0.4D, 0.4D, 0.4D, 0.05D);
         }
         if (v == Variant.FROST && casting % 5 == 0) {
-            level.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY(1.0D), getZ(), 8, 0.6D, 0.6D, 0.6D, 0.05D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, getX(), getY(1.0D), getZ(), 8, 0.6D, 0.6D, 0.6D, 0.05D);
         }
     }
 

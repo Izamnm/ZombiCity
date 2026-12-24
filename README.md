@@ -241,6 +241,102 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
 
+## Pisos con objetivo, minijefes, configuración y accesibilidad (v0.12)
+
+### Pisos con objetivo
+Desde el piso 3, cada piso normal tiene un 35 % de traer un objetivo distinto a "mata a todos". En la barra de arriba se ve el objetivo y cuánto falta. Al cumplirlo, los zombis que queden se esfuman y cada jugador cobra pedazos extra.
+
+| Objetivo | Qué hay que hacer | Pedazos extra |
+|---|---|---|
+| **Sobrevive** | Aguanta 60 s mientras los zombis no paran de llegar | 4 + piso/2 |
+| **Protege al Guardián del Sello** | Un guardián azul queda en el centro 45 s. Algunos zombis van solo por él (le hacen la mitad de daño y se cura si lo dejan en paz). Si muere, el piso pasa a "mata a todos" con una oleada extra | 4 + piso/2 |
+| **Caza élites** | 3 zombis élite (dorados, el doble de vida, con nombre). Mátalos y el piso queda despejado | 4 + piso/2 |
+| **Cruza la lava** (desde el piso 8) | El centro del piso se llena de lava con piedras para cruzar. Párate 1 s sobre cada una de las 3 runas. Salen chorros de fuego hacia ti y alrededor de las runas | ×1.5 |
+
+La lava se queda dentro del piso: tiene un borde de piedra negra y todos los bloques se guardan y se restauran al terminar, al morir o al reiniciar el servidor.
+
+### Minijefes (pisos 10, 20, 30... menos los de jefe)
+Un zombi gigante con su propia barra, su skin, ojos que brillan y un ataque propio. Da el doble de pedazos que un objetivo, más 25 al morir.
+
+| Minijefe | Pisos | Ataque |
+|---|---|---|
+| **Verdugo** (rojo) | 10, 60 | Salta y aplasta: te lanza al aire si estás cerca |
+| **Acechadora** (morada) | 20, 70 | Una línea de sombras y después se lanza hacia ti, con oscuridad |
+| **Pirómano** (naranja) | 30, 80 | Círculos de fuego alrededor de cada jugador |
+| **Gélido** (celeste) | 40, 90 | 3 anillos de escarcha que se abren: lentitud y congelación |
+
+Con menos de la mitad de vida se enoja y ataca más seguido.
+
+### La Grieta Corrupta cambia las reglas
+Cada nivel de corrupción suma una regla (se anuncian al entrar al piso 1):
+1. **Los zombis explotan al morir**: queda un círculo morado; sal de ahí en 1 s.
+2. **Sin regeneración natural**: el hambre nunca pasa de 8.5 muslos; cúrate con pociones y runas.
+3. **Los jefes empiezan en su fase 2.**
+4. **Zombis potenciados de dos en dos.**
+5. **Zombis más rápidos** (+15 % por cada nivel desde el 5).
+
+La vida de los zombis en la Corrupta ahora crece un poco más por nivel (×1.5, ×2.25, ×3.5, ×5.25...). Así, con los atributos al doble, el nivel 2 no resulta más fácil que el 1.
+
+### Rango S y S+: bonus pequeño
+Con S o S+ al terminar un piso cobras un 10 % o un 20 % extra de pedazos (de lo que suelta una oleada de ese piso). Se puede quitar en la configuración.
+
+### Balance revisado (simulación de las pruebas automáticas)
+"Golpes" = golpes de un jugador con fuerza al máximo y la mejor espada que se puede tener en ese piso. Los niveles 1, 2 y 3 son de la Corrupta, con los atributos al doble después del primero.
+
+| Piso | Corrupción | Zombi normal | Bruto | Zombis 1 jugador / 4 jugadores |
+|---|---|---|---|---|
+| 1 | 0 | 3 golpes | 12 | 5 / 15 |
+| 50 | 0 | 2 | 9 | 24 / 48 |
+| 100 | 0 | 3 | 10 | 24 / 48 |
+| 100 | 1 | 4 | 15 | 24 / 48 |
+| 100 | 2 | 3 | 9 | 24 / 48 |
+| 100 | 3 | 5 | 14 | 24 / 48 |
+
+Con 4 jugadores hay más zombis (hasta 48) y cada uno tiene ×2 de vida. Por jugador hay casi lo mismo que jugando solo, así que no se vuelve demasiado fácil.
+
+### Archivo de configuración
+Todos los números importantes se pueden cambiar sin tocar el código:
+- **De cada mundo / servidor** (lo cambia el dueño): `saves/<mundo>/serverconfig/zombicity-server.toml` (en un servidor, `world/serverconfig/zombicity-server.toml`). Ahí están:
+  - vida y daño de los zombis por piso, tamaño de las oleadas, escala por jugador, potenciados;
+  - probabilidad de eventos y objetivos, segundos de "sobrevive" y "protege", minijefes sí/no y su vida;
+  - vida y daño extra de la Corrupta, sus reglas sí/no;
+  - precios (multiplicador), pedazos (multiplicador), cuántos zombis hacen falta para el corazón seguro;
+  - umbrales de los rangos y el bonus de S/S+.
+
+  Para que todos tus mundos nuevos usen tus números, copia ese archivo a `defaultconfigs/`.
+- **De cada jugador**: `config/zombicity-client.toml`, o en el juego: *Mods → La Grieta → Config*. Son las opciones de accesibilidad.
+- `config/zombicity-common.toml`: las de siempre (proteger la Grieta, mostrar el piso, keepInventory).
+
+### Accesibilidad (Mods → La Grieta → Config)
+- **Menos destellos**: sin destellos del cielo por los rayos, y el brillo de la S/S+ y el destello del Corte Dimensional ya no parpadean.
+- **Oscuridad suave**: el evento de oscuridad, la Sombra y la Acechadora ya no hacen "latir" la pantalla. En su lugar hay una niebla quieta a 12 bloques.
+- **Menos partículas**: el servidor te manda solo un cuarto de las partículas del mod, y las motas de la Corrupta casi desaparecen. También ayuda en PCs lentas.
+
+### Rendimiento
+- El Juicio del Sol del Faraón dibujaba ~100 círculos por anillo. Ahora cada anillo es **un solo anillo 3D** con su hueco seguro.
+- La erupción del Coloso usa la mitad de círculos y los anillos del Gélido son uno por anillo.
+- Ninguna llamada manda más de 80 partículas a la vez, y solo a los jugadores que están a menos de 64 bloques.
+
+### JEI (opcional)
+Si tienes **Just Enough Items** instalado aparecen:
+- **Forja de la Grieta**: cada espada de I→II y II→III, con su precio en pedazos y la esencia de jefe.
+- **Portal a La Grieta**: el ritual paso a paso.
+- Información de los objetos que no salen de una receta: corazón, cerebro, pedazos, esencia, runas, pociones y espadas.
+
+Sin JEI el mod funciona igual. (Se compila contra la API oficial de JEI para 1.20.1, copiada en `libs/jei-api` con su licencia MIT. No va dentro del jar.)
+
+### Servidor dedicado y comando de administrador
+El mod se probó en un **servidor Forge 47.3.0 dedicado de verdad**, con el jar, y un cliente conectado (capturas `srv_*`).
+
+Para probar o grabar en un servidor hay un comando para operadores (nivel 2):
+
+```
+/lagrieta piso <1-100>        lleva al equipo a ese piso
+/lagrieta objetivo <tipo>     survive, escort, elites, lava, miniboss, kill_all o azar
+/lagrieta corrupcion <0-20>   nivel de Grieta Corrupta
+/lagrieta estado              piso, corrupción, objetivo, jugadores y zombis
+```
+
 ## Combos, lore y la Grieta Corrupta morada (v0.11)
 
 El mod ahora se llama **La Grieta** en Minecraft (lista de mods, pestaña creativa, controles y logros).
@@ -413,6 +509,8 @@ de la tienda (tipo, nivel, dificultad y suerte, compra única), la dificultad nu
 Desde v0.9 también: el Faraón en el piso 25 (barra, botín, piso despejado), la Sombra en la azotea al aire libre,
 que un bloque celeste lastime al caer, el botín de la Sombra, la Nueva partida+ (zombis más fuertes y doble de pedazos),
 la forja I→III, todas las pociones (y el estante de los exploradores), el límite de los necrófagos, el piso del tesoro, el ladrón, la penalización al morir y rescatar el alma.
+Desde v0.12 también: los 5 objetivos de piso (sobrevive, guardián que muere, élites, lava que no se sale del piso, minijefe del piso 10), las reglas de la Corrupta,
+la configuración (precios ×2, valores por defecto), el bonus de rango, las partículas reducidas, la oscuridad suave y una simulación de balance por piso, corrupción y número de jugadores.
 
 ## Compilar
 Necesitas Java 17.

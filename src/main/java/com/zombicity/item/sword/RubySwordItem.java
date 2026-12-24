@@ -41,7 +41,7 @@ public class RubySwordItem extends RiftSwordItem {
                 int hits = now - data.getLong(TAG_LAST) <= COMBO_WINDOW ? data.getInt(TAG_HITS) + 1 : 1;
                 data.putLong(TAG_LAST, now);
                 data.putInt(TAG_HITS, hits);
-                level.sendParticles(RUBY, target.getX(), target.getY(target.getBbHeight() > 1 ? 0.6 : 0.5), target.getZ(),
+                com.zombicity.fx.Particles.send(level, RUBY, target.getX(), target.getY(target.getBbHeight() > 1 ? 0.6 : 0.5), target.getZ(),
                         6 * hits, target.getBbWidth() * 0.4, target.getBbHeight() * 0.3, target.getBbWidth() * 0.4, 0.0D);
                 if (hits >= (level(stack) >= 3 ? COMBO - 1 : COMBO)) {
                     RubyCrystal.encase(level, target, ENCASE_TICKS);

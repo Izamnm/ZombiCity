@@ -46,7 +46,7 @@ public class RubyBurst extends Entity {
         level.addFreshEntity(burst);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.6F, 0.6F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.9F, 1.4F);
-        level.sendParticles(RUBY, c.x, c.y, c.z, 60, 1.2D, 1.0D, 1.2D, 0.0D);
+        com.zombicity.fx.Particles.send(level, RUBY, c.x, c.y, c.z, 60, 1.2D, 1.0D, 1.2D, 0.0D);
     }
 
     public static void explode(ServerLevel level, LivingEntity center, Player player) {
@@ -69,10 +69,10 @@ public class RubyBurst extends Entity {
         level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6F, 0.6F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.9F, 1.4F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.5F, 0.7F);
-        level.sendParticles(RUBY, c.x, c.y, c.z, 60, 1.2D, 1.0D, 1.2D, 0.0D);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
+        com.zombicity.fx.Particles.send(level, RUBY, c.x, c.y, c.z, 60, 1.2D, 1.0D, 1.2D, 0.0D);
+        com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                 c.x, c.y, c.z, 50, 0.8D, 0.8D, 0.8D, 0.3D);
-        level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 1, 0, 0, 0, 0);
     }
 
     public float getSize() {

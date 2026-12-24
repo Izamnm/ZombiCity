@@ -73,8 +73,8 @@ public class ShadowDagger extends ThrowableProjectile {
         target.invulnerableTime = 0;
         target.hurt(damageSources().thrown(this, getOwner()), damage);
         if (bleed) target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
-        server.sendParticles(DUST, target.getX(), target.getY(0.6D), target.getZ(), 10, 0.25D, 0.3D, 0.25D, 0);
-        server.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 6, 0.2D, 0.3D, 0.2D, 0.2D);
+        com.zombicity.fx.Particles.send(server, DUST, target.getX(), target.getY(0.6D), target.getZ(), 10, 0.25D, 0.3D, 0.25D, 0);
+        com.zombicity.fx.Particles.send(server, ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 6, 0.2D, 0.3D, 0.2D, 0.2D);
         server.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.7F, 1.5F);
         if (pierce-- <= 0) discard();
     }
@@ -83,7 +83,7 @@ public class ShadowDagger extends ThrowableProjectile {
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(DUST, getX(), getY(), getZ(), 6, 0.1D, 0.1D, 0.1D, 0);
+            com.zombicity.fx.Particles.send(server, DUST, getX(), getY(), getZ(), 6, 0.1D, 0.1D, 0.1D, 0);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 0.5F, 1.6F);
             discard();
         }

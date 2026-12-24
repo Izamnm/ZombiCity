@@ -38,7 +38,7 @@ public final class Freeze {
             mob.setDeltaMovement(0.0D, Math.min(0.0D, mob.getDeltaMovement().y), 0.0D);
             mob.setTicksFrozen(mob.getTicksRequiredToFreeze() + 4);
             if (mob.tickCount % 3 == 0) {
-                level.sendParticles(ParticleTypes.SNOWFLAKE, mob.getX(), mob.getY(0.6D), mob.getZ(), 3, 0.3D, 0.5D, 0.3D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, mob.getX(), mob.getY(0.6D), mob.getZ(), 3, 0.3D, 0.5D, 0.3D, 0.0D);
             }
         } else {
             if (data.getBoolean(TAG_SET_NOAI)) mob.setNoAi(false);

@@ -79,9 +79,9 @@ public class GrietaPotionItem extends Item {
             apply(player);
             ServerLevel server = (ServerLevel) level;
             float r = ((kind.color >> 16) & 255) / 255F, g = ((kind.color >> 8) & 255) / 255F, b = (kind.color & 255) / 255F;
-            server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(r, g, b), 1.3F),
+            com.zombicity.fx.Particles.send(server, new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(r, g, b), 1.3F),
                     player.getX(), player.getY(1.0D), player.getZ(), 24, 0.45D, 0.6D, 0.45D, 0);
-            server.sendParticles(ParticleTypes.EFFECT, player.getX(), player.getY(0.6D), player.getZ(), 12, 0.3D, 0.5D, 0.3D, 0.1D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.EFFECT, player.getX(), player.getY(0.6D), player.getZ(), 12, 0.3D, 0.5D, 0.3D, 0.1D);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.8F, 1.3F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.2F);
             if (!player.getAbilities().instabuild) stack.shrink(1);

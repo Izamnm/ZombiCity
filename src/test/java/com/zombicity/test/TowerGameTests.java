@@ -2161,6 +2161,7 @@ public class TowerGameTests {
         } finally {
             com.zombicity.ModConfigs.PRICE_MULTIPLIER.set(1.0D);
             GrietaProgress.get(level.getServer()).corruption = 0;
+            com.zombicity.tower.FloorObjective.forced = null;
             killAndRemove(p);
         }
     }
@@ -2197,6 +2198,30 @@ public class TowerGameTests {
         check(h, TowerManager.teamWave(30, 4) <= 48 && TowerManager.teamWave(30, 4) > TowerManager.teamWave(30, 1)
                 && TowerManager.teamHealth(30, 4) > 1.3D, "4 jugadores: mas zombis con tope (" + TowerManager.teamWave(30, 4) + ") y mas vida (x"
                 + String.format("%.2f", TowerManager.teamHealth(30, 4)) + ")");
+
+        // Comando de administrador /lagrieta
+        var cmds = level.getServer().getCommands();
+        var src = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        cmds.performPrefixedCommand(src, "lagrieta corrupcion 2");
+        cmds.performPrefixedCommand(src, "lagrieta objetivo lava");
+        check(h, GrietaProgress.get(level.getServer()).corruption == 2 && com.zombicity.tower.FloorObjective.forced == com.zombicity.tower.FloorObjective.LAVA,
+                "/lagrieta cambia la corrupcion y fuerza el objetivo");
+        cmds.performPrefixedCommand(src, "lagrieta objetivo azar");
+        cmds.performPrefixedCommand(src, "lagrieta corrupcion 0");
+        check(h, com.zombicity.tower.FloorObjective.forced == null && GrietaProgress.get(level.getServer()).corruption == 0, "/lagrieta objetivo azar lo devuelve a lo normal");
+        check(h, cmds.performPrefixedCommand(p.createCommandSourceStack().withPermission(0).withSuppressedOutput(), "lagrieta corrupcion 5") == 0
+                && GrietaProgress.get(level.getServer()).corruption == 0, "sin permiso de operador no se puede usar /lagrieta");
+
+        // Particulas: tope para todos y un cuarto con "menos particulas"
+        check(h, com.zombicity.fx.Particles.countFor(false, 150) == com.zombicity.fx.Particles.MAX_PER_CALL
+                && com.zombicity.fx.Particles.countFor(true, 150) == com.zombicity.fx.Particles.MAX_REDUCED
+                && com.zombicity.fx.Particles.countFor(true, 8) == 2 && com.zombicity.fx.Particles.countFor(true, 0) == 0,
+                "las particulas tienen tope y la opcion de accesibilidad manda un cuarto");
+        com.zombicity.fx.Particles.setPrefs(p.getUUID(), false, true);
+        com.zombicity.fx.Particles.darkness(p, 40, false);
+        check(h, p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS),
+                "con oscuridad suave no hay pulsos de Oscuridad");
+        com.zombicity.fx.Particles.forget(p.getUUID());
 
         // Rangos: bonus pequeno
         check(h, com.zombicity.combo.ComboTracker.rankBonus(com.zombicity.combo.Rank.S, 20) > 0

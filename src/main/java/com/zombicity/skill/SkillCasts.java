@@ -126,11 +126,11 @@ public final class SkillCasts {
         int color = Skill.SHADOW_STEP.color;
         RuneCircle.spawn(level, from.x, from.y, from.z, 1.1F, color, 20);
         SkillFx.trail(level, from.add(0, 0.9D, 0), to.add(0, 0.9D, 0), color, 14);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 30, 0.3D, 0.6D, 0.3D, 0.05D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 30, 0.3D, 0.6D, 0.3D, 0.05D);
         level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 0.6F);
         player.teleportTo(to.x, to.y, to.z);
         player.resetFallDistance();
-        level.sendParticles(dust(color, 1.4F), to.x, to.y + 1, to.z, 30, 0.4D, 0.7D, 0.4D, 0);
+        com.zombicity.fx.Particles.send(level, dust(color, 1.4F), to.x, to.y + 1, to.z, 30, 0.4D, 0.7D, 0.4D, 0);
         level.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 0.8F);
         if (l >= 5) player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, false, true));
         if (l >= 10) {
@@ -140,7 +140,7 @@ public final class SkillCasts {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, path, e -> RiftSwordItem.isFoe(e, player))) {
                 if (distToSegment(e.position().add(0, e.getBbHeight() / 2, 0), a, b) < 2.0D || e.distanceToSqr(to) < 2.5D * 2.5D) {
                     hit(e, level.damageSources().playerAttack(player), Skill.stepDamage(l));
-                    level.sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY(0.6D), e.getZ(), 1, 0, 0, 0, 0);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY(0.6D), e.getZ(), 1, 0, 0, 0, 0);
                 }
             }
             SkillFx.spawn(level, SkillFx.SLASH, to.x, to.y + 0.9D, to.z, 2.6F, color, 8).facing(player.getYRot());
@@ -194,8 +194,8 @@ public final class SkillCasts {
             mob.setTarget(null);
         }
         SkillFx.spawn(level, SkillFx.PILLAR, player.getX(), player.getY(), player.getZ(), 1.0F, Skill.STEALTH.color, 18);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY(0.35D), player.getZ(), 18, 0.5D, 0.4D, 0.5D, 0.02D);
-        level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(0.35D), player.getZ(), 15, 0.4D, 0.5D, 0.4D, 0.05D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, player.getX(), player.getY(0.35D), player.getZ(), 18, 0.5D, 0.4D, 0.5D, 0.02D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SQUID_INK, player.getX(), player.getY(0.35D), player.getZ(), 15, 0.4D, 0.5D, 0.4D, 0.05D);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.0F, 0.8F);
         return Outcome.OK;
     }
@@ -211,11 +211,11 @@ public final class SkillCasts {
             e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1));
             if (l >= 5) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, ticks, 0));
             if (l >= 10) e.addEffect(new MobEffectInstance(MobEffects.WITHER, ticks, 1));
-            level.sendParticles(dust(color, 1.2F), e.getX(), e.getY(1.0D), e.getZ(), 12, 0.3D, 0.5D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(level, dust(color, 1.2F), e.getX(), e.getY(1.0D), e.getZ(), 12, 0.3D, 0.5D, 0.3D, 0);
         }
         Shockwave.visual(level, player.position(), r, color, 0);
         RuneCircle.spawn(level, player.getX(), player.getY(), player.getZ(), r * 0.6F, color, 30);
-        level.sendParticles(dust(color, 2.0F), player.getX(), player.getY(0.3D), player.getZ(), 40, r * 0.4D, 0.5D, r * 0.4D, 0);
+        com.zombicity.fx.Particles.send(level, dust(color, 2.0F), player.getX(), player.getY(0.3D), player.getZ(), 40, r * 0.4D, 0.5D, r * 0.4D, 0);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 0.7F, 1.4F);
         return Outcome.OK;
     }
@@ -234,7 +234,7 @@ public final class SkillCasts {
                 for (LivingEntity e : foes(level, player, player.position(), r)) {
                     hit(e, level.damageSources().playerAttack(player), dmg);
                     if (l >= 10) knock(e, player.position(), last ? 1.0D : 0.3D, last ? 0.4D : 0.1D);
-                    level.sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY(0.6D), e.getZ(), 1, 0, 0, 0, 0);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY(0.6D), e.getZ(), 1, 0, 0, 0, 0);
                 }
                 SkillFx.spawn(level, SkillFx.SLASH, player.getX(), player.getY() + 0.9D + (n % 2) * 0.3D, player.getZ(), r, Skill.MUTILATION.color, 8)
                         .facing(player.getYRot() + n * 70.0F);
@@ -275,7 +275,7 @@ public final class SkillCasts {
                     e.hurtMarked = true;
                 }
                 hit(e, level.damageSources().indirectMagic(player, player), dmg);
-                level.sendParticles(dust(color, 1.5F), e.getX(), e.getY(0.5D), e.getZ(), 14, 0.3D, 0.5D, 0.3D, 0);
+                com.zombicity.fx.Particles.send(level, dust(color, 1.5F), e.getX(), e.getY(0.5D), e.getZ(), 14, 0.3D, 0.5D, 0.3D, 0);
             }
             if (!lifted.isEmpty()) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8F, 0.5F);
@@ -316,10 +316,10 @@ public final class SkillCasts {
         for (SkillFx fx : level.getEntitiesOfClass(SkillFx.class, new AABB(to, to).inflate(1.5D), f -> f.getColor() == color)) fx.discard();
         for (RuneCircle c : level.getEntitiesOfClass(RuneCircle.class, new AABB(to, to).inflate(1.5D), c -> c.getColor() == color)) c.discard();
         SkillFx.trail(level, from.add(0, 0.9D, 0), to.add(0, 0.9D, 0), color, 16);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 30, 0.3D, 0.6D, 0.3D, 0.05D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 30, 0.3D, 0.6D, 0.3D, 0.05D);
         player.teleportTo(to.x, to.y, to.z);
         player.resetFallDistance();
-        level.sendParticles(dust(color, 1.5F), to.x, to.y + 1, to.z, 40, 0.4D, 0.8D, 0.4D, 0);
+        com.zombicity.fx.Particles.send(level, dust(color, 1.5F), to.x, to.y + 1, to.z, 40, 0.4D, 0.8D, 0.4D, 0);
         level.playSound(null, to.x, to.y, to.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.get(), SoundSource.PLAYERS, 0.9F, 1.2F);
         if (l >= 5) player.heal(Skill.exchangeHeal(l));
         if (l >= 10) {
@@ -352,7 +352,7 @@ public final class SkillCasts {
         Vec3 look = player.getLookAngle();
         for (int i = 1; i <= 6; i++) {
             Vec3 p = player.getEyePosition().add(look.scale(i * 0.9D));
-            level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 6, 0.15D * i, 0.15D * i, 0.15D * i, 0.02D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, p.x, p.y, p.z, 6, 0.15D * i, 0.15D * i, 0.15D * i, 0.02D);
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.2F, 1.0F);
         return Outcome.OK;
@@ -404,7 +404,7 @@ public final class SkillCasts {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
                 if (l >= 10 && player.isAlive()) hit(e, level.damageSources().indirectMagic(player, player), 2.0F);
             }
-            level.sendParticles(dust(color, 1.6F), at.x, at.y + 0.3D, at.z, 30, r * 0.5D, 0.2D, r * 0.5D, 0);
+            com.zombicity.fx.Particles.send(level, dust(color, 1.6F), at.x, at.y + 0.3D, at.z, 30, r * 0.5D, 0.2D, r * 0.5D, 0);
         });
         RuneCircle.spawn(level, c.x, c.y, c.z, r, color, Skill.domainTicks(l));
         Shockwave.visual(level, c, r, color, 0);

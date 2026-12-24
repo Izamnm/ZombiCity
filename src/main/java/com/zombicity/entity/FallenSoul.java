@@ -68,7 +68,7 @@ public class FallenSoul extends Entity {
     public void tick() {
         super.tick();
         if (level() instanceof ServerLevel server) {
-            if (tickCount % 4 == 0) server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.3D, 0.2D, 0.01D);
+            if (tickCount % 4 == 0) com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.3D, 0.2D, 0.01D);
             // Se toca al pasar: el dueno la recupera, un companero lo rescata
             if (tickCount % 5 == 0 && tickCount > 20) {
                 for (ServerPlayer p : server.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.4D),
@@ -78,7 +78,7 @@ public class FallenSoul extends Entity {
                 }
             }
             if (tickCount > LIFETIME) {
-                server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
                 discard();
             }
         }
@@ -100,7 +100,7 @@ public class FallenSoul extends Entity {
         if (owner == null || isRemoved()) return InteractionResult.PASS;
         if (player.getUUID().equals(owner)) {
             com.zombicity.tower.ShardWallet.add(player, shards);
-            server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 30, 0.3D, 0.5D, 0.3D, 0.08D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 30, 0.3D, 0.5D, 0.3D, 0.08D);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0F, 1.2F);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 0.8F);
             player.displayClientMessage(Component.translatable("zombicity.soul.recovered", shards).withStyle(ChatFormatting.AQUA), false);
@@ -123,7 +123,7 @@ public class FallenSoul extends Entity {
             persisted.putInt(TAG_REVIVE, shards + 1);
             dead.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         }
-        server.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 0.5D, getZ(), 40, 0.4D, 0.6D, 0.4D, 0.3D);
+        com.zombicity.fx.Particles.send(server, ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 0.5D, getZ(), 40, 0.4D, 0.6D, 0.4D, 0.3D);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
         Component msg = Component.translatable("zombicity.soul.revived", player.getDisplayName(), dead.getDisplayName()).withStyle(ChatFormatting.AQUA);
         for (ServerPlayer p : server.players()) p.displayClientMessage(msg, false);

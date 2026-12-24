@@ -75,7 +75,7 @@ public class ExplosiveZombie extends Zombie {
         ServerLevel level = (ServerLevel) level();
         dead = true;
         level.explode(this, getX(), getY(), getZ(), POWER, Level.ExplosionInteraction.NONE);
-        level.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY(1), getZ(), 40, 0.6D, 0.6D, 0.6D, 0.2D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.ITEM_SLIME, getX(), getY(1), getZ(), 40, 0.6D, 0.6D, 0.6D, 0.2D);
         discard();
     }
 

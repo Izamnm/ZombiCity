@@ -57,7 +57,7 @@ public class SoulPylon extends Monster {
                 if (tickCount > 5) discard();
                 return;
             }
-            if (tickCount % 6 == 0) server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(0.5D), getZ(), 2, 0.3D, 0.4D, 0.3D, 0.01D);
+            if (tickCount % 6 == 0) com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(0.5D), getZ(), 2, 0.3D, 0.4D, 0.3D, 0.01D);
         }
     }
 
@@ -73,7 +73,7 @@ public class SoulPylon extends Monster {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.4D, 0.6D, 0.4D, 0.08D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.4D, 0.6D, 0.4D, 0.08D);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
         }
     }

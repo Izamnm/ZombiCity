@@ -136,6 +136,7 @@ public final class TowerEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) TowerManager.onLogout(player);
+        com.zombicity.fx.Particles.forget(event.getEntity().getUUID());
     }
 
     /** Los zombis potenciados si aceptan Regeneracion (normalmente los no-muertos la rechazan). */

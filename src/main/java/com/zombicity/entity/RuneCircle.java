@@ -18,6 +18,11 @@ public class RuneCircle extends Entity {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.INT);
+    /** Ancho del anillo (0 = circulo lleno). Un anillo entero cuesta una sola entidad en vez de decenas de circulos. */
+    private static final EntityDataAccessor<Float> RING = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.FLOAT);
+    /** Hueco del anillo: angulo donde empieza y cuanto mide (radianes). */
+    private static final EntityDataAccessor<Float> GAP_START = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> GAP_SIZE = SynchedEntityData.defineId(RuneCircle.class, EntityDataSerializers.FLOAT);
 
     public RuneCircle(EntityType<? extends RuneCircle> type, Level level) {
         super(type, level);
@@ -32,6 +37,33 @@ public class RuneCircle extends Entity {
         c.entityData.set(RADIUS, radius);
         c.entityData.set(LIFE, life);
         level.addFreshEntity(c);
+    }
+
+    /** Anillo avisado de radio {@code radius} y ancho {@code width}, con un hueco (gapSize 0 = sin hueco). */
+    public static void spawnRing(ServerLevel level, double x, double y, double z, float radius, float width, int color, int life,
+                                 float gapStart, float gapSize) {
+        RuneCircle c = ModEntities.RUNE_CIRCLE.get().create(level);
+        if (c == null) return;
+        c.moveTo(x, y + 0.02D, z, 0, 0);
+        c.entityData.set(COLOR, color);
+        c.entityData.set(RADIUS, radius);
+        c.entityData.set(LIFE, life);
+        c.entityData.set(RING, width);
+        c.entityData.set(GAP_START, gapStart);
+        c.entityData.set(GAP_SIZE, gapSize);
+        level.addFreshEntity(c);
+    }
+
+    public float getRing() {
+        return entityData.get(RING);
+    }
+
+    public float getGapStart() {
+        return entityData.get(GAP_START);
+    }
+
+    public float getGapSize() {
+        return entityData.get(GAP_SIZE);
     }
 
     public int getColor() {
@@ -51,6 +83,9 @@ public class RuneCircle extends Entity {
         entityData.define(COLOR, 0xFFFFFF);
         entityData.define(RADIUS, 1.0F);
         entityData.define(LIFE, 40);
+        entityData.define(RING, 0.0F);
+        entityData.define(GAP_START, 0.0F);
+        entityData.define(GAP_SIZE, 0.0F);
     }
 
     @Override

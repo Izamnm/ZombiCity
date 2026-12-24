@@ -65,7 +65,7 @@ public final class SummonRise {
         BlockPos below = BlockPos.containing(mob.getX(), groundY - 0.5D, mob.getZ());
         BlockState ground = level.getBlockState(below);
         if (!ground.isAir()) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
+            com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     mob.getX(), groundY + 0.1D, mob.getZ(), 6, 0.35D, 0.05D, 0.35D, 0.1D);
             if (left % 6 == 0) {
                 level.playSound(null, mob.getX(), groundY, mob.getZ(), ground.getSoundType(level, below, mob).getBreakSound(),
@@ -82,7 +82,7 @@ public final class SummonRise {
             data.remove(TAG_RISE_Y);
             mob.setPos(mob.getX(), groundY, mob.getZ());
             freeze(mob, false);
-            level.sendParticles(ParticleTypes.SOUL, mob.getX(), groundY + 1.0D, mob.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, mob.getX(), groundY + 1.0D, mob.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.02D);
             level.playSound(null, mob.getX(), groundY, mob.getZ(), SoundEvents.ZOMBIE_INFECT, SoundSource.HOSTILE, 0.8F, 0.8F);
             if (data.hasUUID(TAG_SUMMONER) && level.getEntity(data.getUUID(TAG_SUMMONER)) instanceof Mob summoner
                     && summoner.getTarget() != null) {
@@ -99,8 +99,8 @@ public final class SummonRise {
         double spin = level.getGameTime() * 0.15D;
         for (int i = 0; i < points; i++) {
             double a = spin + i * Math.PI * 2 / points;
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL_FIRE_FLAME, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
-        level.sendParticles(ParticleTypes.WITCH, x, y + 0.2D, z, dense ? 3 : 1, 0.25D, 0.1D, 0.25D, 0.0D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.WITCH, x, y + 0.2D, z, dense ? 3 : 1, 0.25D, 0.1D, 0.25D, 0.0D);
     }
 }

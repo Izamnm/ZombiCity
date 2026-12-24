@@ -184,8 +184,8 @@ public class NecromancerZombie extends Zombie implements Caster {
         for (UUID id : summons) {
             Entity e = server.getEntity(id);
             if (e instanceof LivingEntity living && living.isAlive()) {
-                server.sendParticles(ParticleTypes.SOUL, e.getX(), e.getY(0.5D), e.getZ(), 15, 0.3D, 0.6D, 0.3D, 0.03D);
-                server.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY(0.5D), e.getZ(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, e.getX(), e.getY(0.5D), e.getZ(), 15, 0.3D, 0.6D, 0.3D, 0.03D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, e.getX(), e.getY(0.5D), e.getZ(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
                 living.kill();
             }
         }

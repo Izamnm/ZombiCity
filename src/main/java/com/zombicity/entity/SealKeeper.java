@@ -36,11 +36,14 @@ public class SealKeeper extends PathfinderMob {
                 .add(Attributes.ARMOR, 8.0D).add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
-    /** Vida segun el piso y el equipo: 40 + 1.5 por piso, +50% por jugador de mas. */
+    /** Ultimo golpe que recibio (para que se cure solo si lo dejan en paz). */
+    private int lastHurtTick;
+
+    /** Vida segun el piso y el equipo: 80 + 3 por piso, +50% por jugador de mas. Los zombis le hacen la mitad. */
     public void setup(int floor, int players) {
         getPersistentData().putBoolean(TAG, true);
         AttributeInstance hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue((40.0D + floor * 1.5D) * (1.0D + 0.5D * Math.max(0, players - 1)));
+        if (hp != null) hp.setBaseValue((80.0D + floor * 3.0D) * (1.0D + 0.5D * Math.max(0, players - 1)));
         setHealth(getMaxHealth());
     }
 
@@ -54,9 +57,11 @@ public class SealKeeper extends PathfinderMob {
         Entity attacker = source.getEntity();
         if (attacker instanceof Player || attacker instanceof Ally || attacker instanceof AllyWither) return false;
         if (source.getDirectEntity() instanceof Projectile p && p.getOwner() instanceof Player) return false;
-        boolean hurt = super.hurt(source, amount);
+        // el sello lo protege: los zombis y los ataques le hacen la mitad
+        boolean hurt = super.hurt(source, amount * 0.5F);
+        if (hurt) lastHurtTick = tickCount;
         if (hurt && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.DAMAGE_INDICATOR, getX(), getY(1.0D), getZ(), 3, 0.2D, 0.2D, 0.2D, 0.1D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.DAMAGE_INDICATOR, getX(), getY(1.0D), getZ(), 3, 0.2D, 0.2D, 0.2D, 0.1D);
         }
         return hurt;
     }
@@ -64,10 +69,14 @@ public class SealKeeper extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        // si nadie lo toca 4 s, se cura 2% por segundo
+        if (!level().isClientSide && isAlive() && tickCount - lastHurtTick > 80 && tickCount % 20 == 0 && getHealth() < getMaxHealth()) {
+            heal(getMaxHealth() * 0.02F);
+        }
         if (level() instanceof ServerLevel server && isAlive() && tickCount % 4 == 0) {
             // Columna de luz: se ve desde todo el piso a quien hay que cuidar
-            server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.4D + (tickCount % 20) * 0.15D, getZ(), 1, 0.05D, 0.1D, 0.05D, 0.0D);
-            server.sendParticles(ParticleTypes.ENCHANT, getX(), getY(1.1D), getZ(), 4, 0.5D, 0.6D, 0.5D, 0.4D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.END_ROD, getX(), getY() + 2.4D + (tickCount % 20) * 0.15D, getZ(), 1, 0.05D, 0.1D, 0.05D, 0.0D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.ENCHANT, getX(), getY(1.1D), getZ(), 4, 0.5D, 0.6D, 0.5D, 0.4D);
         }
     }
 

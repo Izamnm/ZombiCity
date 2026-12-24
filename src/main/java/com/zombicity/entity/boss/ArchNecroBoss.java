@@ -93,7 +93,7 @@ public class ArchNecroBoss extends GrietaBoss {
             pylon.setBoss(this);
             server.addFreshEntity(pylon);
             pylons.add(pylon.getUUID());
-            server.sendParticles(ParticleTypes.SOUL, pylon.getX(), pylon.getY(), pylon.getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, pylon.getX(), pylon.getY(), pylon.getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
         }
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
@@ -183,7 +183,7 @@ public class ArchNecroBoss extends GrietaBoss {
                         double len = from.distanceTo(to);
                         for (double t = 0; t < len; t += 0.7D) {
                             Vec3 at = from.lerp(to, t / len);
-                            level.sendParticles(t % 1.4D < 0.7D ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+                            com.zombicity.fx.Particles.send(level, t % 1.4D < 0.7D ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
                         }
                     }
                     if (left > 0) {
@@ -195,11 +195,11 @@ public class ArchNecroBoss extends GrietaBoss {
                         p.invulnerableTime = 0;
                         p.hurt(damageSources().indirectMagic(this, this), 9.0F);
                         p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 80, 1));
-                        level.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY(0.5D), p.getZ(), 30, 0.5D, 0.8D, 0.5D, 0.08D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, p.getX(), p.getY(0.5D), p.getZ(), 30, 0.5D, 0.8D, 0.5D, 0.08D);
                     }
                 }
                 if (left == 0) {
-                    level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY(0.5D), getZ(), 60, 3.5D, 0.6D, 3.5D, 0.05D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.SCULK_SOUL, getX(), getY(0.5D), getZ(), 60, 3.5D, 0.6D, 3.5D, 0.05D);
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.0F, 0.6F);
                 }
             }
@@ -211,9 +211,9 @@ public class ArchNecroBoss extends GrietaBoss {
                         double x = Math.cos(a) * r + 0.5D, z = Math.sin(a) * r + 0.5D;
                         if (!level.getBlockState(net.minecraft.core.BlockPos.containing(x, c.y, z)).isAir()
                                 || !level.getBlockState(net.minecraft.core.BlockPos.containing(x, c.y + 1, z)).isAir()) continue;
-                        level.sendParticles(ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.5D, 1.0D, 0.5D, 0.05D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.5D, 1.0D, 0.5D, 0.05D);
                         teleportTo(x, c.y, z);
-                        level.sendParticles(ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.5D, 1.0D, 0.5D, 0.05D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 30, 0.5D, 1.0D, 0.5D, 0.05D);
                         level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.5F, 0.6F);
                         break;
                     }

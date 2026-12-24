@@ -47,7 +47,8 @@ public final class CorruptClient {
         if (mc.isPaused() || mc.player == null) return;
         Player p = mc.player;
         RandomSource r = p.getRandom();
-        for (int i = 0; i < 4; i++) {
+        int motes = AccessibilityClient.reducedParticles() ? (p.tickCount % 4 == 0 ? 1 : 0) : 4;
+        for (int i = 0; i < motes; i++) {
             double x = p.getX() + (r.nextDouble() - 0.5D) * 24, y = p.getY() + (r.nextDouble() - 0.3D) * 10, z = p.getZ() + (r.nextDouble() - 0.5D) * 24;
             // nada pegado a la camara
             if (Math.abs(x - p.getX()) < 2 && Math.abs(z - p.getZ()) < 2) continue;

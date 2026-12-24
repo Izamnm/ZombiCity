@@ -79,7 +79,7 @@ public final class ComboHud {
         g.drawString(font, Component.translatable("zombicity.combo.floor_rank"), x + 2, y, (a << 24) | 0xDDDDDD, true);
         // brillo detras de las S
         if (rank.ordinal() >= Rank.S.ordinal()) {
-            float glow = 0.5F + 0.5F * Mth.sin(age * 0.4F);
+            float glow = com.zombicity.client.AccessibilityClient.reduceFlashes() ? 0.5F : 0.5F + 0.5F * Mth.sin(age * 0.4F);
             int ga = (int) (alpha * 90 * glow);
             g.fill(x, y + 10, x + 46, y + 42, (ga << 24) | rank.color);
         }

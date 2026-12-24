@@ -2,6 +2,7 @@ package com.zombicity.entity.boss;
 
 import com.zombicity.ModEntities;
 import com.zombicity.entity.CurseBat;
+import com.zombicity.entity.RuneCircle;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -101,14 +102,14 @@ public class PharaohBoss extends GrietaBoss {
             setDeltaMovement(0, getDeltaMovement().y, 0);
             if (tickCount % 10 == 0) heal(getMaxHealth() * 0.008F);
             if (tickCount % 3 == 0) {
-                level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()),
+                com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()),
                         getX(), getY() + getBbHeight(), getZ(), 12, 0.8D, 0.2D, 0.8D, 0);
-                level.sendParticles(ParticleTypes.WAX_ON, getX(), getY(0.5D), getZ(), 4, 0.7D, 1.4D, 0.7D, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.WAX_ON, getX(), getY(0.5D), getZ(), 4, 0.7D, 1.4D, 0.7D, 0);
             }
             if (sarcophagus == 0 || (tickCount % 20 == 0 && livingMinions() == 0 && sarcophagus < SARCOPHAGUS_MAX - 40)) {
                 sarcophagus = 0;
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SANDSTONE.defaultBlockState()),
+                com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SANDSTONE.defaultBlockState()),
                         getX(), getY(0.5D), getZ(), 80, 0.8D, 1.4D, 0.8D, 0.2D);
                 laugh(true);
             }
@@ -167,7 +168,7 @@ public class PharaohBoss extends GrietaBoss {
             case SANDSTORM -> {
                 for (int i = 0; i < 3; i++) {
                     double a = (left * 0.35D) + i * 2.1D, r = 2 + (left % 9);
-                    level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()),
+                    com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()),
                             getX() + Math.cos(a) * r, getY() + 0.5D + (i * 0.8D), getZ() + Math.sin(a) * r, 6, 0.4D, 0.4D, 0.4D, 0);
                 }
                 if (left % 15 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 1.5F, 0.5F);
@@ -191,18 +192,23 @@ public class PharaohBoss extends GrietaBoss {
                         double r = 3.0D + ring * 3.0D;
                         int n = (int) Math.round(r * 2.2D);
                         int gap = random.nextInt(n);
+                        int delay = 14 + ring * 7;
+                        // Un solo anillo dibujado por onda (antes eran ~20 circulos): el hueco son los 2 golpes que faltan
+                        float step = (float) (Math.PI * 2 / n);
+                        RuneCircle.spawnRing(level, getX(), getY(), getZ(), (float) r, 3.0F, SUN_COLOR, delay + 6,
+                                (gap - 1.5F) * step, 2.0F * step);
                         for (int i = 0; i < n; i++) {
                             int d = Math.floorMod(i - gap, n);
                             if (d == 0 || d == n - 1) continue;
                             double a = (Math.PI * 2 * i) / n;
-                            strike(position().add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.5F, 14 + ring * 7, 6.0F, SUN_COLOR,
-                                    pl -> pl.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1)));
+                            strike(position().add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.5F, delay, 6.0F, SUN_COLOR,
+                                    pl -> pl.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1)), false);
                         }
                     }
                 }
                 if (left > 20 && left % 3 == 0) {
-                    level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight() + 0.6D, getZ(), 4, 0.4D, 0.3D, 0.4D, 0.04D);
-                    level.sendParticles(ParticleTypes.WAX_ON, getX(), getY(0.5D), getZ(), 6, 1.2D, 1.4D, 1.2D, 0.0D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.END_ROD, getX(), getY() + getBbHeight() + 0.6D, getZ(), 4, 0.4D, 0.3D, 0.4D, 0.04D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.WAX_ON, getX(), getY(0.5D), getZ(), 6, 1.2D, 1.4D, 1.2D, 0.0D);
                 }
             }
             case CURSE -> {
@@ -224,13 +230,13 @@ public class PharaohBoss extends GrietaBoss {
         Vec3 p = s.pos();
         if (s.color() == SUN_COLOR) {
             // pocas chispas y bajitas: si el anillo pasa junto a la camara no tapa la vista
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.5D, 0.4D, 0.01D);
-            level.sendParticles(ParticleTypes.WAX_ON, p.x, p.y + 0.15D, p.z, 3, 0.5D, 0.1D, 0.5D, 0.0D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.END_ROD, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.5D, 0.4D, 0.01D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.WAX_ON, p.x, p.y + 0.15D, p.z, 3, 0.5D, 0.1D, 0.5D, 0.0D);
             level.playSound(null, p.x, p.y, p.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 0.6F);
             return;
         }
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), p.x, p.y + 0.3D, p.z, 50, 0.8D, 0.6D, 0.8D, 0.2D);
-        level.sendParticles(ParticleTypes.SOUL, p.x, p.y + 0.3D, p.z, 10, 0.6D, 0.6D, 0.6D, 0.04D);
+        com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), p.x, p.y + 0.3D, p.z, 50, 0.8D, 0.6D, 0.8D, 0.2D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, p.x, p.y + 0.3D, p.z, 10, 0.6D, 0.6D, 0.6D, 0.04D);
         level.playSound(null, p.x, p.y, p.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 1.0F, 0.6F);
     }
 

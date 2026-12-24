@@ -90,10 +90,10 @@ public final class CorruptDecor {
             if (e == null || !e.isAlive()) continue;
             boolean boss = e instanceof com.zombicity.entity.boss.GrietaBoss;
             double w = e.getBbWidth() * 0.6D, h = e.getBbHeight();
-            level.sendParticles(dust, e.getX(), e.getY() + h * 0.5D, e.getZ(), boss ? 6 : 2, w, h * 0.4D, w, 0.0D);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.2D, e.getZ(), boss ? 6 : 1, w, 0.1D, w, 0.02D);
+            com.zombicity.fx.Particles.send(level, dust, e.getX(), e.getY() + h * 0.5D, e.getZ(), boss ? 6 : 2, w, h * 0.4D, w, 0.0D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.2D, e.getZ(), boss ? 6 : 1, w, 0.1D, w, 0.02D);
             if (boss && level.getGameTime() % 8 == 0) {
-                level.sendParticles(ParticleTypes.WITCH, e.getX(), e.getY() + h + 0.3D, e.getZ(), 3, w, 0.2D, w, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.WITCH, e.getX(), e.getY() + h + 0.3D, e.getZ(), 3, w, 0.2D, w, 0.0D);
             }
         }
     }

@@ -55,7 +55,7 @@ public class RuneItem extends Item {
         player.awardStat(Stats.ITEM_USED.get(this));
         player.getCooldowns().addCooldown(this, 10);
         server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, 0.7F);
-        server.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, stack.copyWithCount(1)),
+        com.zombicity.fx.Particles.send(server, new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, stack.copyWithCount(1)),
                 player.getX(), player.getY(1.2D), player.getZ(), 12, 0.25D, 0.25D, 0.25D, 0.08D);
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return InteractionResultHolder.consume(stack);
@@ -119,7 +119,7 @@ public class RuneItem extends Item {
     }
 
     static void aura(ServerLevel level, Player player, net.minecraft.core.particles.ParticleOptions particle, int count) {
-        level.sendParticles(particle, player.getX(), player.getY(0.45D), player.getZ(), count, 0.5D, 0.6D, 0.5D, 0.1D);
+        com.zombicity.fx.Particles.send(level, particle, player.getX(), player.getY(0.45D), player.getZ(), count, 0.5D, 0.6D, 0.5D, 0.1D);
     }
 
     /** Lanza {@code count} proyectiles en abanico hacia donde mira el jugador. */

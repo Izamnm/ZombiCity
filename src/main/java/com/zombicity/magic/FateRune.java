@@ -62,7 +62,7 @@ public final class FateRune {
         }
         ItemStack prize = opItem(OP_ITEMS.get(random.nextInt(OP_ITEMS.size())));
         if (!player.getInventory().add(prize.copy())) player.drop(prize, false);
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.8D, 0.5D, 0.4D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.8D, 0.5D, 0.4D);
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.0F);
         player.displayClientMessage(Component.translatable("zombicity.rune.fate.win", prize.getHoverName())
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);

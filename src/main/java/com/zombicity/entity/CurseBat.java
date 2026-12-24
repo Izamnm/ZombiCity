@@ -97,7 +97,7 @@ public class CurseBat extends Bat implements net.minecraft.world.entity.monster.
             if (getBoundingBox().inflate(0.35D).intersects(target.getBoundingBox())) {
                 if (target.hurt(damageSources().mobAttack(this), damage)) {
                     playSound(SoundEvents.BAT_HURT, 0.8F, 0.6F);
-                    level.sendParticles(SAND, target.getX(), target.getY(0.7D), target.getZ(), 6, 0.2D, 0.2D, 0.2D, 0.0D);
+                    com.zombicity.fx.Particles.send(level, SAND, target.getX(), target.getY(0.7D), target.getZ(), 6, 0.2D, 0.2D, 0.2D, 0.0D);
                 }
                 attackCooldown = 30 + random.nextInt(20);
             }
@@ -111,13 +111,13 @@ public class CurseBat extends Bat implements net.minecraft.world.entity.monster.
         float yaw = (float) (Mth.atan2(nv.z, nv.x) * Mth.RAD_TO_DEG) - 90.0F;
         setYRot(getYRot() + Mth.wrapDegrees(yaw - getYRot()));
         zza = 0.5F;
-        if (tickCount % 4 == 0) level.sendParticles(SAND, getX(), getY(0.5D), getZ(), 1, 0.1D, 0.1D, 0.1D, 0.0D);
+        if (tickCount % 4 == 0) com.zombicity.fx.Particles.send(level, SAND, getX(), getY(0.5D), getZ(), 1, 0.1D, 0.1D, 0.1D, 0.0D);
     }
 
     private void poof() {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.POOF, getX(), getY(0.5D), getZ(), 6, 0.15D, 0.15D, 0.15D, 0.02D);
-            server.sendParticles(SAND, getX(), getY(0.5D), getZ(), 10, 0.2D, 0.2D, 0.2D, 0.0D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.POOF, getX(), getY(0.5D), getZ(), 6, 0.15D, 0.15D, 0.15D, 0.02D);
+            com.zombicity.fx.Particles.send(server, SAND, getX(), getY(0.5D), getZ(), 10, 0.2D, 0.2D, 0.2D, 0.0D);
         }
         discard();
     }

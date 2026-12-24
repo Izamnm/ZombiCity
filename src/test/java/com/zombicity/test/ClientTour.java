@@ -39,7 +39,7 @@ public final class ClientTour {
             // si el mundo "tour" no existe, se crea (creativo, con comandos)
             // (con --quickPlaySingleplayer de un mundo que no existe se queda en el menu principal o en uno de error)
             idle++;
-            if (!created && idle > 60 && mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen)
+            if (!created && !Boolean.getBoolean("zombicity.serverTour") && idle > 60 && mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen)
                     && !(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen)
                     && !(mc.screen instanceof net.minecraft.client.gui.screens.GenericDirtMessageScreen)
                     && !mc.getLevelSource().levelExists("tour")) {
@@ -89,6 +89,9 @@ public final class ClientTour {
                             ServerPlayer sp = server.getPlayerList().getPlayer(mc.player.getUUID());
                             if (sp != null) server.getCommands().performPrefixedCommand(sp.createCommandSourceStack().withPermission(4), arg);
                         });
+                    } else if (mc.player != null) {
+                        // conectado a un servidor dedicado: como un jugador con op
+                        mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
                     }
                 }
                 case "celestial", "shockwave" -> {
@@ -117,6 +120,16 @@ public final class ClientTour {
                     String[] a = arg.split(" ");
                     mc.player.setYRot(Float.parseFloat(a[0]));
                     mc.player.setXRot(Float.parseFloat(a[1]));
+                    mc.player.yRotO = mc.player.getYRot();
+                    mc.player.xRotO = mc.player.getXRot();
+                }
+                case "face" -> {
+                    // face X Y Z: mira hacia ese punto
+                    String[] a = arg.split(" ");
+                    double dx = Double.parseDouble(a[0]) - mc.player.getX(), dy = Double.parseDouble(a[1]) - mc.player.getEyeY(),
+                            dz = Double.parseDouble(a[2]) - mc.player.getZ();
+                    mc.player.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D));
+                    mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
                     mc.player.yRotO = mc.player.getYRot();
                     mc.player.xRotO = mc.player.getXRot();
                 }
@@ -172,6 +185,7 @@ public final class ClientTour {
                 case "skills" -> mc.setScreen(new com.zombicity.client.skill.SkillsScreen(null));
                 case "lore" -> mc.setScreen(new com.zombicity.client.tome.LoreBookScreen());
                 case "stats" -> mc.setScreen(new com.zombicity.client.StatsScreen(null));
+                case "access" -> mc.setScreen(new com.zombicity.client.AccessibilityScreen(null));
                 case "combo" -> {
                     // combo C P R: combo, puntos y rango en vivo (solo la pantalla)
                     String[] a = arg.split(" ");

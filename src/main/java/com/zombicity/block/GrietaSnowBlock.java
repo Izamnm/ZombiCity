@@ -57,7 +57,7 @@ public class GrietaSnowBlock extends Block {
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         level.removeBlock(pos, false);
-        level.sendParticles(ParticleTypes.SNOWFLAKE, pos.getX() + 0.5D, pos.getY() + 0.2D, pos.getZ() + 0.5D, 6, 0.3D, 0.1D, 0.3D, 0.01D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, pos.getX() + 0.5D, pos.getY() + 0.2D, pos.getZ() + 0.5D, 6, 0.3D, 0.1D, 0.3D, 0.01D);
     }
 
     @Override

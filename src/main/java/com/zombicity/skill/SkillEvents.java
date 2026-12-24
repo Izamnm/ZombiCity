@@ -31,8 +31,8 @@ public final class SkillEvents {
         SkillCasts.endStealth(p);
         var target = event.getEntity();
         if (p.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 20, 0.3D, 0.4D, 0.3D, 0.3D);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY(1.0D), p.getZ(), 12, 0.3D, 0.5D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 20, 0.3D, 0.4D, 0.3D, 0.3D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, p.getX(), p.getY(1.0D), p.getZ(), 12, 0.3D, 0.5D, 0.3D, 0.02D);
             level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.2F, 0.6F);
         }
     }

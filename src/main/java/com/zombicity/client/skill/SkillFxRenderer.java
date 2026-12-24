@@ -375,6 +375,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
     private void cross(SkillFx fx, float t, float life, PoseStack pose, MultiBufferSource buffers, float r, float g, float b) {
         float draw = Mth.clamp(t / 3.0F, 0.0F, 1.0F);
         float flash = Mth.clamp(1.0F - (t - 3.0F) / 8.0F, 0.0F, 1.0F);
+        if (com.zombicity.client.AccessibilityClient.reduceFlashes()) flash = Math.min(flash, 0.35F);
         float out = Mth.clamp((life - t) / 8.0F, 0.0F, 1.0F);
         float len = fx.getRadius() * 2.0F;
         pose.pushPose();

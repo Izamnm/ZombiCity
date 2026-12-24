@@ -158,7 +158,7 @@ public final class Objectives {
             bolt.setVisualOnly(true);
             level.addFreshEntity(bolt);
         }
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, boss.getX(), y + 1, boss.getZ(), 1, 0, 0, 0, 0);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION_EMITTER, boss.getX(), y + 1, boss.getZ(), 1, 0, 0, 0, 0);
         level.playSound(null, boss.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.5F, 0.6F);
         return boss;
     }
@@ -269,7 +269,7 @@ public final class Objectives {
             case ESCORT -> {
                 Entity keeper = team.objEntity == null ? null : level.getEntity(team.objEntity);
                 if (keeper != null) {
-                    level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, keeper.getX(), keeper.getY(1.0D), keeper.getZ(), 40, 0.4D, 0.8D, 0.4D, 0.3D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.TOTEM_OF_UNDYING, keeper.getX(), keeper.getY(1.0D), keeper.getZ(), 40, 0.4D, 0.8D, 0.4D, 0.3D);
                     keeper.discard();
                 }
             }
@@ -305,8 +305,8 @@ public final class Objectives {
         for (UUID id : new ArrayList<>(team.wave)) {
             Entity e = level.getEntity(id);
             if (e == null || !e.isAlive()) continue;
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY(0.5D), e.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.02D);
-            level.sendParticles(ParticleTypes.POOF, e.getX(), e.getY(0.5D), e.getZ(), 6, 0.3D, 0.5D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, e.getX(), e.getY(0.5D), e.getZ(), 10, 0.3D, 0.5D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.POOF, e.getX(), e.getY(0.5D), e.getZ(), 6, 0.3D, 0.5D, 0.3D, 0.02D);
             TowerManager.leaveEmpoweredTeam(e);
             e.discard();
             n++;
@@ -419,12 +419,12 @@ public final class Objectives {
             }
             if (on) {
                 team.runeProgress[i] += 5;
-                level.sendParticles(ParticleTypes.ENCHANT, cx, rune.getY() + 1.5D, cz, 10, 0.4D, 0.4D, 0.4D, 0.5D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.ENCHANT, cx, rune.getY() + 1.5D, cz, 10, 0.4D, 0.4D, 0.4D, 0.5D);
                 if (team.runeProgress[i] >= RUNE_TICKS) {
                     team.objLeft--;
                     level.setBlock(rune, Blocks.VERDANT_FROGLIGHT.defaultBlockState(), Block.UPDATE_CLIENTS);
                     RuneCircle.spawn(level, cx, rune.getY() + 1, cz, 2.0F, 0x5CFF7A, 40);
-                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, cx, rune.getY() + 1.5D, cz, 20, 0.6D, 0.6D, 0.6D, 0.0D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.HAPPY_VILLAGER, cx, rune.getY() + 1.5D, cz, 20, 0.6D, 0.6D, 0.6D, 0.0D);
                     level.playSound(null, rune, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.4F);
                     Component msg = Component.translatable("zombicity.objective.lava.rune", RUNES - team.objLeft, RUNES).withStyle(ChatFormatting.GOLD);
                     for (ServerPlayer p : players) p.displayClientMessage(msg, true);
@@ -433,7 +433,7 @@ public final class Objectives {
             }
             if (time % 20 < 5) {
                 RuneCircle.spawn(level, cx, rune.getY() + 1, cz, 1.5F, RUNE_COLOR, 24);
-                level.sendParticles(ParticleTypes.END_ROD, cx, rune.getY() + 2.5D, cz, 3, 0.05D, 1.0D, 0.05D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.END_ROD, cx, rune.getY() + 2.5D, cz, 3, 0.05D, 1.0D, 0.05D, 0.0D);
             }
         }
         // Chorros de fuego: al que esta cruzando, un poco adelante de donde va

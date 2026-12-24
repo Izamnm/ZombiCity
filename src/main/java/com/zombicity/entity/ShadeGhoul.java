@@ -99,8 +99,8 @@ public class ShadeGhoul extends Zombie implements Ally {
         foe.invulnerableTime = 0;
         boolean big = foe instanceof GrietaBoss || foe instanceof SoulPylon;
         foe.hurt(src, big ? BOSS_DAMAGE : Math.max(1000.0F, foe.getMaxHealth() * 4));
-        server.sendParticles(SHADOW, foe.getX(), foe.getY(0.5D), foe.getZ(), 30, 0.4D, 0.6D, 0.4D, 0);
-        server.sendParticles(ParticleTypes.SOUL, foe.getX(), foe.getY(0.5D), foe.getZ(), 8, 0.3D, 0.5D, 0.3D, 0.05D);
+        com.zombicity.fx.Particles.send(server, SHADOW, foe.getX(), foe.getY(0.5D), foe.getZ(), 30, 0.4D, 0.6D, 0.4D, 0);
+        com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, foe.getX(), foe.getY(0.5D), foe.getZ(), 8, 0.3D, 0.5D, 0.3D, 0.05D);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.PLAYERS, 1.0F, 1.4F);
         if (!foe.isAlive() && ++kills >= MAX_KILLS) vanish();
         return true;
@@ -131,8 +131,8 @@ public class ShadeGhoul extends Zombie implements Ally {
 
     public void vanish() {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(SHADOW, getX(), getY(0.5D), getZ(), 25, 0.3D, 0.6D, 0.3D, 0);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(server, SHADOW, getX(), getY(0.5D), getZ(), 25, 0.3D, 0.6D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 10, 0.3D, 0.6D, 0.3D, 0.02D);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.5F, 0.8F);
         }
         discard();

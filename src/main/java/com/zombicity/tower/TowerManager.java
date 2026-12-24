@@ -162,7 +162,7 @@ public final class TowerManager {
         }
         Vec3 pos = TowerLayout.arrival(floor);
         player.teleportTo(level, pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1, pos.z, 40, 0.4D, 0.8D, 0.4D, 0.05D);
+        com.zombicity.fx.Particles.send(level, net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.x, pos.y + 1, pos.z, 40, 0.4D, 0.8D, 0.4D, 0.05D);
         level.playSound(null, BlockPos.containing(pos), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
         player.connection.send(new ClientboundSetTitleTextPacket(
@@ -173,6 +173,23 @@ public final class TowerManager {
             // Si en ese piso hay tienda, el explorador esta (cerrado: ya pasaste por aqui)
             if (TowerLayout.isShopFloor(floor)) spawnExplorer(level, floor, false, activePlayers(level));
         }
+    }
+
+    /** /lagrieta piso N: limpia el piso actual y deja al equipo listo para entrar al piso N al llegar. */
+    public static void adminStartAt(ServerLevel level, GrietaProgress team, int floor) {
+        removeWaveEntities(level.getServer());
+        removeExplorers(level);
+        Objectives.restoreBlocks(level, team);
+        team.clearObjective();
+        team.floor = floor - 1;
+        team.cleared = true;
+        team.spawned = true;
+        team.wave.clear();
+        team.waveSize = 0;
+        team.bossFight = false;
+        team.event = 0;
+        team.maxCleared = Math.max(team.maxCleared, floor - 1);
+        team.setDirty();
     }
 
     public static void onLogin(ServerPlayer player) {
@@ -224,7 +241,7 @@ public final class TowerManager {
         if (team.spawned && !team.cleared) CorruptDecor.aura(grieta, team);
         if (team.spawned && !team.cleared && team.event == FloorEvent.DARKNESS.ordinal()) {
             for (ServerPlayer p : players) {
-                p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+                com.zombicity.fx.Particles.darkness(p, 60, false);
                 p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
             }
         }
@@ -497,7 +514,7 @@ public final class TowerManager {
         if (!players.isEmpty()) zombie.setTarget(players.get(random.nextInt(players.size())));
         level.addFreshEntity(zombie);
         team.wave.add(zombie.getUUID());
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 12, 0.3D, 0.5D, 0.3D, 0.02D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 12, 0.3D, 0.5D, 0.3D, 0.02D);
         return zombie;
     }
 
@@ -517,8 +534,8 @@ public final class TowerManager {
         boss.setupForTeam(floor, Math.max(1, players.size()), team.corruption);
         level.addFreshEntity(boss);
         team.wave.add(boss.getUUID());
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, boss.getX(), y + 1, boss.getZ(), 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.SOUL, boss.getX(), y + 1, boss.getZ(), 80, 1.5D, 2.0D, 1.5D, 0.05D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION_EMITTER, boss.getX(), y + 1, boss.getZ(), 1, 0, 0, 0, 0);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL, boss.getX(), y + 1, boss.getZ(), 80, 1.5D, 2.0D, 1.5D, 0.05D);
         net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt != null) {
             bolt.moveTo(boss.getX(), y, boss.getZ());
@@ -758,7 +775,7 @@ public final class TowerManager {
         explorer.getPersistentData().putBoolean(TAG_WAVE, true);
         explorer.getPersistentData().putInt(TAG_FLOOR, floor);
         level.addFreshEntity(explorer);
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.x, pos.y + 1.0D, pos.z, 20, 0.4D, 0.8D, 0.4D, 0.0D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.HAPPY_VILLAGER, pos.x, pos.y + 1.0D, pos.z, 20, 0.4D, 0.8D, 0.4D, 0.0D);
         level.playSound(null, BlockPos.containing(pos), SoundEvents.WANDERING_TRADER_REAPPEARED, SoundSource.NEUTRAL, 1.0F, 1.0F);
         Component msg = Component.translatable(open ? "zombicity.shop.arrived" : "zombicity.shop.arrived_closed",
                 explorer.shopName()).withStyle(ChatFormatting.GOLD);

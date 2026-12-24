@@ -104,11 +104,11 @@ public class SpellBolt extends ThrowableItemProjectile {
         super.onHit(result);
         if (level() instanceof ServerLevel server) {
             if (isIce()) {
-                server.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 25, 0.3D, 0.3D, 0.3D, 0.08D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 25, 0.3D, 0.3D, 0.3D, 0.08D);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8F, 1.3F);
             } else {
-                server.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 25, 0.3D, 0.3D, 0.3D, 0.06D);
-                server.sendParticles(ParticleTypes.LAVA, getX(), getY(), getZ(), 4, 0.2D, 0.2D, 0.2D, 0.0D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.FLAME, getX(), getY(), getZ(), 25, 0.3D, 0.3D, 0.3D, 0.06D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.LAVA, getX(), getY(), getZ(), 4, 0.2D, 0.2D, 0.2D, 0.0D);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
             }
             discard();

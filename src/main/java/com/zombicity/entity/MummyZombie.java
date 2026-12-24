@@ -122,9 +122,9 @@ public class MummyZombie extends Zombie implements Caster {
         if (n > 0) {
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.HOSTILE, 1.2F, 0.6F);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.HUSK_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.5F);
-            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()),
+            com.zombicity.fx.Particles.send(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()),
                     getX(), getY(1.0D), getZ(), 30, 0.4D, 0.4D, 0.4D, 0.1D);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(1.0D), getZ(), 8, 0.3D, 0.3D, 0.3D, 0.01D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, getX(), getY(1.0D), getZ(), 8, 0.3D, 0.3D, 0.3D, 0.01D);
         }
         return n;
     }
@@ -134,7 +134,7 @@ public class MummyZombie extends Zombie implements Caster {
         for (UUID id : bats) {
             Entity e = server.getEntity(id);
             if (e instanceof CurseBat bat && bat.isAlive()) {
-                server.sendParticles(ParticleTypes.POOF, e.getX(), e.getY(0.5D), e.getZ(), 6, 0.15D, 0.15D, 0.15D, 0.02D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.POOF, e.getX(), e.getY(0.5D), e.getZ(), 6, 0.15D, 0.15D, 0.15D, 0.02D);
                 bat.discard();
             }
         }

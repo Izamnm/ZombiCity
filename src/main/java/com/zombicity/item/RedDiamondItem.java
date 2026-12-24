@@ -70,7 +70,7 @@ public class RedDiamondItem extends Item {
             level.addFreshEntity(bolt);
         }
         level.playSound(null, c, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, 0.6F);
-        server.sendParticles(ParticleTypes.LAVA, c.getX() + 0.5D, c.getY() + 1.0D, c.getZ() + 0.5D, 40, 1.2D, 0.5D, 1.2D, 0.1D);
+        com.zombicity.fx.Particles.send(server, ParticleTypes.LAVA, c.getX() + 0.5D, c.getY() + 1.0D, c.getZ() + 0.5D, 40, 1.2D, 0.5D, 1.2D, 0.1D);
         for (ServerPlayer p : server.players()) {
             if (p.distanceToSqr(c.getX(), c.getY(), c.getZ()) < 64 * 64) {
                 p.displayClientMessage(Component.translatable("zombicity.portal.opened").withStyle(ChatFormatting.DARK_RED), false);

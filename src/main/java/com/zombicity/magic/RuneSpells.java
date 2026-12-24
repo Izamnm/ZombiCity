@@ -77,7 +77,7 @@ public final class RuneSpells {
                 }
                 SkillCasts.hit(e, level.damageSources().indirectMagic(player, player), LIGHTNING_DAMAGE);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3));
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY(1.0D), e.getZ(), 25, 0.3D, 0.6D, 0.3D, 0.3D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY(1.0D), e.getZ(), 25, 0.3D, 0.6D, 0.3D, 0.3D);
             });
         }
         level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.0F, 1.2F);
@@ -96,7 +96,7 @@ public final class RuneSpells {
             Vec3 at = ground(level, start.add(dir.scale(1.1D + i * 1.4D)).add(0, 1.0D, 0));
             ServerTasks.later(i * 2, () -> {
                 SkillFx.spawn(level, SkillFx.SPIKE, at.x, at.y, at.z, 1.0F, EARTH_COLOR, 26);
-                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                com.zombicity.fx.Particles.send(level, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
                         level.getBlockState(BlockPos.containing(at).below())), at.x, at.y + 0.2D, at.z, 18, 0.4D, 0.2D, 0.4D, 0.2D);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.POINTED_DRIPSTONE_LAND, SoundSource.PLAYERS, 1.0F, 0.7F);
                 for (LivingEntity e : SkillCasts.foes(level, player, at, 1.6D)) {
@@ -126,7 +126,7 @@ public final class RuneSpells {
                 }
                 if (fx.tickCount % 10 == 0) SkillCasts.hit(e, level.damageSources().indirectMagic(player, player), VORTEX_DAMAGE);
             }
-            if (fx.tickCount % 4 == 0) level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 10, 2.5D, 1.0D, 2.5D, 0.05D);
+            if (fx.tickCount % 4 == 0) com.zombicity.fx.Particles.send(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 10, 2.5D, 1.0D, 2.5D, 0.05D);
             if (fx.tickCount % 20 == 0) level.playSound(null, at.x, at.y, at.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, 0.6F, 1.8F);
             if (fx.tickCount == VORTEX_TICKS) {
                 // se cierra con una implosion
@@ -134,7 +134,7 @@ public final class RuneSpells {
                     SkillCasts.hit(e, level.damageSources().indirectMagic(player, player), 8.0F);
                 }
                 Shockwave.visual(level, at.subtract(0, 1.2D, 0), 4.5F, VORTEX_COLOR, 0);
-                level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 80, 0.5D, 0.5D, 0.5D, 1.5D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.PORTAL, at.x, at.y, at.z, 80, 0.5D, 0.5D, 0.5D, 1.5D);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8F, 1.6F);
             }
         });
@@ -158,7 +158,7 @@ public final class RuneSpells {
                     // rompe flechas y proyectiles enemigos que entran
                     for (Projectile pr : level.getEntitiesOfClass(Projectile.class, new AABB(at, at).inflate(2.4D),
                             pr -> !(pr.getOwner() instanceof Player) && !(pr.getOwner() instanceof com.zombicity.entity.Ally))) {
-                        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pr.getX(), pr.getY(), pr.getZ(), 8, 0.1D, 0.1D, 0.1D, 0.2D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.ELECTRIC_SPARK, pr.getX(), pr.getY(), pr.getZ(), 8, 0.1D, 0.1D, 0.1D, 0.2D);
                         pr.discard();
                     }
                 });
@@ -184,9 +184,9 @@ public final class RuneSpells {
             }
             Shockwave.visual(level, c, 5.5F, METEOR_COLOR, 0);
             Shockwave.visual(level, c, 3.5F, 0xFFD24A, 4);
-            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 0.5D, c.z, 1, 0, 0, 0, 0);
-            level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.5D, c.z, 30, 1.5D, 0.5D, 1.5D, 0.2D);
-            level.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.5D, c.z, 60, 2.0D, 0.5D, 2.0D, 0.1D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 0.5D, c.z, 1, 0, 0, 0, 0);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, c.x, c.y + 0.5D, c.z, 30, 1.5D, 0.5D, 1.5D, 0.2D);
+            com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, c.x, c.y + 0.5D, c.z, 60, 2.0D, 0.5D, 2.0D, 0.1D);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 0.6F);
         });
         return true;

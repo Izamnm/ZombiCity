@@ -105,12 +105,12 @@ public class ColossusBoss extends GrietaBoss {
         boolean p2 = getPhase() == 2;
         switch (attack) {
             case SLAM -> {
-                if (left > 6 && left % 4 == 0) level.sendParticles(ParticleTypes.CRIT, getX(), getY() + getBbHeight(), getZ(), 8, 0.6D, 0.3D, 0.6D, 0.1D);
+                if (left > 6 && left % 4 == 0) com.zombicity.fx.Particles.send(level, ParticleTypes.CRIT, getX(), getY() + getBbHeight(), getZ(), 8, 0.6D, 0.3D, 0.6D, 0.1D);
                 if (left == 0) {
                     Shockwave.spawn(level, this, position(), 16.0F, 10.0F, kind().color, 0);
                     if (p2) Shockwave.spawn(level, this, position(), 16.0F, 10.0F, kind().color, 12);
                     level.playSound(null, getX(), getY(), getZ(), com.zombicity.ModSounds.HAMMER_SMASH.get(), SoundSource.HOSTILE, 2.5F, 0.5F);
-                    level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 4, 1.5D, 0.1D, 1.5D, 0);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 4, 1.5D, 0.1D, 1.5D, 0);
                 }
             }
             case LEAP -> {
@@ -150,7 +150,7 @@ public class ColossusBoss extends GrietaBoss {
             }
             case ERUPTION -> {
                 // Erupcion: golpea el piso y se abren grietas de lava en estrella que avanzan hacia afuera
-                if (left > 30 && left % 3 == 0) level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.3D, getZ(), 4, 1.0D, 0.1D, 1.0D, 0);
+                if (left > 30 && left % 3 == 0) com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, getX(), getY() + 0.3D, getZ(), 4, 1.0D, 0.1D, 1.0D, 0);
                 if (left == 30) {
                     level.playSound(null, getX(), getY(), getZ(), com.zombicity.ModSounds.HAMMER_SMASH.get(), SoundSource.HOSTILE, 2.5F, 0.4F);
                     int lines = p2 ? 8 : 6;
@@ -159,7 +159,12 @@ public class ColossusBoss extends GrietaBoss {
                         double a = off + (Math.PI * 2 * l) / lines;
                         for (int i = 1; i <= 8; i++) {
                             Vec3 at = position().add(Math.cos(a) * i * 2.0D, 0, Math.sin(a) * i * 2.0D);
-                            strike(at, 1.3F, 8 + i * 3, 9.0F, LAVA, pl -> pl.setSecondsOnFire(4));
+                            // un circulo de aviso por cada dos golpes (la mitad de entidades)
+                            if (i % 2 == 1) {
+                                Vec3 mid = position().add(Math.cos(a) * (i + 0.5D) * 2.0D, 0, Math.sin(a) * (i + 0.5D) * 2.0D);
+                                com.zombicity.entity.RuneCircle.spawn(level, mid.x, mid.y + 0.02D, mid.z, 2.3F, LAVA, 8 + (i + 1) * 3 + 6);
+                            }
+                            strike(at, 1.3F, 8 + i * 3, 9.0F, LAVA, pl -> pl.setSecondsOnFire(4), false);
                         }
                     }
                 }
@@ -182,7 +187,7 @@ public class ColossusBoss extends GrietaBoss {
                         p.push(chargeDir.x * 1.8D, 0.6D, chargeDir.z * 1.8D);
                         p.hurtMarked = true;
                     }
-                    if (left % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.2D, getZ(), 4, 0.6D, 0.1D, 0.6D, 0.02D);
+                    if (left % 2 == 0) com.zombicity.fx.Particles.send(level, ParticleTypes.CLOUD, getX(), getY() + 0.2D, getZ(), 4, 0.6D, 0.1D, 0.6D, 0.02D);
                 }
             }
             default -> {}
@@ -192,9 +197,9 @@ public class ColossusBoss extends GrietaBoss {
     @Override
     protected void onStrike(ServerLevel level, Strike s) {
         Vec3 p = s.pos();
-        level.sendParticles(ParticleTypes.LAVA, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.1D, 0.4D, 0.0D);
-        level.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.3D, p.z, 14, 0.4D, 0.9D, 0.4D, 0.04D);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + 0.8D, p.z, 4, 0.3D, 0.6D, 0.3D, 0.02D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.1D, 0.4D, 0.0D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, p.x, p.y + 0.3D, p.z, 14, 0.4D, 0.9D, 0.4D, 0.04D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, p.x, p.y + 0.8D, p.z, 4, 0.3D, 0.6D, 0.3D, 0.02D);
         level.playSound(null, p.x, p.y, p.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.8F, 0.5F);
     }
 

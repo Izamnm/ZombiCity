@@ -102,6 +102,8 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new AccessibilityScreen(parent)));
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHOP.get(), ShopScreen::new));
     }
 }

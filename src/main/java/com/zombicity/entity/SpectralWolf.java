@@ -56,8 +56,8 @@ public class SpectralWolf extends Wolf {
         wolf.setOrderedToSit(false);
         wolf.setHealth(wolf.getMaxHealth());
         level.addFreshEntity(wolf);
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y + 0.4D, z, 20, 0.3D, 0.3D, 0.3D, 0.05D);
-        level.sendParticles(ParticleTypes.SCULK_SOUL, x, y + 0.4D, z, 6, 0.3D, 0.2D, 0.3D, 0.02D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL_FIRE_FLAME, x, y + 0.4D, z, 20, 0.3D, 0.3D, 0.3D, 0.05D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SCULK_SOUL, x, y + 0.4D, z, 6, 0.3D, 0.2D, 0.3D, 0.02D);
         return wolf;
     }
 
@@ -89,14 +89,14 @@ public class SpectralWolf extends Wolf {
         super.tick();
         if (!(level() instanceof ServerLevel server)) return;
         if (tickCount % 3 == 0) {
-            server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getRandomX(0.5D), getY() + random.nextDouble() * 0.6D, getRandomZ(0.5D), 1, 0, 0.02D, 0, 0.0D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL_FIRE_FLAME, getRandomX(0.5D), getY() + random.nextDouble() * 0.6D, getRandomZ(0.5D), 1, 0, 0.02D, 0, 0.0D);
         }
         LivingEntity owner = getOwner();
         if (tickCount > LIFETIME || owner == null || !owner.isAlive() || owner.level() != level()) vanish(server);
     }
 
     public void vanish(ServerLevel server) {
-        server.sendParticles(ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 14, 0.3D, 0.3D, 0.3D, 0.04D);
+        com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY(0.5D), getZ(), 14, 0.3D, 0.3D, 0.3D, 0.04D);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.WOLF_WHINE, SoundSource.NEUTRAL, 0.6F, 1.5F);
         discard();
     }
@@ -117,7 +117,7 @@ public class SpectralWolf extends Wolf {
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
         if (hit && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(), target.getY(0.5D), target.getZ(), 6, 0.2D, 0.3D, 0.2D, 0.02D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL_FIRE_FLAME, target.getX(), target.getY(0.5D), target.getZ(), 6, 0.2D, 0.3D, 0.2D, 0.02D);
         }
         return hit;
     }

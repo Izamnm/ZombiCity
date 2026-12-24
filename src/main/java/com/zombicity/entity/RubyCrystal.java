@@ -46,7 +46,7 @@ public class RubyCrystal extends Entity {
         Freeze.apply(target, ticks);
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5F, 0.6F);
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 1.0F, 0.5F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
+        com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                 target.getX(), target.getY(0.5D), target.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.1D);
     }
 
@@ -89,7 +89,7 @@ public class RubyCrystal extends Entity {
         if (level() instanceof ServerLevel server) {
             if (target == null || !target.isAlive() || tickCount >= getLife()) {
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F);
-                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
+                com.zombicity.fx.Particles.send(server, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                         getX(), getY() + 1, getZ(), 25, 0.4D, 0.6D, 0.4D, 0.1D);
                 if (target != null) target.getPersistentData().remove(TAG_CRYSTAL);
                 discard();

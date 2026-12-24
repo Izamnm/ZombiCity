@@ -92,7 +92,7 @@ public class FlameWave extends Entity {
             for (int i = 0; i < 4; i++) {
                 double t = server.random.nextDouble() * 2 - 1;
                 Vec3 p = position().add(side.scale(t * w)).add(dir.scale(-t * t * w * 0.35D));
-                server.sendParticles(server.random.nextInt(4) == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                com.zombicity.fx.Particles.send(server, server.random.nextInt(4) == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
                         p.x, p.y + server.random.nextDouble() * 1.2D, p.z, 1, 0.05D, 0.05D, 0.05D, 0.02D);
             }
             Entity ownerEntity = owner == null ? null : server.getEntity(owner);

@@ -36,6 +36,12 @@ minecraft {
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
             // Solo para desarrollo: ./gradlew runClient -Ptour -> entra al mundo "tour" y sigue run/tour.txt
+            // ./gradlew runClient -PserverTour -> se conecta al servidor dedicado de localhost (./gradlew runServer) y sigue run/tour.txt
+            if (project.hasProperty('serverTour')) {
+                property 'zombicity.tour', 'true'
+                property 'zombicity.serverTour', 'true'
+                args '--quickPlayMultiplayer', 'localhost:25565', '--width', '1280', '--height', '720', '--username', 'Tester'
+            }
             if (project.hasProperty('tour')) {
                 property 'zombicity.tour', 'true'
                 args '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
@@ -59,6 +65,15 @@ minecraft {
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// API de JEI (MIT, copiada en libs/jei-api) solo para compilar el plugin opcional de JEI; no va dentro del jar
+sourceSets {
+    jeiApi {
+        java { srcDir 'libs/jei-api/src/main/java' }
+        compileClasspath += configurations.compileClasspath
+    }
+}
+sourceSets.main.compileClasspath += sourceSets.jeiApi.output
 
 repositories {
 }

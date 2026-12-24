@@ -32,7 +32,7 @@ public class ShadowSwordItem extends RiftSwordItem {
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
         if (attacker.level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.WITCH, target.getX(), target.getY(0.6D), target.getZ(), 8, 0.3D, 0.4D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.WITCH, target.getX(), target.getY(0.6D), target.getZ(), 8, 0.3D, 0.4D, 0.3D, 0);
         }
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -50,8 +50,8 @@ public class ShadowSwordItem extends RiftSwordItem {
                 g.moveTo(at.x, player.getY(), at.z, player.getYRot(), 0);
                 g.setOwner(player);
                 server.addFreshEntity(g);
-                server.sendParticles(ParticleTypes.SOUL, at.x, player.getY() + 0.2D, at.z, 20, 0.3D, 0.1D, 0.3D, 0.05D);
-                server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, player.getY() + 1, at.z, 15, 0.3D, 0.6D, 0.3D, 0.02D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, at.x, player.getY() + 0.2D, at.z, 20, 0.3D, 0.1D, 0.3D, 0.05D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, at.x, player.getY() + 1, at.z, 15, 0.3D, 0.6D, 0.3D, 0.02D);
             }
             server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_EMERGE, SoundSource.PLAYERS, 0.8F, 1.3F);
             server.playSound(null, player.getX(), player.getY(), player.getZ(), com.zombicity.ModSounds.BOSS_LAUGH.get(), SoundSource.PLAYERS, 0.6F, 1.2F);

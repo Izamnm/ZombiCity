@@ -82,7 +82,7 @@ public class ThiefZombie extends Zombie {
             }
         }
         if (stolen > 0 && tickCount % 8 == 0) {
-            ((ServerLevel) level()).sendParticles(ParticleTypes.WAX_ON, getX(), getY(1.1D), getZ(), 1, 0.2D, 0.1D, 0.2D, 0);
+            com.zombicity.fx.Particles.send((ServerLevel) level(), ParticleTypes.WAX_ON, getX(), getY(1.1D), getZ(), 1, 0.2D, 0.1D, 0.2D, 0);
         }
     }
 

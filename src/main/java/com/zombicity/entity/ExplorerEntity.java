@@ -160,8 +160,8 @@ public class ExplorerEntity extends PathfinderMob {
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.2F);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.6D, 0.5D, 0.5D);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, player.getX(), player.getY(0.8D), player.getZ(), 8, 0.3D, 0.2D, 0.3D, 0);
+        com.zombicity.fx.Particles.send(level, net.minecraft.core.particles.ParticleTypes.ENCHANT, player.getX(), player.getY(1.0D), player.getZ(), 60, 0.5D, 0.6D, 0.5D, 0.5D);
+        com.zombicity.fx.Particles.send(level, net.minecraft.core.particles.ParticleTypes.LAVA, player.getX(), player.getY(0.8D), player.getZ(), 8, 0.3D, 0.2D, 0.3D, 0);
         player.displayClientMessage(Component.translatable("zombicity.forge.done", sword.getHoverName()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), false);
         if (lvl + 1 >= com.zombicity.item.sword.RiftSwordItem.MAX_LEVEL) com.zombicity.ModAdvancements.award(player, "forge_max");
         return true;

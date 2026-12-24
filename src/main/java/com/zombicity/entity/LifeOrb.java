@@ -45,7 +45,7 @@ public class LifeOrb extends Entity {
         orb.setDeltaMovement(away.x * 0.25D, 0.35D, away.z * 0.25D);
         level.addFreshEntity(orb);
         if (level instanceof ServerLevel server) {
-            server.sendParticles(BLOOD, from.getX(), from.getY(0.6D), from.getZ(), 20, 0.3D, 0.4D, 0.3D, 0.0D);
+            com.zombicity.fx.Particles.send(server, BLOOD, from.getX(), from.getY(0.6D), from.getZ(), 20, 0.3D, 0.4D, 0.3D, 0.0D);
         }
     }
 
@@ -79,8 +79,8 @@ public class LifeOrb extends Entity {
             if (owner instanceof LivingEntity living) {
                 living.heal(heal);
                 ServerLevel server = (ServerLevel) level();
-                server.sendParticles(ParticleTypes.HEART, owner.getX(), owner.getY(1.0D), owner.getZ(), 4, 0.4D, 0.3D, 0.4D, 0.0D);
-                server.sendParticles(BLOOD, owner.getX(), owner.getY(0.6D), owner.getZ(), 16, 0.35D, 0.5D, 0.35D, 0.0D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.HEART, owner.getX(), owner.getY(1.0D), owner.getZ(), 4, 0.4D, 0.3D, 0.4D, 0.0D);
+                com.zombicity.fx.Particles.send(server, BLOOD, owner.getX(), owner.getY(0.6D), owner.getZ(), 16, 0.35D, 0.5D, 0.35D, 0.0D);
                 server.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 0.6F);
             }
             discard();

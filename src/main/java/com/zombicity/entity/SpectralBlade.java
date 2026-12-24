@@ -109,18 +109,18 @@ public class SpectralBlade extends Entity {
         Vec3 v = getDeltaMovement();
         setPos(position().add(v));
         face(v);
-        server.sendParticles(GOLD, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
+        com.zombicity.fx.Particles.send(server, GOLD, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
         for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4D), e -> RiftSwordItem.isFoe(e, ownerEntity))) {
             e.invulnerableTime = 0;
             e.hurt(ownerEntity instanceof Player p ? damageSources().playerAttack(p) : damageSources().magic(), damage);
-            server.sendParticles(GOLD, e.getX(), e.getY(0.6D), e.getZ(), 14, 0.3D, 0.4D, 0.3D, 0);
-            server.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY(0.6D), e.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.2D);
+            com.zombicity.fx.Particles.send(server, GOLD, e.getX(), e.getY(0.6D), e.getZ(), 14, 0.3D, 0.4D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.CRIT, e.getX(), e.getY(0.6D), e.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.2D);
             server.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.7F, 1.3F);
             discard();
             return;
         }
         if (!level().getBlockState(blockPosition()).getCollisionShape(level(), blockPosition()).isEmpty()) {
-            server.sendParticles(GOLD, getX(), getY(), getZ(), 8, 0.1D, 0.1D, 0.1D, 0);
+            com.zombicity.fx.Particles.send(server, GOLD, getX(), getY(), getZ(), 8, 0.1D, 0.1D, 0.1D, 0);
             discard();
         }
     }

@@ -59,8 +59,8 @@ public class AllyWither extends WitherBoss {
         wither.setHealth(wither.getMaxHealth());
         level.addFreshEntity(wither);
         if (level instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SOUL, wither.getX(), wither.getY() + 0.8D, wither.getZ(), 20, 0.3D, 0.5D, 0.3D, 0.03D);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, wither.getX(), wither.getY() + 0.5D, wither.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.01D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, wither.getX(), wither.getY() + 0.8D, wither.getZ(), 20, 0.3D, 0.5D, 0.3D, 0.03D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, wither.getX(), wither.getY() + 0.5D, wither.getZ(), 8, 0.3D, 0.4D, 0.3D, 0.01D);
         }
     }
 
@@ -121,14 +121,14 @@ public class AllyWither extends WitherBoss {
             }
         }
         if (tickCount % 10 == 0 && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.0D, getZ(), 2, 0.2D, 0.3D, 0.2D, 0.0D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SMOKE, getX(), getY() + 1.0D, getZ(), 2, 0.2D, 0.3D, 0.2D, 0.0D);
         }
     }
 
     private void vanish() {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.8D, getZ(), 20, 0.4D, 0.6D, 0.4D, 0.05D);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.8D, getZ(), 15, 0.3D, 0.5D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, getX(), getY() + 0.8D, getZ(), 20, 0.4D, 0.6D, 0.4D, 0.05D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.8D, getZ(), 15, 0.3D, 0.5D, 0.3D, 0.02D);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_HURT, SoundSource.NEUTRAL, 0.5F, 1.8F);
         }
         discard();

@@ -58,7 +58,7 @@ public class VoidEdgeItem extends RiftSwordItem {
                 if (dir.lengthSqr() > 1 && dir.normalize().dot(look) < 0.45D) continue;
                 SkillCasts.hit(e, server.damageSources().playerAttack(player), dmg);
                 e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
-                server.sendParticles(SkillCasts.dust(COLOR, 1.4F), e.getX(), e.getY(0.6D), e.getZ(), 16, 0.3D, 0.5D, 0.3D, 0);
+                com.zombicity.fx.Particles.send(server, SkillCasts.dust(COLOR, 1.4F), e.getX(), e.getY(0.6D), e.getZ(), 16, 0.3D, 0.5D, 0.3D, 0);
             }
             server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2F, 0.5F);
             server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 1.0F, 0.6F);

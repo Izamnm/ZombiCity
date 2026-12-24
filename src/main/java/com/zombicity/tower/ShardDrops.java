@@ -59,10 +59,10 @@ public final class ShardDrops {
             int period = left > 100 ? 10 : left > 40 ? 5 : 2;
             item.setGlowingTag((item.getAge() / period) % 2 == 0);
             if (item.getAge() % 4 == 0) {
-                level.sendParticles(RED, item.getX(), item.getY() + 0.3D, item.getZ(), 2, 0.15D, 0.15D, 0.15D, 0.0D);
+                com.zombicity.fx.Particles.send(level, RED, item.getX(), item.getY() + 0.3D, item.getZ(), 2, 0.15D, 0.15D, 0.15D, 0.0D);
             }
             if (left <= 2) {
-                level.sendParticles(ParticleTypes.SMOKE, item.getX(), item.getY() + 0.2D, item.getZ(), 6, 0.1D, 0.1D, 0.1D, 0.01D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.SMOKE, item.getX(), item.getY() + 0.2D, item.getZ(), 6, 0.1D, 0.1D, 0.1D, 0.01D);
             }
         }
     }

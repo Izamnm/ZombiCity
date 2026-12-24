@@ -168,7 +168,7 @@ public class ShadeBoss extends GrietaBoss {
                     }
                     laugh(false);
                 }
-                if (left % 4 == 0) level.sendParticles(BLOOD, getX(), getY() + getBbHeight() + 1, getZ(), 8, 1.2D, 0.4D, 1.2D, 0);
+                if (left % 4 == 0) com.zombicity.fx.Particles.send(level, BLOOD, getX(), getY() + getBbHeight() + 1, getZ(), 8, 1.2D, 0.4D, 1.2D, 0);
             }
             case RAIN -> {
                 if (left == 49) {
@@ -190,7 +190,7 @@ public class ShadeBoss extends GrietaBoss {
                 }
             }
             case DRAIN -> {
-                if (left % 5 == 0) level.sendParticles(BLOOD, getX(), getY(0.6D), getZ(), 10, 2.0D, 1.0D, 2.0D, 0);
+                if (left % 5 == 0) com.zombicity.fx.Particles.send(level, BLOOD, getX(), getY(0.6D), getZ(), 10, 2.0D, 1.0D, 2.0D, 0);
                 if (left == 0) {
                     for (Player p : targets) {
                         if (p.distanceToSqr(this) > 18 * 18) continue;
@@ -249,13 +249,13 @@ public class ShadeBoss extends GrietaBoss {
                     Shockwave.spawn(level, this, position(), 18.0F, 9.0F, 0xE01020, 0);
                     if (p2) Shockwave.spawn(level, this, position(), 18.0F, 9.0F, 0xE01020, 14);
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.0F, 0.5F);
-                    level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 3, 1.0D, 0.1D, 1.0D, 0);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 3, 1.0D, 0.1D, 1.0D, 0);
                 }
             }
             case FROST -> {
                 if (left % 3 == 0) {
                     double a = left * 0.6D;
-                    level.sendParticles(ParticleTypes.SNOWFLAKE, getX() + Math.cos(a) * 3, getY() + 1, getZ() + Math.sin(a) * 3, 6, 0.2D, 0.6D, 0.2D, 0.02D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, getX() + Math.cos(a) * 3, getY() + 1, getZ() + Math.sin(a) * 3, 6, 0.2D, 0.6D, 0.2D, 0.02D);
                 }
                 if (left == 0) {
                     for (Player p : targets) {
@@ -265,7 +265,7 @@ public class ShadeBoss extends GrietaBoss {
                         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
                         p.setTicksFrozen(Math.max(p.getTicksFrozen(), 200));
                     }
-                    level.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1, getZ(), 150, 6.0D, 0.6D, 6.0D, 0.05D);
+                    com.zombicity.fx.Particles.send(level, ParticleTypes.SNOWFLAKE, getX(), getY() + 1, getZ(), 150, 6.0D, 0.6D, 6.0D, 0.05D);
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2.0F, 0.6F);
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.POWDER_SNOW_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
                 }
@@ -276,9 +276,9 @@ public class ShadeBoss extends GrietaBoss {
                     Vec3 back = t.getLookAngle().multiply(1, 0, 1).normalize().scale(-3.0D);
                     Vec3 to = t.position().add(back);
                     if (to.x * to.x + to.z * to.z < 17 * 17) {
-                        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);
                         teleportTo(to.x, t.getY(), to.z);
-                        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);
+                        com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 40, 0.6D, 1.2D, 0.6D, 0.05D);
                         level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.5F, 0.5F);
                         setTarget(t);
                         laugh(false);
@@ -314,7 +314,7 @@ public class ShadeBoss extends GrietaBoss {
             speed.addPermanentModifier(new AttributeModifier(PHASE_SPEED, "Shade rage", 0.3D, AttributeModifier.Operation.MULTIPLY_BASE));
         }
         if (level() instanceof ServerLevel level) {
-            for (Player p : targets()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
+            for (Player p : targets()) com.zombicity.fx.Particles.darkness(p, 80, false);
             Shockwave.spawn(level, this, position(), 20.0F, 6.0F, 0xE01020, 0);
             summon(ModEntities.BRUTE_ZOMBIE.get(), 2, 6, 6.0D);
         }

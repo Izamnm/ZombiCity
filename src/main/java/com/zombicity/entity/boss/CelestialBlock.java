@@ -175,7 +175,7 @@ public class CelestialBlock extends Entity {
                 }
             }
             if (stateAge % 3 == 0) {
-                level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.1D, getZ(), 1, scale, 0.05D, scale, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, getX(), getY() + 0.1D, getZ(), 1, scale, 0.05D, scale, 0.0D);
             }
             if (stateAge > POOL_TICKS) discard();
         }
@@ -222,8 +222,8 @@ public class CelestialBlock extends Entity {
         }
         switch (kind) {
             case LAVA -> {
-                level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.3D, c.z, 30, r * 0.4D, 0.3D, r * 0.4D, 0.0D);
-                level.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.3D, c.z, 40, r * 0.4D, 0.4D, r * 0.4D, 0.05D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, c.x, c.y + 0.3D, c.z, 30, r * 0.4D, 0.3D, r * 0.4D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, c.x, c.y + 0.3D, c.z, 40, r * 0.4D, 0.4D, r * 0.4D, 0.05D);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 1.5F, 0.6F);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8F, 1.2F);
                 setPos(c.x, Math.floor(c.y) + 0.02D, c.z);
@@ -231,22 +231,22 @@ public class CelestialBlock extends Entity {
                 return;
             }
             case STONE -> {
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), c.x, c.y + 0.5D, c.z, 80, r * 0.4D, 0.4D, r * 0.4D, 0.2D);
-                level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.5D, c.z, 2, 0.5D, 0.2D, 0.5D, 0);
+                com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), c.x, c.y + 0.5D, c.z, 80, r * 0.4D, 0.4D, r * 0.4D, 0.2D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION, c.x, c.y + 0.5D, c.z, 2, 0.5D, 0.2D, 0.5D, 0);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.0F, 0.6F);
             }
             case MOON -> {
-                level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 0.5D, c.z, 60, r * 0.3D, 0.5D, r * 0.3D, 0.15D);
-                level.sendParticles(new DustParticleOptions(new Vector3f(0.75F, 0.85F, 1.0F), 2.5F), c.x, c.y + 0.4D, c.z, 60, r * 0.45D, 0.3D, r * 0.45D, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.END_ROD, c.x, c.y + 0.5D, c.z, 60, r * 0.3D, 0.5D, r * 0.3D, 0.15D);
+                com.zombicity.fx.Particles.send(level, new DustParticleOptions(new Vector3f(0.75F, 0.85F, 1.0F), 2.5F), c.x, c.y + 0.4D, c.z, 60, r * 0.45D, 0.3D, r * 0.45D, 0);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2.0F, 0.5F);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.0F, 1.5F);
             }
             case SUN -> {
-                level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1.0D, c.z, 1, 0, 0, 0, 0);
-                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 0.5D, c.z, 1, 0, 0, 0, 0);
-                level.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.5D, c.z, 120, r * 0.4D, 0.6D, r * 0.4D, 0.2D);
-                level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.5D, c.z, 25, r * 0.3D, 0.3D, r * 0.3D, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.FLASH, c.x, c.y + 1.0D, c.z, 1, 0, 0, 0, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 0.5D, c.z, 1, 0, 0, 0, 0);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.FLAME, c.x, c.y + 0.5D, c.z, 120, r * 0.4D, 0.6D, r * 0.4D, 0.2D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.LAVA, c.x, c.y + 0.5D, c.z, 25, r * 0.3D, 0.3D, r * 0.3D, 0);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.5F, 0.5F);
                 level.playSound(null, c.x, c.y, c.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 2.0F, 0.5F);
             }

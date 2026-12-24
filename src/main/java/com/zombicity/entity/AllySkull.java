@@ -53,8 +53,8 @@ public class AllySkull extends WitherSkull {
     protected void onHit(HitResult result) {
         if (result.getType() == HitResult.Type.ENTITY) onHitEntity((EntityHitResult) result);
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), 8, 0.15D, 0.15D, 0.15D, 0.02D);
-            server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 4, 0.1D, 0.1D, 0.1D, 0.02D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SMOKE, getX(), getY(), getZ(), 8, 0.15D, 0.15D, 0.15D, 0.02D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 4, 0.1D, 0.1D, 0.1D, 0.02D);
             discard();
         }
     }

@@ -52,10 +52,10 @@ public class HammerZombie extends Zombie {
             BlockPos below = target.blockPosition().below();
             BlockState ground = server.getBlockState(below);
             if (ground.isAir()) ground = Blocks.STONE.defaultBlockState();
-            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
+            com.zombicity.fx.Particles.send(server, new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     target.getX(), target.getY() + 0.1D, target.getZ(), 30, 0.6D, 0.1D, 0.6D, 0.15D);
-            server.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 15, 0.3D, 0.3D, 0.3D, 0.3D);
-            server.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY(0.5D), target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.CRIT, target.getX(), target.getY(0.6D), target.getZ(), 15, 0.3D, 0.3D, 0.3D, 0.3D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.EXPLOSION, target.getX(), target.getY(0.5D), target.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
             target.push(0.0D, 0.25D, 0.0D);
         }
         return hit;

@@ -99,7 +99,7 @@ public class Shockwave extends Entity {
         BlockState ground = level.getBlockState(blockPosition().below());
         for (int i = 0; i < 6; i++) {
             double a = random.nextDouble() * Math.PI * 2;
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState() : ground),
+            com.zombicity.fx.Particles.send(level, new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState() : ground),
                     getX() + Math.cos(a) * r, getY() + 0.2D, getZ() + Math.sin(a) * r, 2, 0.1D, 0.1D, 0.1D, 0.15D);
         }
         if (damage <= 0) return; // solo de adorno (runas de los jugadores)

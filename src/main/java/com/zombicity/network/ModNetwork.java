@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ZombiCity.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -29,6 +29,11 @@ public final class ModNetwork {
                 .encoder(ShardsPacket::encode)
                 .decoder(ShardsPacket::decode)
                 .consumerMainThread(ShardsPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(PrefsPacket.class, 6, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PrefsPacket::encode)
+                .decoder(PrefsPacket::decode)
+                .consumerMainThread(PrefsPacket::handle)
                 .add();
         CHANNEL.messageBuilder(ComboPacket.class, 4, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ComboPacket::encode)
@@ -88,6 +93,24 @@ public final class ModNetwork {
 
     public static void sendKillCount(ServerPlayer player, int kills, boolean heart) {
         if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new KillCountPacket(kills, heart, com.zombicity.event.HeartCounter.goal()));
+    }
+
+    /** El cliente avisa su configuracion de accesibilidad (menos particulas, oscuridad suave). */
+    public record PrefsPacket(boolean reducedParticles, boolean softDarkness) {
+        static void encode(PrefsPacket msg, FriendlyByteBuf buf) {
+            buf.writeBoolean(msg.reducedParticles);
+            buf.writeBoolean(msg.softDarkness);
+        }
+
+        static PrefsPacket decode(FriendlyByteBuf buf) {
+            return new PrefsPacket(buf.readBoolean(), buf.readBoolean());
+        }
+
+        static void handle(PrefsPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer sender = ctx.get().getSender();
+            if (sender != null) com.zombicity.fx.Particles.setPrefs(sender.getUUID(), msg.reducedParticles, msg.softDarkness);
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** Combo actual, puntos del piso, rango en vivo, ticks que le quedan al combo y (si >= 0) el rango final del piso. */

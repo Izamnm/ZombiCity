@@ -136,8 +136,8 @@ public class ShadowSoldier extends Zombie implements Ally {
 
     public void vanish() {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(SHADOW, getX(), getY(0.5D), getZ(), 25, 0.3D, 0.6D, 0.3D, 0);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 8, 0.3D, 0.6D, 0.3D, 0.02D);
+            com.zombicity.fx.Particles.send(server, SHADOW, getX(), getY(0.5D), getZ(), 25, 0.3D, 0.6D, 0.3D, 0);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 8, 0.3D, 0.6D, 0.3D, 0.02D);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0F, 0.7F);
         }
         discard();
@@ -153,7 +153,7 @@ public class ShadowSoldier extends Zombie implements Ally {
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean ok = super.doHurtTarget(target);
         if (ok && level() instanceof ServerLevel server) {
-            server.sendParticles(SHADOW, target.getX(), target.getY(0.5D), target.getZ(), 8, 0.2D, 0.3D, 0.2D, 0);
+            com.zombicity.fx.Particles.send(server, SHADOW, target.getX(), target.getY(0.5D), target.getZ(), 8, 0.2D, 0.3D, 0.2D, 0);
         }
         return ok;
     }

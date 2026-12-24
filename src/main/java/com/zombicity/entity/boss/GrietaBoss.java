@@ -230,7 +230,7 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         Vec3 c = arenaCenter();
         teleportTo(c.x, c.y, c.z);
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 1, c.z, 40, 0.5D, 1.0D, 0.5D, 0.1D);
+            com.zombicity.fx.Particles.send(server, ParticleTypes.REVERSE_PORTAL, c.x, c.y + 1, c.z, 40, 0.5D, 1.0D, 0.5D, 0.1D);
         }
     }
 
@@ -265,8 +265,8 @@ public abstract class GrietaBoss extends Zombie implements Caster {
             getNavigation().stop();
             setDeltaMovement(0, getDeltaMovement().y, 0);
             if (transform % 4 == 0) {
-                level.sendParticles(new DustParticleOptions(colorVec(), 2.0F), getX(), getY(0.5D), getZ(), 20, 1.0D, 1.5D, 1.0D, 0.0D);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 6, 0.6D, 1.0D, 0.6D, 0.05D);
+                com.zombicity.fx.Particles.send(level, new DustParticleOptions(colorVec(), 2.0F), getX(), getY(0.5D), getZ(), 20, 1.0D, 1.5D, 1.0D, 0.0D);
+                com.zombicity.fx.Particles.send(level, ParticleTypes.LARGE_SMOKE, getX(), getY(0.5D), getZ(), 6, 0.6D, 1.0D, 0.6D, 0.05D);
             }
             if (transform == 1) {
                 entityData.set(PHASE, 2);
@@ -319,8 +319,13 @@ public abstract class GrietaBoss extends Zombie implements Caster {
 
     /** Marca el piso y pega a los que sigan adentro del circulo despues de {@code delay} ticks. */
     public void strike(Vec3 pos, float radius, int delay, float damage, int color, Consumer<Player> extra) {
+        strike(pos, radius, delay, damage, color, extra, true);
+    }
+
+    /** {@code telegraph}: false si el aviso ya lo dibuja otro (un anillo o una linea entera). */
+    public void strike(Vec3 pos, float radius, int delay, float damage, int color, Consumer<Player> extra, boolean telegraph) {
         if (!(level() instanceof ServerLevel server)) return;
-        RuneCircle.spawn(server, pos.x, pos.y + 0.02D, pos.z, radius, color, delay + 6);
+        if (telegraph) RuneCircle.spawn(server, pos.x, pos.y + 0.02D, pos.z, radius, color, delay + 6);
         strikes.add(new Strike(pos, radius, damage, color, extra, new int[]{delay}));
     }
 
@@ -345,8 +350,8 @@ public abstract class GrietaBoss extends Zombie implements Caster {
     /** Particulas y sonido cuando pega un golpe con aviso (cada jefe lo cambia). */
     protected void onStrike(ServerLevel level, Strike s) {
         Vec3 p = s.pos();
-        level.sendParticles(new DustParticleOptions(colorVec(), 2.0F), p.x, p.y + 0.5D, p.z, 30, s.radius() * 0.5D, 0.6D, s.radius() * 0.5D, 0.0D);
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y + 0.2D, p.z, 20, s.radius() * 0.4D, 0.1D, s.radius() * 0.4D, 0.08D);
+        com.zombicity.fx.Particles.send(level, new DustParticleOptions(colorVec(), 2.0F), p.x, p.y + 0.5D, p.z, 30, s.radius() * 0.5D, 0.6D, s.radius() * 0.5D, 0.0D);
+        com.zombicity.fx.Particles.send(level, ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y + 0.2D, p.z, 20, s.radius() * 0.4D, 0.1D, s.radius() * 0.4D, 0.08D);
         level.playSound(null, p.x, p.y, p.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 1.0F, 0.8F);
     }
 
@@ -402,7 +407,7 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         for (UUID id : minions) {
             Entity e = server.getEntity(id);
             if (e instanceof LivingEntity living && living.isAlive()) {
-                server.sendParticles(ParticleTypes.SOUL, e.getX(), e.getY(0.5D), e.getZ(), 15, 0.3D, 0.6D, 0.3D, 0.03D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.SOUL, e.getX(), e.getY(0.5D), e.getZ(), 15, 0.3D, 0.6D, 0.3D, 0.03D);
                 living.kill();
             }
         }
@@ -415,7 +420,7 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         laughCooldown = 120;
         server.playSound(null, getX(), getY(), getZ(), ModSounds.BOSS_LAUGH.get(), SoundSource.HOSTILE, 4.0F, kind().laughPitch);
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_AMBIENT, SoundSource.HOSTILE, 1.0F, 0.5F);
-        server.sendParticles(new DustParticleOptions(colorVec(), 1.5F), getX(), getEyeY(), getZ(), 25, 0.4D, 0.3D, 0.4D, 0.0D);
+        com.zombicity.fx.Particles.send(server, new DustParticleOptions(colorVec(), 1.5F), getX(), getEyeY(), getZ(), 25, 0.4D, 0.3D, 0.4D, 0.0D);
     }
 
     // ------------------------------------------------------------------ muerte
@@ -437,13 +442,13 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         if (level() instanceof ServerLevel server) {
             if (deathTime % 5 == 0) {
                 double ox = (random.nextDouble() - 0.5D) * getBbWidth() * 2, oz = (random.nextDouble() - 0.5D) * getBbWidth() * 2;
-                server.sendParticles(ParticleTypes.EXPLOSION, getX() + ox, getY(random.nextDouble()), getZ() + oz, 1, 0, 0, 0, 0);
-                server.sendParticles(new DustParticleOptions(colorVec(), 2.5F), getX(), getY(0.5D), getZ(), 30, 1.0D, 1.5D, 1.0D, 0.0D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.EXPLOSION, getX() + ox, getY(random.nextDouble()), getZ() + oz, 1, 0, 0, 0, 0);
+                com.zombicity.fx.Particles.send(server, new DustParticleOptions(colorVec(), 2.5F), getX(), getY(0.5D), getZ(), 30, 1.0D, 1.5D, 1.0D, 0.0D);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.4F);
             }
             if (deathTime >= DEATH_TICKS) {
-                server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY(0.5D), getZ(), 1, 0, 0, 0, 0);
-                server.sendParticles(ParticleTypes.END_ROD, getX(), getY(0.5D), getZ(), 80, 0.5D, 1.0D, 0.5D, 0.3D);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.EXPLOSION_EMITTER, getX(), getY(0.5D), getZ(), 1, 0, 0, 0, 0);
+                com.zombicity.fx.Particles.send(server, ParticleTypes.END_ROD, getX(), getY(0.5D), getZ(), 80, 0.5D, 1.0D, 0.5D, 0.3D);
                 bar.removeAllPlayers();
                 remove(RemovalReason.KILLED);
             }
