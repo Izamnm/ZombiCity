@@ -27,9 +27,11 @@ public final class PlayerSkills {
     public static final String TAG = "zombicity_skills";
     private static final String TAG_EQUIPPED = "Equipped", TAG_BEST = "BestFloor", TAG_AWAKE = "Awakened";
     private static final String TAG_READY = "zombicity_skill_ready", TAG_TOTAL = "zombicity_skill_total";
+    /** Piso de la torre en el que ya eligio runa (solo una por piso). */
+    public static final String TAG_SWAP_FLOOR = "zombicity_skill_swap_floor";
     public static final String TAG_MARK = "zombicity_shadow_mark";
 
-    public enum Result { OK, NOT_AWAKE, LOCKED_FLOOR, NO_SHARDS, MAX, NOT_LEARNED }
+    public enum Result { OK, NOT_AWAKE, LOCKED_FLOOR, NO_SHARDS, MAX, NOT_LEARNED, ONE_PER_FLOOR }
 
     private PlayerSkills() {}
 
@@ -100,6 +102,16 @@ public final class PlayerSkills {
     public static Result equip(ServerPlayer player, Skill skill) {
         if (level(player, skill) <= 0) return Result.NOT_LEARNED;
         if (equipped(player) == skill) return Result.OK;
+        // En la torre solo se elige una runa por piso: la que escojas se queda hasta subir
+        int floor = towerFloor(player);
+        if (floor > 0) {
+            if (player.getPersistentData().getInt(TAG_SWAP_FLOOR) == floor) {
+                player.displayClientMessage(Component.translatable("zombicity.skill.one_per_floor").withStyle(ChatFormatting.RED), true);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6F, 1.0F);
+                return Result.ONE_PER_FLOOR;
+            }
+            player.getPersistentData().putInt(TAG_SWAP_FLOOR, floor);
+        }
         data(player).putInt(TAG_EQUIPPED, skill.ordinal());
         // la recien equipada espera al menos un poco: no se puede encadenar poderes cambiando de runa
         long now = player.level().getGameTime();
@@ -107,6 +119,18 @@ public final class PlayerSkills {
         player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.PLAYERS, 0.8F, 1.2F);
         sync(player);
         return Result.OK;
+    }
+
+    /** Piso de la torre en el que esta el jugador con su equipo (0 si no esta subiendo). */
+    public static int towerFloor(ServerPlayer player) {
+        if (!ModWorldGen.isGrieta(player.level()) || !TowerManager.plays(player)) return 0;
+        GrietaProgress team = GrietaProgress.get(player.server);
+        return team.members.contains(player.getUUID()) && team.isActive() ? team.floor : 0;
+    }
+
+    public static boolean swapLocked(ServerPlayer player) {
+        int floor = towerFloor(player);
+        return floor > 0 && player.getPersistentData().getInt(TAG_SWAP_FLOOR) == floor;
     }
 
     // ------------------------------------------------------------------ esperas (una sola, la de la runa equipada)
@@ -161,13 +185,19 @@ public final class PlayerSkills {
         int total = player.getPersistentData().getInt(TAG_TOTAL);
         boolean mark = player.getPersistentData().contains(TAG_MARK);
         com.zombicity.network.ModNetwork.sendSkills(sp, levels, eq == null ? -1 : eq.ordinal(), bestFloor(player), awakened(player),
-                cooldownLeft(player), total, mark);
+                cooldownLeft(player), total, mark, swapLocked(sp));
     }
 
     /** Cada segundo: al estar en La Grieta se despierta la rama, y se anota el piso mas alto del equipo. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        // Al subir de piso (o salir de la torre) se puede volver a elegir runa
+        int swap = player.getPersistentData().getInt(TAG_SWAP_FLOOR);
+        if (swap != 0 && swap != towerFloor(player)) {
+            player.getPersistentData().remove(TAG_SWAP_FLOOR);
+            sync(player);
+        }
         if (!ModWorldGen.isGrieta(player.level()) || !TowerManager.plays(player)) return;
         CompoundTag d = data(player);
         boolean changed = false;

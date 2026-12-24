@@ -17,6 +17,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ZOMBIE_HEART.get());
                 output.accept(ModItems.RED_DIAMOND.get());
                 output.accept(ModItems.ANCIENT_TOME.get());
+                output.accept(ModItems.ZOMBIE_BRAIN.get());
+                output.accept(ModItems.LORE_BOOK.get());
                 output.accept(ModItems.GRIETA_SHARD.get());
                 output.accept(ModItems.ZOMBIE_HAMMER.get());
                 output.accept(ModItems.POTION_HEAL_SMALL.get());

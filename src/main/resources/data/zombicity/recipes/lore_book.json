@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "zombicity:zombie_brain"
+    }
+  ],
+  "result": {
+    "item": "zombicity:lore_book",
+    "count": 1
+  }
+}

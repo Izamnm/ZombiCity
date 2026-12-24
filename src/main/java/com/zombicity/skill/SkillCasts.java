@@ -95,7 +95,7 @@ public final class SkillCasts {
             for (double dy : new double[]{-eyeH, -1.0D, -0.5D, 0.0D}) {
                 Vec3 feet = new Vec3(p.x, p.y + dy, p.z);
                 AABB box = player.getBoundingBox().move(feet.subtract(player.position()));
-                if (!level.noCollision(player, box)) continue;
+                if (!level.noCollision(player, box) || dangerous(level, box)) continue;
                 // que el camino hasta ahi este libre (nada de pasar al piso de abajo o de arriba)
                 Vec3 newEye = feet.add(0, eyeH, 0);
                 if (level.clip(new ClipContext(eye, newEye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
@@ -103,6 +103,17 @@ public final class SkillCasts {
             }
         }
         return null;
+    }
+
+    /** Lava, fuego o un portal: el paso nunca te deja ahi (por ejemplo, el portal de salida de la azotea). */
+    private static boolean dangerous(ServerLevel level, AABB box) {
+        return level.getBlockStates(box.inflate(0.2D)).anyMatch(st -> st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
+                || st.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock
+                || st.getBlock() instanceof com.zombicity.block.GrietaExitPortalBlock
+                || st.getBlock() instanceof com.zombicity.block.GrietaPortalBlock
+                || st.getBlock() instanceof com.zombicity.block.RiftWarpBlock
+                || st.getBlock() instanceof net.minecraft.world.level.block.NetherPortalBlock
+                || st.getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock);
     }
 
     private static Outcome shadowStep(ServerLevel level, ServerPlayer player, int l) {
@@ -183,8 +194,8 @@ public final class SkillCasts {
             mob.setTarget(null);
         }
         SkillFx.spawn(level, SkillFx.PILLAR, player.getX(), player.getY(), player.getZ(), 1.0F, Skill.STEALTH.color, 18);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY(1.0D), player.getZ(), 30, 0.4D, 0.7D, 0.4D, 0.02D);
-        level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(1.0D), player.getZ(), 15, 0.4D, 0.5D, 0.4D, 0.05D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY(0.35D), player.getZ(), 18, 0.5D, 0.4D, 0.5D, 0.02D);
+        level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(0.35D), player.getZ(), 15, 0.4D, 0.5D, 0.4D, 0.05D);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.0F, 0.8F);
         return Outcome.OK;
     }
@@ -204,7 +215,7 @@ public final class SkillCasts {
         }
         Shockwave.visual(level, player.position(), r, color, 0);
         RuneCircle.spawn(level, player.getX(), player.getY(), player.getZ(), r * 0.6F, color, 30);
-        level.sendParticles(dust(color, 2.0F), player.getX(), player.getY(1.0D), player.getZ(), 40, r * 0.4D, 0.5D, r * 0.4D, 0);
+        level.sendParticles(dust(color, 2.0F), player.getX(), player.getY(0.3D), player.getZ(), 40, r * 0.4D, 0.5D, r * 0.4D, 0);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 0.7F, 1.4F);
         return Outcome.OK;
     }

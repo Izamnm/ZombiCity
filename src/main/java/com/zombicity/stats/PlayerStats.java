@@ -64,13 +64,51 @@ public final class PlayerStats {
             return switch (this) {
                 case HEALTH -> Component.translatable("zombicity.stat.health.effect", level % 2 == 0 ? String.valueOf(level / 2) : String.valueOf(level / 2.0F));
                 case STRENGTH -> Component.translatable("zombicity.stat.strength.effect", level * 5);
-                case SPEED -> Component.translatable("zombicity.stat.speed.effect", String.format("%.2f", 1.0F + level * 0.05F));
+                case SPEED -> Component.translatable("zombicity.stat.speed.effect", String.format("%.2f", 1.0F + speedBonus(level)));
                 case INTELLIGENCE -> Component.translatable("zombicity.stat.intelligence.effect", level * 5);
             };
         }
     }
 
     private static final String TAG = "zombicity_stats";
+    /** Completo la Grieta Corrupta (mato a la Sombra con corrupcion 1+): puede subir las mejoras al doble. */
+    public static final String TAG_ASCENDED = "Ascended";
+
+    /** Velocidad extra: +5% por nivel hasta el 30; despues del 30 (mejoras al doble) solo +1% por nivel para que se pueda jugar. */
+    public static float speedBonus(int level) {
+        int base = Stat.SPEED.maxLevel;
+        return Math.min(level, base) * 0.05F + Math.max(0, level - base) * 0.01F;
+    }
+
+    public static boolean ascended(Player player) {
+        return data(player).getBoolean(TAG_ASCENDED);
+    }
+
+    public static void setAscended(Player player, boolean value) {
+        data(player).putBoolean(TAG_ASCENDED, value);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.zombicity.tower.ShardWallet.sync(sp);
+    }
+
+    /** Todas las mejoras en su maximo normal (sin contar el doble). */
+    public static boolean allBaseMaxed(Player player) {
+        CompoundTag d = data(player);
+        for (Stat s : Stat.values()) if (d.getInt(s.id) < s.maxLevel) return false;
+        return true;
+    }
+
+    /** Mejoras al doble: completo la Grieta Corrupta y ya maxeo todo. */
+    public static boolean doubled(Player player) {
+        return ascended(player) && allBaseMaxed(player);
+    }
+
+    /** Nivel maximo de la mejora para este jugador (el doble si ya trascendio). */
+    public static int maxLevel(Player player, Stat stat) {
+        return doubled(player) ? stat.maxLevel * 2 : stat.maxLevel;
+    }
+
+    public static int maxLevel(Stat stat, boolean doubled) {
+        return doubled ? stat.maxLevel * 2 : stat.maxLevel;
+    }
     private static final UUID HEALTH_ID = UUID.fromString("7a3d1c55-0b1e-4c8a-9a51-1f0e5c2b7d01");
     private static final UUID SPEED_ID = UUID.fromString("7a3d1c55-0b1e-4c8a-9a51-1f0e5c2b7d02");
 
@@ -89,17 +127,17 @@ public final class PlayerStats {
         return switch (stat) {
             case HEALTH -> "+" + (level % 2 == 0 ? String.valueOf(level / 2) : String.valueOf(level / 2.0F));
             case STRENGTH -> "+" + level * 5 + "%";
-            case SPEED -> "x" + String.format(java.util.Locale.ROOT, "%.2f", 1.0F + level * 0.05F);
+            case SPEED -> "x" + String.format(java.util.Locale.ROOT, "%.2f", 1.0F + speedBonus(level));
             case INTELLIGENCE -> level * 5 + "%";
         };
     }
 
     public static int level(Player player, Stat stat) {
-        return Math.min(stat.maxLevel, data(player).getInt(stat.id));
+        return Math.min(maxLevel(player, stat), data(player).getInt(stat.id));
     }
 
     public static void setLevel(Player player, Stat stat, int level) {
-        data(player).putInt(stat.id, Math.max(0, Math.min(stat.maxLevel, level)));
+        data(player).putInt(stat.id, Math.max(0, Math.min(maxLevel(stat, ascended(player)), level)));
         apply(player);
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.zombicity.tower.ShardWallet.sync(sp);
     }
@@ -107,7 +145,7 @@ public final class PlayerStats {
     /** Pone los modificadores de vida y velocidad segun los niveles (se puede llamar las veces que sea). */
     public static void apply(Player player) {
         setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, "ZombiCity health", level(player, Stat.HEALTH), AttributeModifier.Operation.ADDITION);
-        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, "ZombiCity speed", level(player, Stat.SPEED) * 0.05D, AttributeModifier.Operation.MULTIPLY_BASE);
+        setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, "ZombiCity speed", speedBonus(level(player, Stat.SPEED)), AttributeModifier.Operation.MULTIPLY_BASE);
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
@@ -132,9 +170,12 @@ public final class PlayerStats {
     public static void updateFist(Player player) {
         int level = level(player, Stat.STRENGTH);
         boolean bare = player.getMainHandItem().isEmpty() && level > 0;
-        double frac = (double) level / Stat.STRENGTH.maxLevel;
-        // El golpe final (despues del multiplicador de fuerza) va de 1 a 8: el de una espada de netherita
-        double bonus = (1.0D + FIST_MAX_BONUS * frac) / damageMultiplier(player) - 1.0D;
+        double frac = Math.min(1.0D, (double) level / Stat.STRENGTH.maxLevel);
+        // El golpe final (despues del multiplicador de fuerza) va de 1 a 8: el de una espada de netherita.
+        // Con las mejoras al doble sigue creciendo con la fuerza (hasta x1.6 en el nivel 60)
+        double baseMult = 1.0D + Stat.STRENGTH.maxLevel * 0.05D;
+        double finalHit = (1.0D + FIST_MAX_BONUS * frac) * Math.max(1.0D, damageMultiplier(player) / baseMult);
+        double bonus = finalHit / damageMultiplier(player) - 1.0D;
         setTransient(player, Attributes.ATTACK_DAMAGE, FIST_DAMAGE_ID, "ZombiCity fist", bare ? bonus : 0);
         setTransient(player, Attributes.ATTACK_SPEED, FIST_SPEED_ID, "ZombiCity fist speed", bare ? -FIST_MAX_SLOWDOWN * frac : 0);
     }

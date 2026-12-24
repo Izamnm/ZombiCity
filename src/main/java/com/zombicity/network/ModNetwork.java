@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ZombiCity.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -29,6 +29,16 @@ public final class ModNetwork {
                 .encoder(ShardsPacket::encode)
                 .decoder(ShardsPacket::decode)
                 .consumerMainThread(ShardsPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(ComboPacket.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ComboPacket::encode)
+                .decoder(ComboPacket::decode)
+                .consumerMainThread(ComboPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(KillCountPacket.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(KillCountPacket::encode)
+                .decoder(KillCountPacket::decode)
+                .consumerMainThread(KillCountPacket::handle)
                 .add();
         CHANNEL.messageBuilder(SkillsPacket.class, 2, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SkillsPacket::encode)
@@ -46,21 +56,76 @@ public final class ModNetwork {
         // Jugadores falsos (de pruebas o de otros mods) no tienen conexion real
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenStairPacket(stairFloor));
+        int corruption = player.server == null ? 0 : com.zombicity.tower.GrietaProgress.get(player.server).corruption;
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenStairPacket(stairFloor, corruption));
     }
 
     public static void sendShards(ServerPlayer player, int shards) {
-        int[] stats = new int[com.zombicity.stats.PlayerStats.Stat.values().length];
+        // los niveles y, al final, 1 si las mejoras ya van al doble (2 si completo la Grieta Corrupta pero le falta maxear algo)
+        int n = com.zombicity.stats.PlayerStats.Stat.values().length;
+        int[] stats = new int[n + 1];
         for (var stat : com.zombicity.stats.PlayerStats.Stat.values()) stats[stat.ordinal()] = com.zombicity.stats.PlayerStats.level(player, stat);
+        stats[n] = com.zombicity.stats.PlayerStats.doubled(player) ? 1 : com.zombicity.stats.PlayerStats.ascended(player) ? 2 : 0;
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ShardsPacket(shards, stats));
     }
 
-    public static void sendSkills(ServerPlayer player, int[] levels, int equipped, int best, boolean awake, int cooldown, int total, boolean mark) {
+    public static void sendSkills(ServerPlayer player, int[] levels, int equipped, int best, boolean awake, int cooldown, int total, boolean mark, boolean locked) {
         if (player instanceof net.minecraftforge.common.util.FakePlayer || player.connection == null
                 || player.connection.connection.channel() == null) return;
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SkillsPacket(levels, equipped, best, awake, cooldown, total, mark));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SkillsPacket(levels, equipped, best, awake, cooldown, total, mark, locked));
+    }
+
+    private static boolean canSend(ServerPlayer player) {
+        return !(player instanceof net.minecraftforge.common.util.FakePlayer) && player.connection != null
+                && player.connection.connection.channel() != null;
+    }
+
+    public static void sendCombo(ServerPlayer player, int combo, int points, int rank, int left, int finalRank, int maxCombo) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ComboPacket(combo, points, rank, left, finalRank, maxCombo));
+    }
+
+    public static void sendKillCount(ServerPlayer player, int kills, boolean heart) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new KillCountPacket(kills, heart));
+    }
+
+    /** Combo actual, puntos del piso, rango en vivo, ticks que le quedan al combo y (si >= 0) el rango final del piso. */
+    public record ComboPacket(int combo, int points, int rank, int left, int finalRank, int maxCombo) {
+        static void encode(ComboPacket msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.combo);
+            buf.writeVarInt(msg.points);
+            buf.writeVarInt(msg.rank);
+            buf.writeVarInt(msg.left);
+            buf.writeVarInt(msg.finalRank + 1);
+            buf.writeVarInt(msg.maxCombo);
+        }
+
+        static ComboPacket decode(FriendlyByteBuf buf) {
+            return new ComboPacket(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1, buf.readVarInt());
+        }
+
+        static void handle(ComboPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ClientGrietaState.setCombo(msg.combo, msg.points, msg.rank, msg.left, msg.finalRank, msg.maxCombo);
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Zombis que llevas en el mundo normal hacia el corazon seguro (100). */
+    public record KillCountPacket(int kills, boolean heart) {
+        static void encode(KillCountPacket msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.kills);
+            buf.writeBoolean(msg.heart);
+        }
+
+        static KillCountPacket decode(FriendlyByteBuf buf) {
+            return new KillCountPacket(buf.readVarInt(), buf.readBoolean());
+        }
+
+        static void handle(KillCountPacket msg, Supplier<NetworkEvent.Context> ctx) {
+            ClientGrietaState.setKills(msg.kills, msg.heart);
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** El cliente pide algo de la rama de habilidades. */
@@ -69,7 +134,7 @@ public final class ModNetwork {
     }
 
     /** Lo que sabe el jugador de la rama de habilidades (niveles, equipada, espera...). */
-    public record SkillsPacket(int[] levels, int equipped, int best, boolean awake, int cooldown, int total, boolean mark) {
+    public record SkillsPacket(int[] levels, int equipped, int best, boolean awake, int cooldown, int total, boolean mark, boolean locked) {
         static void encode(SkillsPacket msg, FriendlyByteBuf buf) {
             buf.writeVarIntArray(msg.levels);
             buf.writeVarInt(msg.equipped + 1);
@@ -78,15 +143,16 @@ public final class ModNetwork {
             buf.writeVarInt(msg.cooldown);
             buf.writeVarInt(msg.total);
             buf.writeBoolean(msg.mark);
+            buf.writeBoolean(msg.locked);
         }
 
         static SkillsPacket decode(FriendlyByteBuf buf) {
             return new SkillsPacket(buf.readVarIntArray(32), buf.readVarInt() - 1, buf.readVarInt(), buf.readBoolean(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean());
         }
 
         static void handle(SkillsPacket msg, Supplier<NetworkEvent.Context> ctx) {
-            ClientGrietaState.setSkills(msg.levels, msg.equipped, msg.best, msg.awake, msg.cooldown, msg.total, msg.mark);
+            ClientGrietaState.setSkills(msg.levels, msg.equipped, msg.best, msg.awake, msg.cooldown, msg.total, msg.mark, msg.locked);
             ctx.get().setPacketHandled(true);
         }
     }
@@ -141,17 +207,19 @@ public final class ModNetwork {
     }
 
     /** Le dice al cliente que escalera puede atravesar (-1 = ninguna). */
-    public record OpenStairPacket(int stairFloor) {
+    public record OpenStairPacket(int stairFloor, int corruption) {
         static void encode(OpenStairPacket msg, FriendlyByteBuf buf) {
             buf.writeVarInt(msg.stairFloor + 1);
+            buf.writeVarInt(msg.corruption);
         }
 
         static OpenStairPacket decode(FriendlyByteBuf buf) {
-            return new OpenStairPacket(buf.readVarInt() - 1);
+            return new OpenStairPacket(buf.readVarInt() - 1, buf.readVarInt());
         }
 
         static void handle(OpenStairPacket msg, Supplier<NetworkEvent.Context> ctx) {
             ClientGrietaState.setOpenStairFloor(msg.stairFloor);
+            ClientGrietaState.setCorruption(msg.corruption);
             ctx.get().setPacketHandled(true);
         }
     }

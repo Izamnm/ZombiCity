@@ -23,6 +23,14 @@ public final class ModItems {
     public static final RegistryObject<Item> ZOMBIE_HEART = ITEMS.register("zombie_heart",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
 
+    /** Cerebro de zombi: mismas probabilidades que el corazon. Con un libro se hace la Cronica de la Grieta. */
+    public static final RegistryObject<Item> ZOMBIE_BRAIN = ITEMS.register("zombie_brain",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
+    /** Cronica de la Grieta: el lore del mod (libro + cerebro de zombi). */
+    public static final RegistryObject<Item> LORE_BOOK = ITEMS.register("lore_book",
+            () -> new com.zombicity.item.LoreBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
     /** 8 diamantes + 1 corazon de zombi. Se lanza a la lava del portal para abrir La Grieta. */
     public static final RegistryObject<Item> RED_DIAMOND = ITEMS.register("red_diamond",
             () -> new RedDiamondItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));

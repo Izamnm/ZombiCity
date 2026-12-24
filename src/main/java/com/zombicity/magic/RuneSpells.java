@@ -32,7 +32,7 @@ import java.util.List;
 public final class RuneSpells {
     public static final float LIGHTNING_DAMAGE = 12.0F, SPIKE_DAMAGE = 9.0F, VORTEX_DAMAGE = 3.0F, METEOR_DAMAGE = 20.0F;
     public static final int VORTEX_TICKS = 80, BARRIER_TICKS = 160, METEOR_FALL = 20;
-    public static final int LIGHTNING_COLOR = 0xFFE45A, EARTH_COLOR = 0xA0703A, VORTEX_COLOR = 0x9B30FF, BARRIER_COLOR = 0x6BE0FF, METEOR_COLOR = 0xFF6A1A;
+    public static final int LIGHTNING_COLOR = 0xFFE45A, EARTH_COLOR = 0xA0703A, VORTEX_COLOR = 0x9B30FF, BARRIER_COLOR = 0x3F86FF, METEOR_COLOR = 0xFF6A1A;
 
     private RuneSpells() {}
 
@@ -92,7 +92,8 @@ public final class RuneSpells {
         dir = dir.normalize();
         Vec3 start = player.position();
         for (int i = 1; i <= 8; i++) {
-            Vec3 at = ground(level, start.add(dir.scale(i * 1.4D)).add(0, 1.0D, 0));
+            // el primero sale a 2.5 bloques: pegado a la cara tapaba la vista
+            Vec3 at = ground(level, start.add(dir.scale(1.1D + i * 1.4D)).add(0, 1.0D, 0));
             ServerTasks.later(i * 2, () -> {
                 SkillFx.spawn(level, SkillFx.SPIKE, at.x, at.y, at.z, 1.0F, EARTH_COLOR, 26);
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,

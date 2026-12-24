@@ -101,6 +101,17 @@ public final class TowerEvents {
         }
     }
 
+    /**
+     * Los zombis de la subida no se transforman (ahogado, aldeano curado...): el nuevo seria otra criatura con otro id
+     * y el piso lo daria por muerto (se abria la escalera con un monstruo suelto) o se quedaba sin poder despejar.
+     */
+    @SubscribeEvent
+    public static void onConvert(net.minecraftforge.event.entity.living.LivingConversionEvent.Pre event) {
+        if (TowerManager.isWaveEntity(event.getEntity()) || event.getEntity() instanceof com.zombicity.entity.boss.GrietaBoss) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Los invocados no sueltan nada (ni experiencia): son magia, no zombis de verdad. */
     @SubscribeEvent
     public static void onExperience(LivingExperienceDropEvent event) {

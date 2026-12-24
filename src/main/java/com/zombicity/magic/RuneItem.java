@@ -119,7 +119,7 @@ public class RuneItem extends Item {
     }
 
     static void aura(ServerLevel level, Player player, net.minecraft.core.particles.ParticleOptions particle, int count) {
-        level.sendParticles(particle, player.getX(), player.getY(1.0D), player.getZ(), count, 0.5D, 0.6D, 0.5D, 0.1D);
+        level.sendParticles(particle, player.getX(), player.getY(0.45D), player.getZ(), count, 0.5D, 0.6D, 0.5D, 0.1D);
     }
 
     /** Lanza {@code count} proyectiles en abanico hacia donde mira el jugador. */

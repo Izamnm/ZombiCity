@@ -240,7 +240,7 @@ public final class ShopCatalog {
                 rune(ModItems.RUNE_FIRE_3, 70), rune(ModItems.RUNE_ICE_1, 20), rune(ModItems.RUNE_ICE_2, 40),
                 rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_WOLVES, 45), rune(ModItems.RUNE_FATE, 100),
                 rune(ModItems.RUNE_LIGHTNING, 50), rune(ModItems.RUNE_EARTH, 45), rune(ModItems.RUNE_VORTEX, 65),
-                rune(ModItems.RUNE_BARRIER, 40), rune(ModItems.RUNE_METEOR, 85));
+                rune(ModItems.RUNE_BARRIER, 50), rune(ModItems.RUNE_METEOR, 85));
         CATALOG.put(ShopType.ARCANE, tiers(runes));
 
         // Alquimista: las pociones de La Grieta (click derecho, al instante). Las fuertes desde el piso 50

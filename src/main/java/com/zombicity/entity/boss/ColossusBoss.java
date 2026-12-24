@@ -31,7 +31,8 @@ import java.util.UUID;
  */
 public class ColossusBoss extends GrietaBoss {
     public static final float SCALE = 2.4F;
-    public static final int SLAM = 0, LEAP = 1, BOULDER = 2, CHARGE = 3;
+    public static final int SLAM = 0, LEAP = 1, BOULDER = 2, CHARGE = 3, ERUPTION = 4;
+    public static final int LAVA = 0xFF6A1A;
     private static final UUID RAGE = UUID.fromString("5b9b7a40-1c0e-4c9e-b1a2-0c7f3e2a9d12");
     private Vec3 chargeDir = Vec3.ZERO;
     private final Set<Integer> charged = new HashSet<>();
@@ -86,10 +87,12 @@ public class ColossusBoss extends GrietaBoss {
         if (d > 12) attack = random.nextBoolean() ? BOULDER : LEAP;
         else if (d > 6) attack = random.nextInt(3) == 0 ? CHARGE : random.nextBoolean() ? LEAP : SLAM;
         else attack = random.nextBoolean() ? SLAM : CHARGE;
+        if (random.nextInt(4) == 0) attack = ERUPTION;
         return switch (attack) {
             case SLAM -> 30;
             case LEAP -> 30;
             case BOULDER -> 22;
+            case ERUPTION -> 44;
             default -> 32;
         };
     }
@@ -145,6 +148,22 @@ public class ColossusBoss extends GrietaBoss {
                     }
                 }
             }
+            case ERUPTION -> {
+                // Erupcion: golpea el piso y se abren grietas de lava en estrella que avanzan hacia afuera
+                if (left > 30 && left % 3 == 0) level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.3D, getZ(), 4, 1.0D, 0.1D, 1.0D, 0);
+                if (left == 30) {
+                    level.playSound(null, getX(), getY(), getZ(), com.zombicity.ModSounds.HAMMER_SMASH.get(), SoundSource.HOSTILE, 2.5F, 0.4F);
+                    int lines = p2 ? 8 : 6;
+                    double off = random.nextDouble() * Math.PI;
+                    for (int l = 0; l < lines; l++) {
+                        double a = off + (Math.PI * 2 * l) / lines;
+                        for (int i = 1; i <= 8; i++) {
+                            Vec3 at = position().add(Math.cos(a) * i * 2.0D, 0, Math.sin(a) * i * 2.0D);
+                            strike(at, 1.3F, 8 + i * 3, 9.0F, LAVA, pl -> pl.setSecondsOnFire(4));
+                        }
+                    }
+                }
+            }
             case CHARGE -> {
                 if (left == 31) {
                     chargeDir = target.position().subtract(position()).multiply(1, 0, 1).normalize();
@@ -168,6 +187,15 @@ public class ColossusBoss extends GrietaBoss {
             }
             default -> {}
         }
+    }
+
+    @Override
+    protected void onStrike(ServerLevel level, Strike s) {
+        Vec3 p = s.pos();
+        level.sendParticles(ParticleTypes.LAVA, p.x, p.y + 0.2D, p.z, 4, 0.4D, 0.1D, 0.4D, 0.0D);
+        level.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.3D, p.z, 14, 0.4D, 0.9D, 0.4D, 0.04D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + 0.8D, p.z, 4, 0.3D, 0.6D, 0.3D, 0.02D);
+        level.playSound(null, p.x, p.y, p.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.8F, 0.5F);
     }
 
     @Override

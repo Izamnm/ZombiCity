@@ -212,7 +212,8 @@ public class ShopMenu extends AbstractContainerMenu {
     public boolean buyStat(Player player, PlayerStats.Stat stat) {
         if (explorer == null) return false;
         int level = PlayerStats.level(player, stat);
-        if (level >= stat.maxLevel) {
+        int max = PlayerStats.maxLevel(player, stat);
+        if (level >= max) {
             player.displayClientMessage(Component.translatable("zombicity.stat.maxed").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
@@ -222,7 +223,7 @@ public class ShopMenu extends AbstractContainerMenu {
         if (stat == PlayerStats.Stat.HEALTH) player.heal(1.0F);
         statLevels[stat.ordinal()].set(level + 1);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
-        player.displayClientMessage(Component.translatable("zombicity.stat.up", stat.displayName(), level + 1, stat.maxLevel)
+        player.displayClientMessage(Component.translatable("zombicity.stat.up", stat.displayName(), level + 1, max)
                 .withStyle(ChatFormatting.GREEN), true);
         broadcastChanges();
         return true;

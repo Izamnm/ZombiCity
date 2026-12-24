@@ -79,7 +79,10 @@ public class SkillsScreen extends Screen {
         }
         boolean isEq = ClientGrietaState.equipped() == s.ordinal();
         equip.setMessage(Component.translatable(isEq ? "zombicity.skill.equipped" : "zombicity.skill.equip"));
-        equip.active = lvl > 0 && !isEq;
+        boolean locked = ClientGrietaState.swapLocked() && !isCreative();
+        if (locked && !isEq) equip.setMessage(Component.translatable("zombicity.skill.equip_locked"));
+        equip.active = lvl > 0 && !isEq && !locked;
+        equip.setTooltip(locked && !isEq ? net.minecraft.client.gui.components.Tooltip.create(Component.translatable("zombicity.skill.one_per_floor")) : null);
     }
 
     private boolean isCreative() {

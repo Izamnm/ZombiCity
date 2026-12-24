@@ -33,7 +33,9 @@ import java.util.List;
  */
 public class PharaohBoss extends GrietaBoss {
     public static final float SCALE = 1.7F;
-    public static final int BATS = 0, SANDSTORM = 1, CURSE = 2;
+    public static final int BATS = 0, SANDSTORM = 1, CURSE = 2, SUN_RING = 3;
+    /** Color dorado del Juicio del Sol. */
+    public static final int SUN_COLOR = 0xFFC93C;
     public static final int SARCOPHAGUS_MAX = 240;
     private int sarcophagus;
     private boolean secondSarcophagus;
@@ -133,11 +135,13 @@ public class PharaohBoss extends GrietaBoss {
 
     @Override
     protected int startAttack(List<Player> targets) {
-        attack = random.nextInt(3);
+        attack = random.nextInt(getPhase() == 2 ? 5 : 4);
+        if (attack > SUN_RING) attack = SUN_RING;
         if (attack == BATS && level().getEntitiesOfClass(CurseBat.class, getBoundingBox().inflate(32)).size() > 6) attack = CURSE;
         return switch (attack) {
             case BATS -> 20;
             case SANDSTORM -> 70;
+            case SUN_RING -> 50;
             default -> 25;
         };
     }
@@ -178,6 +182,29 @@ public class PharaohBoss extends GrietaBoss {
                     }
                 }
             }
+            case SUN_RING -> {
+                // Juicio del Sol: anillos dorados que salen del faraon uno tras otro; cada uno tiene un hueco para pasar
+                if (left == 49) {
+                    level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2.0F, 0.6F);
+                    int rings = getPhase() == 2 ? 5 : 4;
+                    for (int ring = 0; ring < rings; ring++) {
+                        double r = 3.0D + ring * 3.0D;
+                        int n = (int) Math.round(r * 2.2D);
+                        int gap = random.nextInt(n);
+                        for (int i = 0; i < n; i++) {
+                            int d = Math.floorMod(i - gap, n);
+                            if (d == 0 || d == n - 1) continue;
+                            double a = (Math.PI * 2 * i) / n;
+                            strike(position().add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.5F, 14 + ring * 7, 6.0F, SUN_COLOR,
+                                    pl -> pl.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1)));
+                        }
+                    }
+                }
+                if (left > 20 && left % 3 == 0) {
+                    level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight() + 0.6D, getZ(), 4, 0.4D, 0.3D, 0.4D, 0.04D);
+                    level.sendParticles(ParticleTypes.WAX_ON, getX(), getY(0.5D), getZ(), 6, 1.2D, 1.4D, 1.2D, 0.0D);
+                }
+            }
             case CURSE -> {
                 if (left == 24) {
                     for (Player p : targets) {
@@ -195,6 +222,12 @@ public class PharaohBoss extends GrietaBoss {
     @Override
     protected void onStrike(ServerLevel level, Strike s) {
         Vec3 p = s.pos();
+        if (s.color() == SUN_COLOR) {
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.3D, p.z, 8, 0.4D, 1.2D, 0.4D, 0.02D);
+            level.sendParticles(ParticleTypes.WAX_ON, p.x, p.y + 0.6D, p.z, 10, 0.5D, 0.8D, 0.5D, 0.0D);
+            level.playSound(null, p.x, p.y, p.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 0.6F);
+            return;
+        }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), p.x, p.y + 0.3D, p.z, 50, 0.8D, 0.6D, 0.8D, 0.2D);
         level.sendParticles(ParticleTypes.SOUL, p.x, p.y + 0.3D, p.z, 10, 0.6D, 0.6D, 0.6D, 0.04D);
         level.playSound(null, p.x, p.y, p.z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 1.0F, 0.6F);

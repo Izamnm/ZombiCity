@@ -24,13 +24,20 @@ public final class TomeClient {
         Minecraft.getInstance().setScreen(new AncientTomeScreen());
     }
 
+    public static void openLore() {
+        Minecraft.getInstance().setScreen(new LoreBookScreen());
+    }
+
+    private static boolean isBook(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(ModItems.ANCIENT_TOME.get()) || stack.is(ModItems.LORE_BOOK.get());
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = Minecraft.getInstance().player;
         prevOpen = open;
-        boolean held = player != null && (player.getMainHandItem().is(ModItems.ANCIENT_TOME.get())
-                || player.getOffhandItem().is(ModItems.ANCIENT_TOME.get()));
+        boolean held = player != null && (isBook(player.getMainHandItem()) || isBook(player.getOffhandItem()));
         if (held) {
             open = Math.min(open + 1, OPEN_TICKS);
             age++;

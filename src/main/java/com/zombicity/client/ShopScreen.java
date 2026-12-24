@@ -86,7 +86,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         for (PlayerStats.Stat stat : PlayerStats.Stat.values()) {
             ShopButton b = statButtons[stat.ordinal()];
             int level = menu.statLevel(stat);
-            boolean maxed = level >= stat.maxLevel;
+            boolean maxed = level >= com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled());
             int price = maxed ? 0 : stat.price(level);
             b.setMessage(maxed ? Component.translatable("zombicity.stat.max") : Component.literal(String.valueOf(price)));
             b.icon(maxed ? null : SHARD_ICON);

@@ -215,6 +215,7 @@ public final class TowerManager {
             }
         }
 
+        if (team.spawned && !team.cleared) CorruptDecor.aura(grieta, team);
         if (team.spawned && !team.cleared && team.event == FloorEvent.DARKNESS.ordinal()) {
             for (ServerPlayer p : players) {
                 p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
@@ -239,6 +240,7 @@ public final class TowerManager {
 
     private static void enterFloor(ServerLevel level, GrietaProgress team, int floor, List<ServerPlayer> players) {
         removeExplorers(level);
+        if (team.corruption > 0) CorruptDecor.corruptFloor(level, floor);
         team.floor = floor;
         team.cleared = false;
         team.spawned = true;
@@ -250,6 +252,10 @@ public final class TowerManager {
         team.event = event.ordinal();
         team.waveSize = boss != null ? spawnBoss(level, team, boss, floor, players) : spawnWave(level, team, floor, players);
         team.setDirty();
+        // Combos: el par del piso es la vida de todo lo que aparecio
+        float waveHp = 0;
+        for (UUID id : team.wave) if (level.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity l) waveHp += l.getMaxHealth();
+        com.zombicity.combo.ComboTracker.startFloor(players, waveHp);
         syncAll(level);
 
         for (ServerPlayer p : players) {
@@ -289,6 +295,7 @@ public final class TowerManager {
         }
         team.event = 0;
         team.setDirty();
+        com.zombicity.combo.ComboTracker.finishFloor(players);
         for (ServerPlayer p : players) {
             if (floor == 25 || floor == 50 || floor == 75) com.zombicity.ModAdvancements.award(p, "floor_" + floor);
         }
@@ -317,6 +324,9 @@ public final class TowerManager {
     // ------------------------------------------------------------------ zombis
 
     /** Zombis frescos de un piso para UN jugador (el total se multiplica por jugadores). */
+    /** Vida extra de los zombis por piso (x5.5 en el piso 100). */
+    public static final double HP_PER_FLOOR = 0.045D;
+
     public static int baseWave(int floor) {
         return Math.min(4 + floor, 24);
     }
@@ -479,9 +489,20 @@ public final class TowerManager {
             }
             com.zombicity.ModAdvancements.award(p, "victory");
         }
+        // Completo la Grieta Corrupta: las mejoras se pueden subir al doble (cuando las tenga todas al maximo)
+        if (team.corruption >= 1) {
+            for (ServerPlayer p : players) {
+                if (com.zombicity.stats.PlayerStats.ascended(p)) continue;
+                com.zombicity.stats.PlayerStats.setAscended(p, true);
+                p.displayClientMessage(Component.translatable(com.zombicity.stats.PlayerStats.allBaseMaxed(p)
+                        ? "zombicity.stat.ascended" : "zombicity.stat.ascended_pending").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
+            }
+        }
         team.corruption++;
         team.maxCleared = 0;
         team.setDirty();
+        CorruptDecor.corruptFloor(level, floor);
+        syncAll(level);
         RiftWarps.ensure(level); // los atajos se apagan: la Grieta Corrupta se sube desde abajo
         Component ng = Component.translatable("zombicity.ngplus.start", team.corruption).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
         for (ServerPlayer p : players) {
@@ -547,11 +568,11 @@ public final class TowerManager {
         AttributeInstance follow = zombie.getAttribute(Attributes.FOLLOW_RANGE);
         if (follow != null) follow.setBaseValue(48.0D);
         // Mas arriba, mas fuertes
-        // Vida: +5% por piso, y segun la dificultad (x0.8 facil, x1.3 dificil)
+        // Vida: +4.5% por piso, y segun la dificultad (x0.8 facil, x1.3 dificil)
         AttributeInstance health = zombie.getAttribute(Attributes.MAX_HEALTH);
         double diff = difficultyHealth(zombie.level().getDifficulty());
         int corruption = zombie.level().getServer() == null ? 0 : GrietaProgress.get(zombie.level().getServer()).corruption;
-        double hpBonus = (1.0D + (floor - 1) * 0.05D) * diff * (1.0D + 0.5D * corruption) - 1.0D;
+        double hpBonus = (1.0D + (floor - 1) * HP_PER_FLOOR) * diff * (1.0D + 0.5D * corruption) - 1.0D;
         if (health != null && Math.abs(hpBonus) > 1.0E-4) {
             health.addPermanentModifier(new AttributeModifier(HEALTH_ID, "Grieta floor health", hpBonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
@@ -584,6 +605,7 @@ public final class TowerManager {
         if (team.spawned && !team.cleared && team.floor == floor) {
             team.wave.add(summon.getUUID());
             team.waveSize++;
+            com.zombicity.combo.ComboTracker.addToPar(summon.getMaxHealth());
             team.setDirty();
         }
     }

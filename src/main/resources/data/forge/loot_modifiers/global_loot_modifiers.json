@@ -1,6 +1,7 @@
 {
   "replace": false,
   "entries": [
-    "zombicity:zombie_heart"
+    "zombicity:zombie_heart",
+    "zombicity:zombie_brain"
   ]
 }

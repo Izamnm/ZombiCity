@@ -44,9 +44,9 @@ public enum Skill {
         return baseCooldown - cooldownPerLevel * (Mth.clamp(level, 1, MAX_LEVEL) - 1);
     }
 
-    /** Pedazos para pasar del nivel {@code level} al siguiente. */
+    /** Pedazos para pasar del nivel {@code level} al siguiente (subir una runa de 1 a 10 cuesta 5.6 veces aprenderla). */
     public int upgradeCost(int level) {
-        return Math.max(5, Math.round(learnCost * level / 6.0F / 5.0F) * 5);
+        return Math.max(5, Math.round(learnCost * level / 8.0F / 5.0F) * 5);
     }
 
     public static Skill byIndex(int i) {

@@ -53,12 +53,15 @@ public final class StatPanel {
         g.fill(left, top, left + W, top + H, 0xFF140606);
         g.fill(left + 1, top + 1, left + W - 1, top + H - 1, ShopButton.GOLD);
         g.fill(left + 2, top + 2, left + W - 2, top + H - 2, 0xFF461C16);
-        Component title = Component.translatable("zombicity.stat.title");
-        g.drawString(font, title, left + (W - font.width(title)) / 2, top + 6, 0xF0D9A0, false);
+        boolean doubled = com.zombicity.network.ClientGrietaState.statsDoubled();
+        Component title = Component.translatable(doubled ? "zombicity.stat.title_doubled" : "zombicity.stat.title");
+        g.drawString(font, title, left + (W - font.width(title)) / 2, top + 6, doubled ? 0xD08CFF : 0xF0D9A0, false);
+        // Completo la Grieta Corrupta pero le falta maxear algo: se le avisa
+        if (com.zombicity.network.ClientGrietaState.ascendedPending()) subtitle = Component.translatable("zombicity.stat.ascend_pending");
         g.pose().pushPose();
         g.pose().translate(left + W / 2.0F, top + 18, 0);
         g.pose().scale(0.75F, 0.75F, 1);
-        g.drawString(font, subtitle, -font.width(subtitle) / 2, 0, 0xB8A07C, false);
+        g.drawString(font, subtitle, -font.width(subtitle) / 2, 0, doubled || com.zombicity.network.ClientGrietaState.ascendedPending() ? 0xC9A0FF : 0xB8A07C, false);
         g.pose().popPose();
 
         int textRight = left + W - (withButtons ? BUTTON_W + 10 : 8);
@@ -66,7 +69,7 @@ public final class StatPanel {
             int i = stat.ordinal();
             int y = rowY(top, i);
             int level = levels.applyAsInt(stat);
-            boolean maxed = level >= stat.maxLevel;
+            boolean maxed = level >= com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled());
             g.fill(left + 5, y, left + W - 5, y + ROW_H, 0xFF230C0A);
             g.fill(left + 5, y, left + 7, y + ROW_H, 0xFF000000 | color(stat));
             g.renderItem(ICONS[i], left + 10, y + 9);
@@ -85,7 +88,7 @@ public final class StatPanel {
             if (!maxed) g.drawString(font, next, font.width(now), 0, 0x6BFF6B, false);
             g.pose().popPose();
             // Barra de progreso con el nivel al lado
-            Component lv = Component.translatable("zombicity.stat.level", level, stat.maxLevel);
+            Component lv = Component.translatable("zombicity.stat.level", level, com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled()));
             int lvW = (int) Math.ceil(font.width(lv) * 0.75F);
             g.pose().pushPose();
             g.pose().translate(textRight - lvW, y + 25, 0);
@@ -94,8 +97,8 @@ public final class StatPanel {
             g.pose().popPose();
             int barX = tx, barW = textRight - tx - lvW - 4, barY = y + 26;
             g.fill(barX, barY, barX + barW, barY + 4, 0xFF120404);
-            g.fill(barX, barY, barX + Math.max(level > 0 ? 1 : 0, barW * level / stat.maxLevel), barY + 4, 0xFF000000 | color(stat));
-            g.fill(barX, barY, barX + barW * level / stat.maxLevel, barY + 1, 0x60FFFFFF);
+            g.fill(barX, barY, barX + Math.max(level > 0 ? 1 : 0, barW * level / com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled())), barY + 4, 0xFF000000 | color(stat));
+            g.fill(barX, barY, barX + barW * level / com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled()), barY + 1, 0x60FFFFFF);
         }
     }
 
@@ -112,7 +115,7 @@ public final class StatPanel {
     /** Explicacion completa de la mejora (al pasar el raton). */
     public static List<Component> tooltip(PlayerStats.Stat stat, int level, boolean withPrice) {
         List<Component> tip = new ArrayList<>();
-        boolean maxed = level >= stat.maxLevel;
+        boolean maxed = level >= com.zombicity.stats.PlayerStats.maxLevel(stat, com.zombicity.network.ClientGrietaState.statsDoubled());
         tip.add(stat.displayName().copy().withStyle(ChatFormatting.BOLD));
         tip.add(Component.translatable("zombicity.stat." + stat.id + ".desc").withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("zombicity.stat.now", stat.effect(level)).withStyle(ChatFormatting.WHITE));

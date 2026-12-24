@@ -3,6 +3,7 @@ package com.zombicity.entity.boss;
 import com.zombicity.ModEntities;
 import com.zombicity.entity.LifeOrb;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -33,6 +34,8 @@ public class ArchNecroBoss extends GrietaBoss {
     public static final float SCALE = 1.5F;
     public static final int SUMMON = 0, BARRAGE = 1, DRAIN = 2, BLINK = 3;
     public static final int PYLONS = 4;
+    public static final int CHAINS = 5;
+    public static final int CHAIN_TICKS = 40;
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(ArchNecroBoss.class, EntityDataSerializers.BOOLEAN);
     private final List<UUID> pylons = new ArrayList<>();
     private boolean pylonsPlaced;
@@ -126,12 +129,13 @@ public class ArchNecroBoss extends GrietaBoss {
     protected int startAttack(List<Player> targets) {
         boolean close = targets.stream().anyMatch(p -> p.distanceToSqr(this) < 4.5D * 4.5D);
         if (close && random.nextInt(3) > 0) attack = BLINK;
-        else attack = random.nextInt(3);
+        else attack = random.nextInt(4) == 3 ? CHAINS : random.nextInt(3);
         if (attack == SUMMON && livingMinions() >= 6) attack = BARRAGE;
         return switch (attack) {
             case SUMMON -> 30;
             case BARRAGE -> 26;
             case DRAIN -> 30;
+            case CHAINS -> CHAIN_TICKS;
             default -> 6;
         };
     }
@@ -166,6 +170,37 @@ public class ArchNecroBoss extends GrietaBoss {
                         p.hurt(damageSources().indirectMagic(this, this), 3.0F);
                         LifeOrb.spawn(level, p, this, 6.0F);
                     }
+                }
+            }
+            case CHAINS -> {
+                // Cadenas de almas: te amarra y te jala hacia el; si al final sigues cerca, las almas explotan
+                if (left == CHAIN_TICKS - 1) level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2.0F, 0.5F);
+                Vec3 from = position().add(0, getBbHeight() * 0.6D, 0);
+                for (Player p : targets) {
+                    if (p.distanceToSqr(this) > 24 * 24) continue;
+                    Vec3 to = p.position().add(0, p.getBbHeight() * 0.5D, 0);
+                    if (left % 2 == 0) {
+                        double len = from.distanceTo(to);
+                        for (double t = 0; t < len; t += 0.7D) {
+                            Vec3 at = from.lerp(to, t / len);
+                            level.sendParticles(t % 1.4D < 0.7D ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 1, 0.02D, 0.02D, 0.02D, 0.0D);
+                        }
+                    }
+                    if (left > 0) {
+                        Vec3 pull = position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(getPhase() == 2 ? 0.09D : 0.07D);
+                        p.push(pull.x, 0, pull.z);
+                        p.hurtMarked = true;
+                        if (left % 10 == 0) p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 20, 0));
+                    } else if (p.distanceToSqr(this) < 7 * 7) {
+                        p.invulnerableTime = 0;
+                        p.hurt(damageSources().indirectMagic(this, this), 9.0F);
+                        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 80, 1));
+                        level.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY(0.5D), p.getZ(), 30, 0.5D, 0.8D, 0.5D, 0.08D);
+                    }
+                }
+                if (left == 0) {
+                    level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY(0.5D), getZ(), 60, 3.5D, 0.6D, 3.5D, 0.05D);
+                    level.playSound(null, getX(), getY(), getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 2.0F, 0.6F);
                 }
             }
             case BLINK -> {

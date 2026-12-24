@@ -3,6 +3,12 @@ package com.zombicity.network;
 /** Lo que el cliente sabe de su propia subida (para predecir el choque con los sellos). */
 public final class ClientGrietaState {
     private static volatile int openStairFloor = -1;
+    /** Nivel de corrupcion de La Grieta (0 = normal; 1+ = Grieta Corrupta, morada). */
+    private static volatile int corruption;
+
+    public static int corruption() { return corruption; }
+
+    static void setCorruption(int value) { corruption = value; }
 
     private static volatile int shards;
     /** Para el "+N" del contador: cuanto se gano hace poco y cuando. */
@@ -39,14 +45,71 @@ public final class ClientGrietaState {
         return ordinal < s.length ? s[ordinal] : 0;
     }
 
+    /** Las mejoras del personaje ya van al doble (completo la Grieta Corrupta y maxeo todo). */
+    public static boolean statsDoubled() {
+        int[] s = stats;
+        int n = com.zombicity.stats.PlayerStats.Stat.values().length;
+        return s.length > n && s[n] == 1;
+    }
+
+    /** Completo la Grieta Corrupta pero le falta maxear algo para el doble. */
+    public static boolean ascendedPending() {
+        int[] s = stats;
+        int n = com.zombicity.stats.PlayerStats.Stat.values().length;
+        return s.length > n && s[n] == 2;
+    }
+
     static void setStats(int[] value) {
         stats = value;
+    }
+
+    // ---- combos
+    private static volatile int combo, comboPoints, comboRank, comboMax, lastRank = -1;
+    private static volatile long comboEndsAt, lastRankAt = -10000, comboChangedAt;
+
+    public static int combo() { return combo; }
+    public static int comboPoints() { return comboPoints; }
+    public static int comboRank() { return comboRank; }
+    public static int comboMax() { return comboMax; }
+    /** Ticks (con decimales) que le quedan al combo antes de cortarse. */
+    public static float comboLeft() { return Math.max(0, comboEndsAt - System.currentTimeMillis() / 50.0F); }
+    public static long comboChangedAt() { return comboChangedAt; }
+    public static int lastRank() { return lastRank; }
+    public static long lastRankAt() { return lastRankAt; }
+
+    static void setCombo(int c, int points, int rank, int left, int finalRank, int max) {
+        long now = System.currentTimeMillis() / 50L;
+        if (c != combo) comboChangedAt = now;
+        combo = c;
+        comboPoints = points;
+        comboRank = rank;
+        comboMax = max;
+        comboEndsAt = now + left;
+        if (finalRank >= 0) {
+            lastRank = finalRank;
+            lastRankAt = now;
+        }
+    }
+
+    // ---- corazon de zombi seguro (zombis que llevas en el mundo normal)
+    private static volatile int kills;
+    private static volatile long killsAt = -10000;
+    private static volatile boolean heartDropped;
+
+    public static int kills() { return kills; }
+    public static long killsAt() { return killsAt; }
+    public static boolean heartDropped() { return heartDropped; }
+
+    static void setKills(int k, boolean heart) {
+        kills = k;
+        heartDropped = heart;
+        killsAt = System.currentTimeMillis() / 50L;
     }
 
     // ---- rama de habilidades
     private static volatile int[] skills = new int[0];
     private static volatile int equipped = -1, bestFloor, cooldownTotal;
-    private static volatile boolean awake, mark;
+    private static volatile boolean awake, mark, swapLocked;
     /** Momento (en ticks del reloj, System.currentTimeMillis()/50) en que termina la espera. */
     private static volatile long readyAt;
 
@@ -59,6 +122,8 @@ public final class ClientGrietaState {
     public static int bestFloor() { return bestFloor; }
     public static boolean awake() { return awake; }
     public static boolean mark() { return mark; }
+    /** Ya eligio runa en este piso de la torre: no puede cambiarla hasta el siguiente. */
+    public static boolean swapLocked() { return swapLocked; }
     public static int cooldownTotal() { return cooldownTotal; }
 
     /** Ticks que le faltan a la espera (con decimales para que la barra baje suave). */
@@ -66,7 +131,7 @@ public final class ClientGrietaState {
         return Math.max(0, readyAt - System.currentTimeMillis() / 50.0F);
     }
 
-    static void setSkills(int[] levels, int eq, int best, boolean awakened, int cooldown, int total, boolean hasMark) {
+    static void setSkills(int[] levels, int eq, int best, boolean awakened, int cooldown, int total, boolean hasMark, boolean locked) {
         skills = levels;
         equipped = eq;
         bestFloor = best;
@@ -74,6 +139,7 @@ public final class ClientGrietaState {
         cooldownTotal = Math.max(1, total);
         readyAt = System.currentTimeMillis() / 50L + cooldown;
         mark = hasMark;
+        swapLocked = locked;
     }
 
     /** Al salir de un mundo o servidor se olvida todo (el siguiente manda lo suyo al entrar). */
@@ -83,8 +149,16 @@ public final class ClientGrietaState {
         bestFloor = 0;
         awake = false;
         mark = false;
+        swapLocked = false;
+        combo = 0;
+        comboPoints = 0;
+        lastRank = -1;
+        lastRankAt = -10000;
+        kills = 0;
+        killsAt = -10000;
         readyAt = 0;
         openStairFloor = -1;
+        corruption = 0;
         shards = 0;
         gained = 0;
         gainedAt = -1000;

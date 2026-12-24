@@ -71,7 +71,9 @@ public class GrietaSkyEffects extends DimensionSpecialEffects {
         poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
         poseStack.mulPose(Axis.XP.rotationDegrees(spin * 0.15F));
         if (stars == null) stars = buildStars();
-        RenderSystem.setShaderColor(1.0F, 0.45F, 0.4F, 0.8F);
+        boolean corrupt = com.zombicity.network.ClientGrietaState.corruption() > 0;
+        if (corrupt) RenderSystem.setShaderColor(0.8F, 0.5F, 1.0F, 0.85F);
+        else RenderSystem.setShaderColor(1.0F, 0.45F, 0.4F, 0.8F);
         stars.bind();
         stars.drawWithShader(poseStack.last().pose(), projectionMatrix, GameRenderer.getPositionShader());
         VertexBuffer.unbind();
@@ -90,7 +92,9 @@ public class GrietaSkyEffects extends DimensionSpecialEffects {
         for (int pass = 0; pass < 2; pass++) {
             // primera pasada: halo grande y tenue; segunda: la luna
             float size = pass == 0 ? MOON_SIZE * 1.6F : MOON_SIZE;
-            if (pass == 0) RenderSystem.setShaderColor(0.6F, 0.05F, 0.05F, 0.5F);
+            // En la Grieta Corrupta la luna es morada
+            if (pass == 0) RenderSystem.setShaderColor(corrupt ? 0.4F : 0.6F, 0.05F, corrupt ? 0.65F : 0.05F, 0.5F);
+            else if (corrupt) RenderSystem.setShaderColor(0.75F, 0.32F, 1.0F, 1.0F);
             else RenderSystem.setShaderColor(1.0F, 0.22F, 0.18F, 1.0F);
             bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
             bb.vertex(m, -size, -100.0F, size).uv(u1, v1).endVertex();

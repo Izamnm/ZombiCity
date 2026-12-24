@@ -21,16 +21,25 @@ import net.minecraft.world.item.ItemStack;
  */
 public class AncientTomeRenderer extends BlockEntityWithoutLevelRenderer {
     public static final ResourceLocation TEXTURE = new ResourceLocation(ZombiCity.MODID, "textures/entity/ancient_tome.png");
-    private static AncientTomeRenderer instance;
+    public static final ResourceLocation LORE_TEXTURE = new ResourceLocation(ZombiCity.MODID, "textures/entity/lore_book.png");
+    private static AncientTomeRenderer instance, lore;
+    private final ResourceLocation texture;
     private BookModel model;
 
-    private AncientTomeRenderer() {
+    private AncientTomeRenderer(ResourceLocation texture) {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+        this.texture = texture;
     }
 
     public static AncientTomeRenderer get() {
-        if (instance == null) instance = new AncientTomeRenderer();
+        if (instance == null) instance = new AncientTomeRenderer(TEXTURE);
         return instance;
+    }
+
+    /** La Cronica de la Grieta (libro de lore): el mismo libro con cuero verde. */
+    public static AncientTomeRenderer lore() {
+        if (lore == null) lore = new AncientTomeRenderer(LORE_TEXTURE);
+        return lore;
     }
 
     @Override
@@ -63,7 +72,7 @@ public class AncientTomeRenderer extends BlockEntityWithoutLevelRenderer {
         float size = firstPerson ? 0.85F : 1.4F;
         pose.scale(size, size, size);
         model.setupAnim(time, flipA, flipB, open);
-        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURE));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(texture));
         model.renderToBuffer(pose, vc, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
         pose.popPose();
     }

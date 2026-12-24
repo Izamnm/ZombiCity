@@ -1843,4 +1843,160 @@ public class TowerGameTests {
         }, 0);
     }
 
+    // ------------------------------------------------------------------ v0.11: combos, una runa por piso, corrupta, corazon seguro...
+
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "s_v011")
+    public static void combosAndCorruption(GameTestHelper h) {
+        ServerPlayer p = enterPlayer(h, "rangos");
+        ServerLevel g = p.serverLevel();
+        GrietaProgress team = GrietaProgress.get(p.server);
+        team.maxCleared = 0;
+        team.corruption = 0;
+        loadTower(g);
+        whenTowerReady(h, g, () -> comboSteps(h, p, g, team), 0);
+    }
+
+    private static void comboSteps(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        try {
+            comboChecks(h, p, g, team);
+        } finally {
+            // aunque falle, deja la torre como estaba para las demas pruebas
+            zombiesOn(g, 1).forEach(Entity::discard);
+            zombiesOn(g, 2).forEach(Entity::discard);
+            team.corruption = 0;
+            if (p.isAlive() || team.members.contains(p.getUUID())) killAndRemove(p);
+        }
+        check(h, team.members.isEmpty(), "el equipo quedo vacio");
+        h.succeed();
+    }
+
+    private static void comboChecks(GameTestHelper h, ServerPlayer p, ServerLevel g, GrietaProgress team) {
+        moveTo(p, TowerLayout.arrival(1));
+        TowerManager.tick(g);
+        check(h, team.floor == 1, "empieza el piso 1");
+        List<Zombie> z1 = zombiesOn(g, 1);
+
+        // Los de la subida no se transforman (ahogado / aldeano): el piso los daria por muertos
+        check(h, !net.minecraftforge.event.ForgeEventFactory.canLivingConvert(z1.get(0), EntityType.DROWNED, t -> {}),
+                "un zombi de la subida no se puede convertir en ahogado");
+
+        // Combos: cada golpe suma, el dano por el multiplicador da puntos
+        com.zombicity.combo.ComboTracker.State st = com.zombicity.combo.ComboTracker.state(p);
+        check(h, st.combo == 0 && st.points == 0, "el piso empieza con el combo en 0");
+        z1.get(0).invulnerableTime = 0;
+        z1.get(0).hurt(g.damageSources().playerAttack(p), 4.0F);
+        check(h, st.combo == 1 && st.points > 3.9F, "un golpe = combo 1 y puntos (" + st.points + ")");
+        for (Zombie z : z1) {
+            z.invulnerableTime = 0;
+            z.hurt(g.damageSources().playerAttack(p), 1000.0F);
+        }
+        check(h, st.combo == z1.size() + 1 && st.maxCombo == st.combo, "cada golpe seguido sube el combo (" + st.combo + ")");
+        TowerManager.tick(g);
+        check(h, team.cleared, "piso 1 despejado");
+        com.zombicity.combo.Rank rank = st.lastRank;
+        check(h, rank != null && rank.ordinal() >= com.zombicity.combo.Rank.A.ordinal(), "matarlos a todos sin parar da rango A o mas (" + (rank == null ? "-" : rank.label) + ", " + com.zombicity.combo.ComboTracker.ratio(st) + ")");
+        check(h, com.zombicity.combo.Rank.forRatio(0.0F) == com.zombicity.combo.Rank.D && com.zombicity.combo.Rank.forRatio(3.0F) == com.zombicity.combo.Rank.S_PLUS,
+                "los rangos van de D a S+");
+        // te pegan: el combo baja a la mitad
+        Zombie biter = EntityType.ZOMBIE.create(g);
+        Vec3 a1 = TowerLayout.arrival(1);
+        biter.moveTo(a1.x, a1.y, a1.z);
+        g.addFreshEntity(biter);
+        int before = st.combo;
+        // (el jugador de prueba tiene la proteccion de recien llegado: se manda el evento de dano directo)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingDamageEvent(p, g.damageSources().mobAttack(biter), 1.0F));
+        check(h, st.combo == before / 2, "si te pegan el combo baja a la mitad (" + before + " -> " + st.combo + ")");
+        biter.discard();
+
+        // Una runa por piso
+        com.zombicity.skill.PlayerSkills.setProgress(p, true, 100);
+        com.zombicity.skill.PlayerSkills.setLevel(p, com.zombicity.skill.Skill.SHADOW_STEP, 1);
+        com.zombicity.skill.PlayerSkills.setLevel(p, com.zombicity.skill.Skill.DAGGER_RUSH, 1);
+        com.zombicity.skill.PlayerSkills.setLevel(p, com.zombicity.skill.Skill.BLOODLUST, 1);
+        p.getPersistentData().remove(com.zombicity.skill.PlayerSkills.TAG_SWAP_FLOOR);
+        com.zombicity.skill.Skill first = com.zombicity.skill.PlayerSkills.equipped(p) == com.zombicity.skill.Skill.DAGGER_RUSH
+                ? com.zombicity.skill.Skill.SHADOW_STEP : com.zombicity.skill.Skill.DAGGER_RUSH;
+        check(h, com.zombicity.skill.PlayerSkills.equip(p, first) == com.zombicity.skill.PlayerSkills.Result.OK, "en el piso se puede elegir una runa");
+        check(h, com.zombicity.skill.PlayerSkills.equip(p, com.zombicity.skill.Skill.BLOODLUST) == com.zombicity.skill.PlayerSkills.Result.ONE_PER_FLOOR
+                && com.zombicity.skill.PlayerSkills.equipped(p) == first, "la segunda runa en el mismo piso no se puede");
+        check(h, com.zombicity.skill.PlayerSkills.swapLocked(p), "la rama sabe que ya eligio en este piso");
+
+        // Grieta Corrupta: al llegar al piso se vuelve morado
+        team.corruption = 1;
+        moveTo(p, TowerLayout.arrival(2));
+        TowerManager.tick(g);
+        check(h, team.floor == 2, "sube al piso 2");
+        check(h, !com.zombicity.skill.PlayerSkills.swapLocked(p)
+                && com.zombicity.skill.PlayerSkills.equip(p, com.zombicity.skill.Skill.BLOODLUST) == com.zombicity.skill.PlayerSkills.Result.OK,
+                "en el piso siguiente se puede volver a elegir");
+        int red = 0, purple = 0;
+        int y0 = TowerLayout.floorBaseY(2);
+        for (int x = -TowerLayout.OUTER; x <= TowerLayout.OUTER; x++)
+            for (int z = -TowerLayout.OUTER; z <= TowerLayout.OUTER; z++)
+                for (int y = y0; y < y0 + TowerLayout.FLOOR_H; y++) {
+                    BlockState bs = g.getBlockState(new BlockPos(x, y, z));
+                    if (com.zombicity.tower.CorruptDecor.swaps(bs.getBlock())) red++;
+                    if (bs.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || bs.is(net.minecraft.world.level.block.Blocks.PURPLE_STAINED_GLASS)
+                            || bs.is(net.minecraft.world.level.block.Blocks.PEARLESCENT_FROGLIGHT)) purple++;
+                }
+        check(h, red == 0 && purple > 20, "el piso de la Grieta Corrupta es morado (" + purple + " bloques morados, " + red + " rojos)");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "s_v011")
+    public static void heartPityLoreAndDoubleStats(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = realPlayer(h, "cazador");
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        AABB area = new AABB(at).inflate(4);
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+
+        // Corazon seguro: el zombi 100 lo suelta siempre
+        com.zombicity.event.HeartCounter.setKills(p, 0);
+        Zombie first = EntityType.ZOMBIE.create(level);
+        first.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(first);
+        first.hurt(level.damageSources().playerAttack(p), 1000.0F);
+        boolean luckyFirst = level.getEntitiesOfClass(ItemEntity.class, area, i -> i.getItem().is(ModItems.ZOMBIE_HEART.get())).size() > 0;
+        check(h, luckyFirst ? com.zombicity.event.HeartCounter.kills(p) == 0 : com.zombicity.event.HeartCounter.kills(p) == 1,
+                "cada zombi del mundo normal suma 1 al contador");
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+        com.zombicity.event.HeartCounter.setKills(p, 99);
+        Zombie hundred = EntityType.ZOMBIE.create(level);
+        hundred.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(hundred);
+        hundred.hurt(level.damageSources().playerAttack(p), 1000.0F);
+        int hearts = level.getEntitiesOfClass(ItemEntity.class, area, i -> i.getItem().is(ModItems.ZOMBIE_HEART.get()))
+                .stream().mapToInt(i -> i.getItem().getCount()).sum();
+        check(h, hearts >= 1 && com.zombicity.event.HeartCounter.kills(p) == 0, "el zombi 100 suelta el corazon seguro y el contador vuelve a 0");
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+
+        // Lore: el libro se craftea con libro + cerebro, y el cerebro sale como el corazon
+        check(h, level.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation(ZombiCity.MODID, "lore_book")).isPresent(),
+                "existe la receta de la Cronica de la Grieta");
+        com.zombicity.event.LoreEvents.intro(p);
+
+        // Mejoras al doble: solo con la Grieta Corrupta completada y todo al maximo
+        com.zombicity.stats.PlayerStats.setAscended(p, false);
+        for (com.zombicity.stats.PlayerStats.Stat s : com.zombicity.stats.PlayerStats.Stat.values()) com.zombicity.stats.PlayerStats.setLevel(p, s, s.maxLevel);
+        check(h, com.zombicity.stats.PlayerStats.maxLevel(p, com.zombicity.stats.PlayerStats.Stat.STRENGTH) == 30, "sin completar la Grieta Corrupta la fuerza llega a 30");
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.SPEED, 10);
+        com.zombicity.stats.PlayerStats.setAscended(p, true);
+        check(h, !com.zombicity.stats.PlayerStats.doubled(p), "completada pero sin maxear todo: todavia no hay doble");
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.SPEED, 30);
+        check(h, com.zombicity.stats.PlayerStats.doubled(p) && com.zombicity.stats.PlayerStats.maxLevel(p, com.zombicity.stats.PlayerStats.Stat.STRENGTH) == 60,
+                "completada y todo al maximo: la fuerza puede subir a 60");
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.STRENGTH, 60);
+        com.zombicity.stats.PlayerStats.setLevel(p, com.zombicity.stats.PlayerStats.Stat.SPEED, 60);
+        check(h, com.zombicity.stats.PlayerStats.level(p, com.zombicity.stats.PlayerStats.Stat.STRENGTH) == 60
+                && Math.abs(com.zombicity.stats.PlayerStats.damageMultiplier(p) - 4.0F) < 0.01F, "fuerza 60 = x4 de dano");
+        check(h, Math.abs(com.zombicity.stats.PlayerStats.speedBonus(60) - 1.8F) < 0.01F, "la velocidad despues del 30 sube poquito (x2.8 en el 60)");
+        p.getInventory().clearContent();
+        com.zombicity.stats.PlayerStats.updateFist(p);
+        double fist = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * com.zombicity.stats.PlayerStats.damageMultiplier(p);
+        check(h, fist > 12.0D && fist < 13.5D, "con fuerza 60 el puno pega 12.8 (" + fist + ")");
+        for (com.zombicity.stats.PlayerStats.Stat s : com.zombicity.stats.PlayerStats.Stat.values()) com.zombicity.stats.PlayerStats.setLevel(p, s, 0);
+        com.zombicity.stats.PlayerStats.setAscended(p, false);
+        killAndRemove(p);
+        h.succeed();
+    }
 }

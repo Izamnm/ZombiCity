@@ -41,6 +41,19 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
         blocks = ctx.getBlockRenderDispatcher();
     }
 
+    /**
+     * Cuanto se ve un efecto que rodea al jugador desde adentro: si la camara esta dentro de la burbuja, la cupula
+     * o la columna, el efecto casi desaparece para no tapar la vista (los demas lo siguen viendo completo).
+     */
+    private static float insideFade(Vec3 center, float radius, boolean horizontalOnly) {
+        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double dx = cam.x - center.x, dy = horizontalOnly ? 0 : cam.y - center.y, dz = cam.z - center.z;
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d >= radius + 0.6D) return 1.0F;
+        if (d <= radius - 0.4D) return 0.22F;
+        return (float) (0.22D + 0.78D * (d - (radius - 0.4D)));
+    }
+
     @Override
     public void render(SkillFx fx, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         float t = fx.tickCount + pt;
@@ -140,6 +153,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
         float a = Math.min(in, out);
         if (a <= 0) return;
         float rad = fx.getRadius() * (0.3F + 0.7F * in);
+        a *= insideFade(fx.getPosition(0), rad, true);
         float pulse = 0.8F + 0.2F * Mth.sin(t * 0.25F);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(DOME));
         Matrix4f m = pose.last().pose();
@@ -180,6 +194,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
         float a = Math.min(in, out);
         if (a <= 0) return;
         float rad = fx.getRadius();
+        a *= insideFade(fx.getPosition(0), rad + 0.2F, true);
         float h = 3.2F * in * (0.9F + 0.1F * Mth.sin(t * 0.4F));
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(GLOW));
         Matrix4f m = pose.last().pose();
@@ -267,6 +282,9 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
         if (a <= 0) return;
         pose.pushPose();
         var target = fx.level().getEntity(fx.getFollow());
+        Vec3 center = (target != null ? target.getPosition(pt) : fx.getPosition(pt)).add(0, 0.95D, 0);
+        float fade = insideFade(center, fx.getRadius(), false);
+        a *= fade;
         if (target != null) {
             double fx0 = Mth.lerp(pt, fx.xo, fx.getX()), fy0 = Mth.lerp(pt, fx.yo, fx.getY()), fz0 = Mth.lerp(pt, fx.zo, fx.getZ());
             double tx = Mth.lerp(pt, target.xo, target.getX()), ty = Mth.lerp(pt, target.yo, target.getY()), tz = Mth.lerp(pt, target.zo, target.getZ());
@@ -278,10 +296,11 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
         float blink = life - t < 40 && ((int) t / 3) % 2 == 0 ? 0.4F : 1.0F;
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
+        // burbuja azul transparente con runas; el relleno solo se ve desde afuera
         ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(DOME)), m, n, fx.getRadius() * pulse * in, 24, 14, t * 0.01F,
-                r, g, b, 0.45F * a * blink);
-        ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB)), m, n, fx.getRadius() * 0.98F * in, 16, 10, 0,
-                r, g, b, 0.12F * a * blink);
+                r, g, b, 0.5F * a * blink);
+        if (fade > 0.9F) ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB)), m, n, fx.getRadius() * 0.98F * in, 16, 10, 0,
+                r * 0.6F, g * 0.8F, b, 0.08F * a * blink);
         pose.popPose();
     }
 
