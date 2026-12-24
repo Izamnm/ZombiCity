@@ -74,6 +74,18 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.RUBY_BURST.get(), com.zombicity.client.sword.RubyBurstRenderer::new);
         event.registerEntityRenderer(ModEntities.ALLY_WITHER.get(), com.zombicity.client.sword.AllyWitherRenderer::new);
         event.registerEntityRenderer(ModEntities.ALLY_SKULL.get(), net.minecraft.client.renderer.entity.WitherSkullRenderer::new);
+        event.registerEntityRenderer(ModEntities.SKILL_FX.get(), com.zombicity.client.skill.SkillFxRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHADOW_DAGGER.get(), com.zombicity.client.skill.ShadowDaggerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> {
+            GrietaZombieRenderer<com.zombicity.entity.ShadowSoldier> r = new GrietaZombieRenderer<>(ctx, "shadow_soldier") {
+                @Override
+                protected void scale(com.zombicity.entity.ShadowSoldier e, com.mojang.blaze3d.vertex.PoseStack pose, float pt) {
+                    if (e.isKnight()) pose.scale(1.25F, 1.25F, 1.25F);
+                }
+            };
+            r.addLayer(new com.zombicity.client.boss.GlowLayer<>(r, "shadow_soldier_glow"));
+            return r;
+        });
     }
 
     @SubscribeEvent

@@ -76,7 +76,7 @@ public final class TowerManager {
 
     // ------------------------------------------------------------------ equipo
 
-    private static boolean plays(ServerPlayer p) {
+    public static boolean plays(ServerPlayer p) {
         return !p.isCreative() && !p.isSpectator();
     }
 

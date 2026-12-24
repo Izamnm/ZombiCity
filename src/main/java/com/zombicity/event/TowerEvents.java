@@ -60,7 +60,7 @@ public final class TowerEvents {
 
     /**
      * Morir en La Grieta cuesta la mitad de tus Pedazos de Grieta (el resto del inventario se queda).
-     * Si tu equipo sigue adentro, queda tu alma 30 s: si un companero la toca, vuelves con ellos y recuperas los pedazos.
+     * Si tu equipo sigue adentro, queda tu alma 3 min: si la tocas tu recuperas los pedazos; si la toca un companero, vuelves con ellos.
      */
     public static void deathPenalty(ServerPlayer player) {
         if (player.isCreative() || player.isSpectator()) return;
@@ -74,7 +74,11 @@ public final class TowerEvents {
         for (ServerPlayer p : TowerManager.activePlayers(player.serverLevel())) {
             if (p != player) teamAlive = true;
         }
-        if (teamAlive) com.zombicity.entity.FallenSoul.spawn(player, lose);
+        if (teamAlive) {
+            com.zombicity.entity.FallenSoul.spawn(player, lose);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("zombicity.death.soul", lose)
+                    .withStyle(net.minecraft.ChatFormatting.AQUA), false);
+        }
     }
 
     /** Si un companero toco tu alma mientras estabas en la pantalla de muerte, vuelves a la torre al reaparecer. */
@@ -135,7 +139,7 @@ public final class TowerEvents {
             event.getDrops().clear();
             return;
         }
-        if (entity instanceof com.zombicity.entity.ShadeGhoul) {
+        if (entity instanceof com.zombicity.entity.Ally) {
             event.getDrops().clear();
             return;
         }
@@ -163,6 +167,7 @@ public final class TowerEvents {
         // Si lo mato tu lobo fantasma (o cualquier mascota tuya), cuenta tu fortuna
         net.minecraft.world.entity.Entity killerEntity = event.getSource().getEntity();
         if (killerEntity instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() != null) killerEntity = pet.getOwner();
+        if (killerEntity instanceof com.zombicity.entity.Ally ally && ally.getOwner() != null) killerEntity = ally.getOwner();
         float fortune = killerEntity instanceof net.minecraft.world.entity.LivingEntity k
                 ? com.zombicity.effect.ModEffects.fortuneMultiplier(k) : 1.0F;
         float mult = fortune * com.zombicity.tower.TowerManager.eventFor(entity).shardMultiplier

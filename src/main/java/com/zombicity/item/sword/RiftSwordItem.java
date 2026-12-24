@@ -111,7 +111,7 @@ public class RiftSwordItem extends SwordItem {
     public static boolean isFoe(Entity e, @Nullable Entity owner) {
         if (!(e instanceof LivingEntity living) || !living.isAlive() || e == owner) return false;
         if (e instanceof Player || e instanceof com.zombicity.entity.AllyWither || e instanceof com.zombicity.entity.ExplorerEntity
-                || e instanceof com.zombicity.entity.ShadeGhoul) return false;
+                || e instanceof com.zombicity.entity.Ally) return false;
         return e instanceof Enemy;
     }
 }

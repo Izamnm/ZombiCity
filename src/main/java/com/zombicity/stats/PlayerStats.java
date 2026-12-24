@@ -120,6 +120,34 @@ public final class PlayerStats {
         if (amount != 0) inst.addPermanentModifier(new AttributeModifier(id, name, amount, op));
     }
 
+    private static final UUID FIST_DAMAGE_ID = UUID.fromString("5e0c2a71-3b8d-4c1e-9f6a-7d2b1c0e4a91");
+    private static final UUID FIST_SPEED_ID = UUID.fromString("5e0c2a71-3b8d-4c1e-9f6a-7d2b1c0e4a92");
+    /** Con la fuerza al maximo, el puno pega como una espada de netherita (8 de dano final, 1.6 de velocidad). */
+    public static final double FIST_MAX_BONUS = 7.0D, FIST_MAX_SLOWDOWN = 2.4D;
+
+    /**
+     * Puno de la fuerza: con la mano vacia, el dano sube con el nivel de fuerza hasta igualar a una espada de netherita
+     * (y la velocidad baja a la de una espada, si no el puno seria mejor que cualquier arma). Con algo en la mano, nada.
+     */
+    public static void updateFist(Player player) {
+        int level = level(player, Stat.STRENGTH);
+        boolean bare = player.getMainHandItem().isEmpty() && level > 0;
+        double frac = (double) level / Stat.STRENGTH.maxLevel;
+        // El golpe final (despues del multiplicador de fuerza) va de 1 a 8: el de una espada de netherita
+        double bonus = (1.0D + FIST_MAX_BONUS * frac) / damageMultiplier(player) - 1.0D;
+        setTransient(player, Attributes.ATTACK_DAMAGE, FIST_DAMAGE_ID, "ZombiCity fist", bare ? bonus : 0);
+        setTransient(player, Attributes.ATTACK_SPEED, FIST_SPEED_ID, "ZombiCity fist speed", bare ? -FIST_MAX_SLOWDOWN * frac : 0);
+    }
+
+    private static void setTransient(Player player, Attribute attribute, UUID id, String name, double amount) {
+        AttributeInstance inst = player.getAttribute(attribute);
+        if (inst == null) return;
+        AttributeModifier current = inst.getModifier(id);
+        if (current != null && current.getAmount() == amount) return;
+        if (current != null) inst.removeModifier(id);
+        if (amount != 0) inst.addTransientModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+    }
+
     /** Multiplicador de dano por la fuerza. */
     public static float damageMultiplier(Player player) {
         return 1.0F + level(player, Stat.STRENGTH) * 0.05F;

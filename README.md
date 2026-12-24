@@ -7,7 +7,7 @@ Mod para **Minecraft 1.20.1 (Forge 47.x)**. Un RPG de zombis por oleadas dentro 
 ### Ítems
 | Ítem | Cómo se consigue |
 |---|---|
-| **Corazón de Zombi** | Lo suelta un zombi, husk, ahogado o aldeano zombi cuando lo mata un jugador (1 %). |
+| **Corazón de Zombi** | Lo suelta un zombi, husk, ahogado o aldeano zombi cuando lo mata un jugador: 1 %, +1 % por cada nivel de Botín (4 % con Botín III). No sale dentro de La Grieta. |
 | **Diamante Rojo** | 8 diamantes alrededor de 1 Corazón de Zombi en la mesa de crafteo. |
 | **Códice de la Grieta** | 1 libro + 1 Corazón de Zombi (sin forma). Un libro viejo que explica el portal solo con dibujos y con el idioma de la mesa de encantamientos. En la mano se ve en 3D y **se abre solo al seleccionarlo**; con click derecho lo lees (flechas o ← → para pasar las hojas). |
 

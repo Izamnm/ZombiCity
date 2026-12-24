@@ -554,7 +554,28 @@ public class TowerGameTests {
         dummy2.hurt(level.damageSources().playerAttack(p), 4.0F);
         float lost1 = dummy1.getMaxHealth() - dummy1.getHealth(), lost2 = dummy2.getMaxHealth() - dummy2.getHealth();
         check(h, lost2 > lost1 * 1.4F, "fuerza 10 (+50%) pega mas (" + lost1 + " -> " + lost2 + ")");
+        // Puno de la fuerza: con la mano vacia, al maximo pega como una espada de netherita (8)
+        java.util.function.DoubleSupplier fist = () -> p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                * com.zombicity.stats.PlayerStats.damageMultiplier(p);
+        p.getInventory().clearContent();
         com.zombicity.stats.PlayerStats.setLevel(p, STRENGTH, 0);
+        com.zombicity.stats.PlayerStats.updateFist(p);
+        double fist0 = fist.getAsDouble();
+        com.zombicity.stats.PlayerStats.setLevel(p, STRENGTH, STRENGTH.maxLevel);
+        com.zombicity.stats.PlayerStats.updateFist(p);
+        double fistMax = fist.getAsDouble();
+        double speedMax = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+        check(h, Math.abs(fist0 - 1.0D) < 0.01D && Math.abs(fistMax - 8.0D) < 0.01D && Math.abs(speedMax - 1.6D) < 0.01D,
+                "puno sin fuerza 1, con fuerza al maximo 8 a velocidad 1.6 como espada de netherita (" + fist0 + " -> " + fistMax + ", " + speedMax + ")");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.NETHERITE_SWORD));
+        com.zombicity.stats.PlayerStats.updateFist(p);
+        double sword = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * com.zombicity.stats.PlayerStats.damageMultiplier(p);
+        // (el jugador de prueba no actualiza los atributos del item en la mano: sin el bono del puno queda 1 x 2.5, o 8 x 2.5 si los aplica)
+        check(h, Math.abs(sword - 20.0D) < 0.01D || Math.abs(sword - 2.5D) < 0.01D, "con espada en la mano el bono del puno se quita (" + sword + ")");
+        p.getInventory().clearContent();
+        com.zombicity.stats.PlayerStats.updateFist(p);
+        com.zombicity.stats.PlayerStats.setLevel(p, STRENGTH, 0);
+        com.zombicity.stats.PlayerStats.updateFist(p);
         com.zombicity.stats.PlayerStats.setLevel(p, HEALTH, 0);
         dummy1.discard();
         dummy2.discard();
@@ -942,6 +963,176 @@ public class TowerGameTests {
         h.succeed();
     }
 
+    // ------------------------------------------------------------------ rama de habilidades
+
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "q_skills")
+    public static void skillTree(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        // piso de piedra de 30x30 para pararse
+        // (se guarda lo que habia para dejarlo igual al terminar: las pruebas siguientes usan el mismo lugar)
+        java.util.Map<BlockPos, BlockState> saved = new java.util.HashMap<>();
+        for (int x = -6; x <= 24; x++)
+            for (int z = -6; z <= 24; z++)
+                for (int y = -1; y <= 5; y++) saved.put(base.offset(x, y, z), level.getBlockState(base.offset(x, y, z)));
+        for (int x = -6; x <= 24; x++)
+            for (int z = -6; z <= 24; z++) {
+                level.setBlock(base.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 0; y <= 5; y++) level.setBlock(base.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+        ServerPlayer p = realPlayer(h, "monarca");
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        p.getInventory().clearContent();
+        com.zombicity.tower.ShardWallet.set(p, 0);
+        com.zombicity.skill.PlayerSkills.setProgress(p, false, 0);
+        check(h, com.zombicity.skill.PlayerSkills.upgrade(p, com.zombicity.skill.Skill.SHADOW_STEP) == com.zombicity.skill.PlayerSkills.Result.NOT_AWAKE,
+                "sin entrar a La Grieta las runas duermen");
+        com.zombicity.skill.PlayerSkills.setProgress(p, true, 0);
+        check(h, com.zombicity.skill.PlayerSkills.upgrade(p, com.zombicity.skill.Skill.SHADOW_STEP) == com.zombicity.skill.PlayerSkills.Result.NO_SHARDS,
+                "sin pedazos no se aprende");
+        check(h, com.zombicity.skill.PlayerSkills.upgrade(p, com.zombicity.skill.Skill.DAGGER_RUSH) == com.zombicity.skill.PlayerSkills.Result.LOCKED_FLOOR,
+                "la Rafaga de Dagas pide llegar al piso 5");
+        com.zombicity.tower.ShardWallet.set(p, 100);
+        check(h, com.zombicity.skill.PlayerSkills.upgrade(p, com.zombicity.skill.Skill.SHADOW_STEP) == com.zombicity.skill.PlayerSkills.Result.OK
+                && com.zombicity.tower.ShardWallet.get(p) == 60 && com.zombicity.skill.PlayerSkills.equipped(p) == com.zombicity.skill.Skill.SHADOW_STEP,
+                "aprender el Paso Sombrio cuesta 40 y se equipa solo");
+        check(h, p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).contains(com.zombicity.skill.PlayerSkills.TAG),
+                "las runas se guardan en los datos que sobreviven a la muerte");
+        int costs = 0;
+        for (int l = 1; l < 10; l++) costs += com.zombicity.skill.Skill.SHADOW_STEP.upgradeCost(l);
+        check(h, com.zombicity.skill.Skill.SHADOW_STEP.upgradeCost(1) < com.zombicity.skill.Skill.SHADOW_STEP.upgradeCost(9) && costs > 200,
+                "mejorar cuesta mas en cada nivel (total al 10: " + costs + ")");
+
+        // --- Paso Sombrio: aparece hacia donde mira, pero no atraviesa paredes
+        com.zombicity.skill.PlayerSkills.clearCooldown(p);
+        double z0 = p.getZ();
+        check(h, com.zombicity.skill.PlayerSkills.use(p) && p.getZ() - z0 > 6.0D, "el Paso Sombrio te lleva hacia adelante (" + (p.getZ() - z0) + ")");
+        check(h, !com.zombicity.skill.PlayerSkills.use(p) && com.zombicity.skill.PlayerSkills.cooldownLeft(p) > 0, "despues hay que esperar");
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        for (int x = -2; x <= 2; x++)
+            for (int y = 0; y <= 3; y++) level.setBlock(base.offset(x, y, 4), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        com.zombicity.skill.PlayerSkills.clearCooldown(p);
+        z0 = p.getZ();
+        com.zombicity.skill.PlayerSkills.use(p);
+        check(h, p.getZ() < base.getZ() + 4.0D, "no atraviesa paredes (" + (p.getZ() - z0) + ")");
+        for (int x = -2; x <= 2; x++)
+            for (int y = 0; y <= 3; y++) level.setBlock(base.offset(x, y, 4), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+
+        // --- todas desbloqueadas y al nivel 10 para probarlas
+        com.zombicity.skill.PlayerSkills.setProgress(p, true, 100);
+        for (var sk : com.zombicity.skill.Skill.values()) com.zombicity.skill.PlayerSkills.setLevel(p, sk, 10);
+        java.util.function.Function<com.zombicity.skill.Skill, Boolean> cast = sk -> {
+            com.zombicity.skill.PlayerSkills.equip(p, sk);
+            com.zombicity.skill.PlayerSkills.clearCooldown(p);
+            return com.zombicity.skill.PlayerSkills.use(p);
+        };
+        java.util.function.Supplier<Zombie> dummy = () -> {
+            Zombie z = EntityType.ZOMBIE.create(level);
+            z.moveTo(p.getX(), p.getY(), p.getZ() + 3.0D, 180.0F, 0);
+            z.setNoAi(true);
+            level.addFreshEntity(z);
+            return z;
+        };
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+
+        // equipar otra runa la deja esperando un poco (no se puede encadenar cambiando)
+        com.zombicity.skill.PlayerSkills.clearCooldown(p);
+        com.zombicity.skill.PlayerSkills.equip(p, com.zombicity.skill.Skill.DAGGER_RUSH);
+        check(h, com.zombicity.skill.PlayerSkills.cooldownLeft(p) >= com.zombicity.skill.Skill.SWAP_COOLDOWN - 1, "cambiar de runa equipada tiene espera");
+
+        // Rafaga de Dagas
+        int before = level.getEntitiesOfClass(com.zombicity.entity.ShadowDagger.class, p.getBoundingBox().inflate(5)).size();
+        check(h, cast.apply(com.zombicity.skill.Skill.DAGGER_RUSH), "la Rafaga se usa");
+        int daggers = level.getEntitiesOfClass(com.zombicity.entity.ShadowDagger.class, p.getBoundingBox().inflate(5)).size() - before;
+        check(h, daggers == com.zombicity.skill.Skill.daggerCount(10), "lanza " + daggers + " dagas");
+        level.getEntitiesOfClass(com.zombicity.entity.ShadowDagger.class, p.getBoundingBox().inflate(30)).forEach(Entity::discard);
+
+        // Sigilo: te pierden, no pueden fijarse en ti y el golpe sorpresa pega mas
+        Zombie z1 = dummy.get();
+        z1.setTarget(p);
+        cast.apply(com.zombicity.skill.Skill.STEALTH);
+        check(h, z1.getTarget() == null && p.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "con Sigilo los que te perseguian te pierden");
+        z1.setTarget(p);
+        check(h, z1.getTarget() == null, "y no pueden volver a fijarse en ti");
+        float hp = z1.getHealth();
+        z1.hurt(level.damageSources().playerAttack(p), 4.0F);
+        check(h, hp - z1.getHealth() > 10.0F && !com.zombicity.skill.SkillCasts.inStealth(p),
+                "el golpe sorpresa hace el triple (" + (hp - z1.getHealth()) + ") y te descubre");
+        z1.discard();
+
+        // Sed de Sangre
+        Zombie z2 = dummy.get();
+        cast.apply(com.zombicity.skill.Skill.BLOODLUST);
+        check(h, z2.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && z2.hasEffect(net.minecraft.world.effect.MobEffects.WITHER),
+                "Sed de Sangre los deja lentos y (nivel 10) con Wither");
+        z2.discard();
+
+        // Mutilacion (golpes en los ticks siguientes)
+        Zombie z3 = dummy.get();
+        float hp3 = z3.getHealth();
+        cast.apply(com.zombicity.skill.Skill.MUTILATION);
+        com.zombicity.skill.ServerTasks.flush(level.getServer());
+        check(h, z3.getHealth() < hp3 || !z3.isAlive(), "la Mutilacion corta a los de alrededor");
+        z3.discard();
+
+        // Autoridad del Soberano: los levanta y luego los estrella
+        Zombie z4 = dummy.get();
+        z4.setNoAi(false);
+        float hp4 = z4.getHealth();
+        cast.apply(com.zombicity.skill.Skill.RULERS_AUTHORITY);
+        check(h, z4.getDeltaMovement().y > 0.5D, "la Autoridad los levanta en el aire");
+        com.zombicity.skill.ServerTasks.flush(level.getServer());
+        check(h, z4.getHealth() < hp4 || !z4.isAlive(), "y los estrella contra el piso");
+        z4.discard();
+
+        // Intercambio de Sombras: marca y vuelve
+        com.zombicity.skill.PlayerSkills.equip(p, com.zombicity.skill.Skill.SHADOW_EXCHANGE);
+        com.zombicity.skill.PlayerSkills.clearCooldown(p);
+        Vec3 markAt = p.position();
+        check(h, com.zombicity.skill.PlayerSkills.use(p) && p.getPersistentData().contains(com.zombicity.skill.PlayerSkills.TAG_MARK),
+                "la primera vez deja la sombra marcada");
+        check(h, com.zombicity.skill.PlayerSkills.cooldownLeft(p) <= 20, "marcar casi no tiene espera");
+        p.teleportTo(level, base.getX() + 8.5, base.getY(), base.getZ() + 8.5, 0.0F, 0.0F);
+        p.setHealth(10.0F);
+        com.zombicity.skill.PlayerSkills.clearCooldown(p);
+        check(h, com.zombicity.skill.PlayerSkills.use(p) && p.position().distanceTo(markAt) < 0.1D && p.getHealth() > 10.0F,
+                "la segunda vez vuelve a la sombra y cura");
+
+        // Rugido del Dragon
+        Zombie z5 = dummy.get();
+        float hp5 = z5.getHealth();
+        cast.apply(com.zombicity.skill.Skill.DRAGON_ROAR);
+        check(h, (z5.getHealth() < hp5 || !z5.isAlive()) && z5.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                "el Rugido dana y aturde");
+        z5.discard();
+
+        // Levantate: soldados de sombra aliados
+        cast.apply(com.zombicity.skill.Skill.ARISE);
+        List<com.zombicity.entity.ShadowSoldier> soldiers = level.getEntitiesOfClass(com.zombicity.entity.ShadowSoldier.class, p.getBoundingBox().inflate(6));
+        check(h, soldiers.size() == com.zombicity.skill.Skill.ariseCount(10) + 1 && soldiers.stream().filter(com.zombicity.entity.ShadowSoldier::isKnight).count() == 1,
+                "salen " + soldiers.size() + " soldados (uno es el caballero)");
+        check(h, soldiers.stream().allMatch(sd -> sd.getOwner() == p && !com.zombicity.item.sword.RiftSwordItem.isFoe(sd, p)),
+                "son tuyos y tus poderes no les pegan");
+        soldiers.get(0).setTarget(p);
+        check(h, soldiers.get(0).getTarget() == null, "nunca atacan a un jugador");
+
+        // Dominio del Monarca: cupula que da Fuerza y Resistencia
+        cast.apply(com.zombicity.skill.Skill.MONARCH_DOMAIN);
+        var domes = level.getEntitiesOfClass(com.zombicity.entity.SkillFx.class, p.getBoundingBox().inflate(3), f -> f.getKind() == com.zombicity.entity.SkillFx.DOME);
+        check(h, domes.size() == 1, "el Dominio levanta la cupula");
+        h.runAfterDelay(25, () -> {
+            check(h, p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE),
+                    "adentro de la cupula tienes Fuerza y Resistencia");
+            soldiers.forEach(com.zombicity.entity.ShadowSoldier::vanish);
+            domes.forEach(Entity::discard);
+            killAndRemove(p);
+            AABB area = new AABB(base).inflate(40);
+            level.getEntitiesOfClass(Entity.class, area, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
+            saved.forEach((pos, st) -> level.setBlock(pos, st, 2));
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ momia
 
     @GameTest(template = "empty", timeoutTicks = 900, batch = "j_mummy")
@@ -1235,9 +1426,25 @@ public class TowerGameTests {
                                 "rescatado estando muerto: al reaparecer vuelve a la torre con sus pedazos ("
                                         + com.zombicity.tower.ShardWallet.get(again) + ", grieta=" + ModWorldGen.isGrieta(again.level()) + ")");
                         again.hasChangedDimension();
-                        killAndRemove(again);
-                        killAndRemove(b);
-                        h.succeed();
+                        // Y si vuelve solo, puede recoger su propia alma
+                        h.runAfterDelay(80, () -> {
+                            again.hurt(g.damageSources().fellOutOfWorld(), 10000.0F);
+                            List<com.zombicity.entity.FallenSoul> souls3 = new java.util.ArrayList<>();
+                            g.getEntities(ModEntities.FALLEN_SOUL.get(), e -> again.getUUID().equals(((com.zombicity.entity.FallenSoul) e).getOwner()))
+                                    .forEach(e -> souls3.add((com.zombicity.entity.FallenSoul) e));
+                            check(h, souls3.size() == 1 && TowerLayout.isInsideTower(souls3.get(0).getX(), souls3.get(0).getZ())
+                                    && souls3.get(0).getY() >= TowerLayout.BASE_Y, "al caer al vacio el alma aparece en el piso del equipo, no en el vacio");
+                            ServerPlayer self = again.server.getPlayerList().respawn(again, false);
+                            int before = com.zombicity.tower.ShardWallet.get(self);
+                            com.zombicity.world.GrietaTravel.enter(self);
+                            self.hasChangedDimension();
+                            souls3.get(0).touch(g, self);
+                            check(h, com.zombicity.tower.ShardWallet.get(self) == 35 && souls3.get(0).isRemoved(),
+                                    "el dueno recoge su propia alma y recupera sus pedazos (" + before + " -> " + com.zombicity.tower.ShardWallet.get(self) + ")");
+                            killAndRemove(self);
+                            killAndRemove(b);
+                            h.succeed();
+                        });
                     });
                 });
             });

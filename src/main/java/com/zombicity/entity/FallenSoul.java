@@ -26,7 +26,7 @@ import java.util.UUID;
  * con los pedazos que perdio. Si un companero le da click, el caido vuelve a la torre con su equipo y recupera sus pedazos.
  */
 public class FallenSoul extends Entity {
-    public static final int LIFETIME = 600;
+    public static final int LIFETIME = 3600; // 3 minutos
     public static final String TAG_REVIVE = "zombicity_revive_shards";
     @Nullable
     private UUID owner;
@@ -46,7 +46,16 @@ public class FallenSoul extends Entity {
         if (soul == null) return;
         soul.owner = dead.getUUID();
         soul.shards = shards;
-        soul.moveTo(dead.getX(), dead.getY() + 0.6D, dead.getZ(), 0, 0);
+        double x = dead.getX(), y = dead.getY() + 0.6D, z = dead.getZ();
+        // Si cayo al vacio (o murio fuera de la torre), el alma aparece en el piso del equipo, donde se puede alcanzar
+        if (!com.zombicity.world.TowerLayout.isInsideTower(x, z) || y < com.zombicity.world.TowerLayout.BASE_Y) {
+            int floor = Math.max(1, com.zombicity.tower.GrietaProgress.get(dead.server).floor);
+            net.minecraft.world.phys.Vec3 at = com.zombicity.world.TowerLayout.arrival(floor);
+            x = at.x;
+            y = at.y + 0.6D;
+            z = at.z;
+        }
+        soul.moveTo(x, y, z, 0, 0);
         soul.setCustomName(Component.translatable("zombicity.soul.name", dead.getDisplayName()).withStyle(ChatFormatting.AQUA));
         soul.setCustomNameVisible(true);
         dead.serverLevel().addFreshEntity(soul);
@@ -60,6 +69,14 @@ public class FallenSoul extends Entity {
         super.tick();
         if (level() instanceof ServerLevel server) {
             if (tickCount % 4 == 0) server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 1, 0.2D, 0.3D, 0.2D, 0.01D);
+            // Se toca al pasar: el dueno la recupera, un companero lo rescata
+            if (tickCount % 5 == 0 && tickCount > 20) {
+                for (ServerPlayer p : server.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.4D),
+                        p -> p.isAlive() && !p.isSpectator())) {
+                    touch(server, p);
+                    if (isRemoved()) return;
+                }
+            }
             if (tickCount > LIFETIME) {
                 server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 20, 0.3D, 0.5D, 0.3D, 0.05D);
                 discard();
@@ -75,7 +92,22 @@ public class FallenSoul extends Entity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (!(level() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
-        if (owner == null || player.getUUID().equals(owner)) return InteractionResult.PASS;
+        return touch(server, player);
+    }
+
+    /** El dueno recupera sus pedazos; otro jugador lo rescata (lo trae de vuelta a la torre con ellos). */
+    public InteractionResult touch(ServerLevel server, Player player) {
+        if (owner == null || isRemoved()) return InteractionResult.PASS;
+        if (player.getUUID().equals(owner)) {
+            com.zombicity.tower.ShardWallet.add(player, shards);
+            server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5D, getZ(), 30, 0.3D, 0.5D, 0.3D, 0.08D);
+            server.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0F, 1.2F);
+            server.playSound(null, getX(), getY(), getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 0.8F);
+            player.displayClientMessage(Component.translatable("zombicity.soul.recovered", shards).withStyle(ChatFormatting.AQUA), false);
+            discard();
+            return InteractionResult.CONSUME;
+        }
+        if (!(player instanceof ServerPlayer) || ((ServerPlayer) player).isSpectator()) return InteractionResult.PASS;
         ServerPlayer dead = server.getServer().getPlayerList().getPlayer(owner);
         if (dead == null) {
             player.displayClientMessage(Component.translatable("zombicity.soul.offline").withStyle(ChatFormatting.GRAY), true);

@@ -120,6 +120,17 @@ public final class ModEntities {
             () -> EntityType.Builder.<com.zombicity.entity.ShadeGhoul>of(com.zombicity.entity.ShadeGhoul::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).fireImmune().noSave().clientTrackingRange(8).build("shade_ghoul"));
 
+    // ---- Runas legendarias (rama de habilidades) ----
+    public static final RegistryObject<EntityType<com.zombicity.entity.SkillFx>> SKILL_FX = ENTITIES.register("skill_fx",
+            () -> EntityType.Builder.<com.zombicity.entity.SkillFx>of(com.zombicity.entity.SkillFx::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).noSave().clientTrackingRange(10).updateInterval(20).build("skill_fx"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.ShadowDagger>> SHADOW_DAGGER = ENTITIES.register("shadow_dagger",
+            () -> EntityType.Builder.<com.zombicity.entity.ShadowDagger>of(com.zombicity.entity.ShadowDagger::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).noSave().clientTrackingRange(8).updateInterval(1).build("shadow_dagger"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.ShadowSoldier>> SHADOW_SOLDIER = ENTITIES.register("shadow_soldier",
+            () -> EntityType.Builder.<com.zombicity.entity.ShadowSoldier>of(com.zombicity.entity.ShadowSoldier::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).fireImmune().noSave().clientTrackingRange(8).build("shadow_soldier"));
+
     public static final RegistryObject<EntityType<com.zombicity.entity.ThiefZombie>> THIEF_ZOMBIE = ENTITIES.register("thief_zombie",
             () -> EntityType.Builder.<com.zombicity.entity.ThiefZombie>of(com.zombicity.entity.ThiefZombie::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("thief_zombie"));
@@ -144,6 +155,7 @@ public final class ModEntities {
         event.put(SHADE_BOSS.get(), com.zombicity.entity.boss.ShadeBoss.createAttributes().build());
         event.put(SOUL_PYLON.get(), com.zombicity.entity.boss.SoulPylon.createAttributes().build());
         event.put(SHADE_GHOUL.get(), com.zombicity.entity.ShadeGhoul.createAttributes().build());
+        event.put(SHADOW_SOLDIER.get(), com.zombicity.entity.ShadowSoldier.createAttributes().build());
         event.put(SNOWY_ZOMBIE.get(), SnowyZombie.createAttributes().build());
         event.put(HAMMER_ZOMBIE.get(), HammerZombie.createAttributes().build());
         event.put(NECROMANCER_ZOMBIE.get(), NecromancerZombie.createAttributes().build());

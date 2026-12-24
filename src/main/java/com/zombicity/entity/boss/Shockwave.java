@@ -55,6 +55,11 @@ public class Shockwave extends Entity {
         level.addFreshEntity(w);
     }
 
+    /** Anillo de adorno: no lastima ni empuja a los jugadores. */
+    public static void visual(ServerLevel level, Vec3 pos, float maxRadius, int color, int delay) {
+        spawn(level, null, pos, maxRadius, 0.0F, color, delay);
+    }
+
     @Override
     protected void defineSynchedData() {
         entityData.define(RADIUS, 0.5F);
@@ -97,6 +102,7 @@ public class Shockwave extends Entity {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState() : ground),
                     getX() + Math.cos(a) * r, getY() + 0.2D, getZ() + Math.sin(a) * r, 2, 0.1D, 0.1D, 0.1D, 0.15D);
         }
+        if (damage <= 0) return; // solo de adorno (runas de los jugadores)
         AABB box = new AABB(position(), position()).inflate(r + 1, 2, r + 1);
         for (Player p : level.getEntitiesOfClass(Player.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
             double d = Math.sqrt(p.distanceToSqr(getX(), p.getY(), getZ()));

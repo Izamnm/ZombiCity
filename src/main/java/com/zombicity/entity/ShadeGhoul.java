@@ -31,7 +31,7 @@ import java.util.UUID;
  * Necrofago de la Sombra: lo invoca el Filo de la Sombra. Corre hacia los monstruos y los mata al tocarlos,
  * pero se deshace a los 12 segundos o despues de matar a 3. A los jefes y cristales solo les pega 15.
  */
-public class ShadeGhoul extends Zombie {
+public class ShadeGhoul extends Zombie implements Ally {
     public static final int LIFETIME = 240;
     public static final int MAX_KILLS = 3;
     public static final float BOSS_DAMAGE = 15.0F;

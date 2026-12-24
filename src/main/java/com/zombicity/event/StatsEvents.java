@@ -24,6 +24,14 @@ public final class StatsEvents {
         event.getEntity().setHealth(event.getEntity().getMaxHealth());
     }
 
+    /** El puno de la fuerza se ajusta en cuanto cambias lo que tienes en la mano. */
+    @SubscribeEvent
+    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && !event.player.level().isClientSide) {
+            PlayerStats.updateFist(event.player);
+        }
+    }
+
     /** Fuerza: mas dano con todo lo que venga del jugador (espada, flechas, runas). */
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {

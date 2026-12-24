@@ -169,7 +169,7 @@ public abstract class GrietaBoss extends Zombie implements Caster {
         }
         // Ni sus esbirros, ni sus propios hechizos, ni otros monstruos le hacen dano
         Entity attacker = source.getEntity();
-        if (attacker == this || (attacker instanceof Enemy && !(attacker instanceof Player) && !(attacker instanceof com.zombicity.entity.ShadeGhoul))) return false;
+        if (attacker == this || (attacker instanceof Enemy && !(attacker instanceof Player) && !(attacker instanceof com.zombicity.entity.Ally))) return false;
         if (source.is(DamageTypes.IN_WALL)) {
             backToArena();
             return false;
