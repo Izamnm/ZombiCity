@@ -30,6 +30,7 @@ public final class GrietaTravel {
         return allowingExit;
     }
 
+    /** Cruza ahora mismo (el portal usa {@link Arrivals#request}, que espera a que la torre este lista). */
     public static void enter(Entity entity) {
         if (!(entity.level() instanceof ServerLevel from)) return;
         MinecraftServer server = from.getServer();
@@ -52,7 +53,7 @@ public final class GrietaTravel {
     }
 
     /** Un jugador, a su torre; una mascota, a la de su duenno; lo demas (objetos tirados...), a la del jugador mas cercano. */
-    private static com.zombicity.tower.GrietaProgress teamFor(MinecraftServer server, Entity entity) {
+    static com.zombicity.tower.GrietaProgress teamFor(MinecraftServer server, Entity entity) {
         Entity who = entity;
         if (entity instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwner() != null) who = pet.getOwner();
         else if (entity instanceof net.minecraft.world.entity.projectile.Projectile shot && shot.getOwner() != null) who = shot.getOwner();

@@ -1,6 +1,5 @@
 package com.zombicity.block;
 
-import com.zombicity.world.GrietaTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,11 +35,13 @@ public class GrietaPortalBlock extends Block {
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level instanceof ServerLevel && !entity.isPassenger() && !entity.isVehicle() && entity.canChangeDimensions()
-                && !entity.isOnPortalCooldown()
                 && Shapes.joinIsNotEmpty(Shapes.create(entity.getBoundingBox().move(-pos.getX(), -pos.getY(), -pos.getZ())),
                 state.getShape(level, pos), BooleanOp.AND)) {
+            // Como el del Nether: recien llegado, hay que salir del portal para volver a cruzar (si no, rebota)
+            boolean justArrived = entity.isOnPortalCooldown();
             entity.setPortalCooldown();
-            GrietaTravel.enter(entity);
+            if (justArrived) return;
+            com.zombicity.world.Arrivals.request(entity);
         }
     }
 

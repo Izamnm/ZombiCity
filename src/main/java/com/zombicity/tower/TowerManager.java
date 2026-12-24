@@ -127,8 +127,14 @@ public final class TowerManager {
     /** Cambio de equipo estando dentro de La Grieta: a la isla de su torre nueva (o al piso donde va su equipo). */
     static void toTeamTower(ServerPlayer player) {
         GrietaProgress team = GrietaProgress.of(player);
+        // Si su torre todavia no existe (o no esta cargada) se prepara sin congelar el juego: tick lo vuelve a intentar
+        if (!com.zombicity.world.Arrivals.isReady(player.serverLevel(), team)) {
+            com.zombicity.world.Arrivals.prepare(player.serverLevel(), team);
+            return;
+        }
         Vec3 pos = team.spawn();
         player.stopRiding();
+        com.zombicity.world.Arrivals.forgetGround(player);
         player.teleportTo(player.serverLevel(), pos.x, pos.y, pos.z, TowerLayout.SPAWN_YAW, 0.0F);
         player.serverLevel().playSound(null, BlockPos.containing(pos), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.8F);
         RiftWarps.ensure(player.serverLevel(), team);
@@ -250,6 +256,8 @@ public final class TowerManager {
             if (!team.members.contains(p.getUUID())) join(p);
             CorruptionRules.tickPlayer(p, team);
         }
+        // (los que esperan a que su torre este lista todavia no estan en ella)
+        players.removeIf(p -> !team.owns(p.getX()));
 
         for (ServerPlayer p : players) {
             if (!TowerLayout.isInsideTower(p.getX(), p.getZ())) continue;

@@ -40,6 +40,7 @@ public final class TowerEvents {
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getTo() == ModWorldGen.LA_GRIETA || event.getFrom() == ModWorldGen.LA_GRIETA) com.zombicity.world.Arrivals.forgetGround(player);
         if (event.getTo() == ModWorldGen.LA_GRIETA) TowerManager.join(player);
         else if (event.getFrom() == ModWorldGen.LA_GRIETA) TowerManager.leave(player);
         // (al entrar por primera vez, la pantalla de equipo ya puede contar todo)

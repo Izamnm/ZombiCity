@@ -1,6 +1,5 @@
 package com.zombicity.block;
 
-import com.zombicity.world.GrietaTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -46,10 +45,11 @@ public class GrietaExitPortalBlock extends Block {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!level.isClientSide && entity instanceof ServerPlayer player && !player.isPassenger()
-                && !player.isOnPortalCooldown()) {
+        if (!level.isClientSide && entity instanceof ServerPlayer player && !player.isPassenger()) {
+            boolean justArrived = player.isOnPortalCooldown();
             player.setPortalCooldown();
-            GrietaTravel.exit(player);
+            if (justArrived) return;
+            com.zombicity.world.Arrivals.requestExit(player);
         }
     }
 

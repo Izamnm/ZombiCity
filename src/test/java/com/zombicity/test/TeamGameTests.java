@@ -15,6 +15,7 @@ import com.zombicity.tower.Objectives;
 import com.zombicity.tower.ShardDrops;
 import com.zombicity.tower.ShardWallet;
 import com.zombicity.tower.TowerManager;
+import com.zombicity.world.Arrivals;
 import com.zombicity.world.ModWorldGen;
 import com.zombicity.world.TowerLayout;
 import net.minecraft.core.BlockPos;
@@ -90,16 +91,14 @@ public class TeamGameTests {
         load(g, ta, true);
         load(g, tb, true);
         whenReady(h, g, () -> {
-            try {
-                towerSteps(h, a, b, g, ta, tb);
-            } finally {
+            towerSteps(h, a, b, g, ta, tb, () -> {
                 GrietaTeams.sharedOverride = true;
-            }
-            h.succeed();
+                h.succeed();
+            });
         }, 0, ta, tb);
     }
 
-    private static void towerSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g, GrietaProgress ta, GrietaProgress tb) {
+    private static void towerSteps(GameTestHelper h, ServerPlayer a, ServerPlayer b, ServerLevel g, GrietaProgress ta, GrietaProgress tb, Runnable done) {
         GrietaTeams teams = GrietaTeams.get(a.server);
         // Las dos torres son iguales
         int same = 0, total = 0;
@@ -174,25 +173,30 @@ public class TeamGameTests {
         com.zombicity.world.GrietaTravel.enter(c);
         c.hasChangedDimension();
         check(h, ta.owns(c.getX()) && TowerLayout.floorAt(c.getY()) == 4, "y al entrar a La Grieta aparece con ellos");
-        check(h, teams.leave(c) && GrietaProgress.of(c) != ta && GrietaProgress.of(c).owns(c.getX()), "Carla sale: a su propia torre");
-        check(h, teams.leave(a) && GrietaProgress.of(b) == tb && GrietaProgress.of(a) == ta && teams.roster(ta.slot).size() == 1, "el lider disuelve: cada quien a la suya");
-        check(h, ta.floor == 4 && ta.members.size() == 1, "la subida del lider sigue donde iba");
+        check(h, teams.leave(c) && GrietaProgress.of(c) != ta, "Carla sale del equipo");
+        // Su torre nunca se habia creado: se prepara en segundo plano y la lleva en cuanto esta
+        TowerGameTests.whenTrue(h, () -> GrietaProgress.of(c).owns(c.getX()), 800, () -> {
+            check(h, GrietaProgress.of(c).owns(c.getX()) && GrietaProgress.of(c).members.contains(c.getUUID()) && !ta.members.contains(c.getUUID()), "y llega a su propia torre");
+            check(h, teams.leave(a) && GrietaProgress.of(b) == tb && GrietaProgress.of(a) == ta && teams.roster(ta.slot).size() == 1, "el lider disuelve: cada quien a la suya");
+            check(h, ta.floor == 4 && ta.members.size() == 1, "la subida del lider sigue donde iba");
 
-        // En la torre equivocada (volando, /tp...): a la suya
-        moveTo(b, ta.arrival(4));
-        TowerManager.tick(g);
-        check(h, tb.owns(b.getX()), "quien se cuela en la torre de otro equipo vuelve a la suya");
+            // En la torre equivocada (volando, /tp...): a la suya
+            moveTo(b, ta.arrival(4));
+            TowerManager.tick(g);
+            check(h, tb.owns(b.getX()), "quien se cuela en la torre de otro equipo vuelve a la suya");
 
-        // Guardar y leer
-        net.minecraft.nbt.CompoundTag saved = teams.save(new net.minecraft.nbt.CompoundTag());
-        check(h, saved.getList("players", net.minecraft.nbt.Tag.TAG_COMPOUND).size() >= 3, "los equipos se guardan con el mundo");
+            // Guardar y leer
+            net.minecraft.nbt.CompoundTag saved = teams.save(new net.minecraft.nbt.CompoundTag());
+            check(h, saved.getList("players", net.minecraft.nbt.Tag.TAG_COMPOUND).size() >= 3, "los equipos se guardan con el mundo");
 
-        killAndRemove(a);
-        killAndRemove(b);
-        killAndRemove(c);
-        check(h, ta.floor == 0 && tb.floor == 0 && zombies(g, ta, 4).isEmpty(), "al salir todos, cada torre se reinicia");
-        load(g, ta, false);
-        load(g, tb, false);
+            killAndRemove(a);
+            killAndRemove(b);
+            killAndRemove(c);
+            check(h, ta.floor == 0 && tb.floor == 0 && zombies(g, ta, 4).isEmpty(), "al salir todos, cada torre se reinicia");
+            load(g, ta, false);
+            load(g, tb, false);
+            done.run();
+        });
     }
 
     // ------------------------------------------------------------------ jefe final con 4
@@ -395,6 +399,39 @@ public class TeamGameTests {
                 h.succeed();
             });
         }, 0, team);
+    }
+
+    // ------------------------------------------------------------------ entrar sin congelar el servidor
+
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "z7_arrive")
+    public static void arriveWithoutFreezing(GameTestHelper h) {
+        GrietaTeams.sharedOverride = false;
+        ServerPlayer a = realPlayer(h, "primera"), b = realPlayer(h, "arrepentido");
+        ServerLevel from = a.serverLevel(), g = a.server.getLevel(ModWorldGen.LA_GRIETA);
+        GrietaProgress team = GrietaProgress.of(a);
+        check(h, !Arrivals.isReady(g, team), "su torre todavia no existe");
+        long t0 = System.nanoTime();
+        Arrivals.request(a);
+        Arrivals.request(b);
+        long ms = (System.nanoTime() - t0) / 1000000;
+        check(h, Arrivals.isWaiting(a) && !ModWorldGen.isGrieta(a.level()), "el portal no congela el juego: se queda esperando (" + ms + " ms)");
+        moveTo(b, b.position().add(9, 0, 0));
+        TowerGameTests.whenTrue(h, () -> ModWorldGen.isGrieta(a.level()), 800, () -> {
+            check(h, ModWorldGen.isGrieta(a.level()) && team.owns(a.getX()) && team.members.contains(a.getUUID()), "cruza cuando su isla esta lista");
+            check(h, !Arrivals.isWaiting(b) && b.level() == from, "si te alejas del portal ya no entras");
+            check(h, a.mainSupportingBlockPos.isEmpty(), "ya no recuerda el suelo del otro mundo (cargaria un chunk lejano)");
+            a.hasChangedDimension();
+            Arrivals.requestExit(a);
+            check(h, ModWorldGen.isGrieta(a.level()), "la salida no cruza a mitad del tick");
+            h.runAfterDelay(3, () -> {
+                check(h, !ModWorldGen.isGrieta(a.level()) && a.isAlive() && !team.members.contains(a.getUUID()), "y sale al terminar el tick");
+                a.hasChangedDimension();
+                killAndRemove(a);
+                killAndRemove(b);
+                GrietaTeams.sharedOverride = true;
+                h.succeed();
+            });
+        });
     }
 
     // ------------------------------------------------------------------ sin spoilers

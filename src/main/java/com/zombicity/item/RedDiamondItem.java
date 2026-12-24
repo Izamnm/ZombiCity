@@ -74,6 +74,11 @@ public class RedDiamondItem extends Item {
         for (ServerPlayer p : server.players()) {
             if (p.distanceToSqr(c.getX(), c.getY(), c.getZ()) < 64 * 64) {
                 p.displayClientMessage(Component.translatable("zombicity.portal.opened").withStyle(ChatFormatting.DARK_RED), false);
+                // Quienes estan al lado seguramente van a entrar: su torre se va creando mientras tanto
+                ServerLevel grieta = server.getServer().getLevel(ModWorldGen.LA_GRIETA);
+                if (grieta != null && p.distanceToSqr(c.getX(), c.getY(), c.getZ()) < 24 * 24) {
+                    com.zombicity.world.Arrivals.prepare(grieta, com.zombicity.tower.GrietaProgress.of(p));
+                }
             }
         }
 

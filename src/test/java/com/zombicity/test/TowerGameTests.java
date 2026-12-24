@@ -1284,6 +1284,7 @@ public class TowerGameTests {
     public static void mummyBats(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        var saved = arena(level, base); // (si no, la momia puede quedar dentro de un muro vecino y sus murcielagos atascados)
         ServerPlayer p = realPlayer(h, "arqueologo");
         p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
         p.getInventory().clearContent();
@@ -1308,9 +1309,10 @@ public class TowerGameTests {
             h.runAfterDelay(2, () -> {
                 check(h, level.getEntitiesOfClass(com.zombicity.entity.CurseBat.class, around).isEmpty(), "si la momia muere, sus murcielagos se deshacen");
                 var items = level.getEntitiesOfClass(ItemEntity.class, around, e -> !e.getItem().is(Items.ROTTEN_FLESH)
-                        && !e.getItem().is(Items.POINTED_DRIPSTONE)); // (se caen solas de las cuevas del mundo de prueba)
+                        && !(e.getItem().getItem() instanceof net.minecraft.world.item.BlockItem)); // (estalactitas, botones de aldeas... del mundo de prueba)
                 check(h, items.isEmpty(), "los murcielagos no sueltan nada " + items.stream().map(e -> e.getItem().toString()).toList());
                 killAndRemove(p);
+                cleanArena(level, base, saved);
                 h.succeed();
             });
         });

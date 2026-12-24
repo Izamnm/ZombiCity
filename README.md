@@ -252,6 +252,8 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - Cualquiera del equipo puede invitar, pero solo el líder puede expulsar. Si el líder sale, el equipo se deshace y cada quien vuelve a su torre. No se puede cambiar de equipo a media pelea.
 - **Lo que ayudas a despejar también cuenta en tu torre**, si era el siguiente piso que te tocaba. Los jefes solo cuentan si peleaste contra ellos.
 - Todas las torres están en la misma dimensión, separadas 1024 bloques, y solo se cargan las que tienen gente dentro. Cada torre recorrida ocupa unos 9 MB en disco.
+- La primera vez que alguien entra, su torre se crea en segundo plano: espera unos segundos dentro del portal y nadie más lo nota (antes se congelaba todo el servidor unos 4 s). Si se aleja del portal, no entra. Al encender el portal ya se va preparando la de quienes están al lado. Salir, volver a entrar y cambiar de equipo estando dentro tampoco congelan el servidor.
+- Si el portal está justo donde reapareces, ya no te vuelve a tragar: como en el del Nether, hay que salir del bloque para cruzar otra vez.
 - Medido en un servidor dedicado con dos clientes: una torre con 2 jugadores y 45 zombis, ~10 ms por tick; dos torres peleando a la vez (54 zombis), ~12 ms. Siempre a 20 TPS (el límite es 50 ms).
 - Los mundos de antes conservan su torre y su progreso. Si la subieron varios, cada uno empieza su torre con lo que ya habían desbloqueado.
 - Para volver a **una sola torre para todo el servidor**: `equipos.torrePorEquipo = false` en `zombicity-server.toml`.

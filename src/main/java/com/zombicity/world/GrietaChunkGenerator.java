@@ -44,6 +44,11 @@ public class GrietaChunkGenerator extends ChunkGenerator {
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState random,
                                                         StructureManager structures, ChunkAccess chunk) {
+        // En los hilos del juego (como el mundo normal): varios chunks de la torre a la vez
+        return CompletableFuture.supplyAsync(() -> fill(chunk), net.minecraft.Util.backgroundExecutor());
+    }
+
+    private static ChunkAccess fill(ChunkAccess chunk) {
         ChunkPos cp = chunk.getPos();
         // Cada equipo tiene su torre (todas iguales): se genera con las coordenadas respecto al centro de la suya
         int minX = TowerLayout.localX(cp.getMinBlockX()), minZ = cp.getMinBlockZ();
@@ -78,7 +83,7 @@ public class GrietaChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        return CompletableFuture.completedFuture(chunk);
+        return chunk;
     }
 
     private static void place(ChunkAccess chunk, BlockPos pos, BlockState state, Heightmap a, Heightmap b) {
