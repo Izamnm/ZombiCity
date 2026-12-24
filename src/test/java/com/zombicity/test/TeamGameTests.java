@@ -397,6 +397,35 @@ public class TeamGameTests {
         }, 0, team);
     }
 
+    // ------------------------------------------------------------------ sin spoilers
+
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "z6_spoilers")
+    public static void noSpoilersBeforeEntering(GameTestHelper h) {
+        GrietaTeams.sharedOverride = false;
+        ServerPlayer a = realPlayer(h, "nueva"), b = realPlayer(h, "nuevo");
+        GrietaTeams teams = GrietaTeams.get(a.server);
+        check(h, !GrietaTeams.hasEntered(a) && !GrietaTeams.hasEntered(b), "nadie ha entrado todavia");
+        check(h, teams.invite(a, b) && teams.accept(b, null), "se puede armar el equipo antes de entrar");
+        for (String key : List.of("shared", "invited", "busy", "busy_other", "you_joined", "you_left", "disbanded", "kicked_you")) {
+            check(h, key(GrietaTeams.text(b, key)).equals("zombicity.team." + key + ".plain"), "sin spoilers: " + key);
+        }
+        com.zombicity.world.GrietaTravel.enter(a);
+        a.hasChangedDimension();
+        check(h, GrietaTeams.hasEntered(a) && key(GrietaTeams.text(a, "you_joined")).equals("zombicity.team.you_joined"), "al entrar ya sale todo");
+        check(h, !GrietaTeams.hasEntered(b), "que entre un companero no le cuenta nada al otro");
+        com.zombicity.world.GrietaTravel.exit(a);
+        a.hasChangedDimension();
+        check(h, !com.zombicity.world.ModWorldGen.isGrieta(a.level()) && GrietaTeams.hasEntered(a), "al salir se sigue acordando");
+        killAndRemove(a);
+        killAndRemove(b);
+        GrietaTeams.sharedOverride = true;
+        h.succeed();
+    }
+
+    private static String key(net.minecraft.network.chat.Component c) {
+        return ((net.minecraft.network.chat.contents.TranslatableContents) c.getContents()).getKey();
+    }
+
     // ------------------------------------------------------------------ trampas y cosas de varios jugadores
 
     @GameTest(template = "empty", timeoutTicks = 3000, batch = "z5_fair")

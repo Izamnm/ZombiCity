@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /**
  * Tu equipo de La Grieta: a la izquierda quienes suben contigo, a la derecha los demas jugadores del mundo con su boton
- * de invitar, y arriba las invitaciones que te mandaron.
+ * de invitar, y arriba las invitaciones que te mandaron. Hasta que entras a La Grieta solo habla de "equipo" (sin spoilers).
  */
 public class TeamScreen extends Screen {
     public static final int W = 316, H = 206;
@@ -34,7 +34,7 @@ public class TeamScreen extends Screen {
     private TeamPacket shown;
 
     public TeamScreen(@Nullable Screen parent) {
-        super(Component.translatable("zombicity.team.screen"));
+        super(Component.translatable("zombicity.team.open"));
         this.parent = parent;
     }
 
@@ -66,7 +66,7 @@ public class TeamScreen extends Screen {
         if (t.members().size() > 1) {
             ShopButton leave = addRenderableWidget(new ShopButton(left + LEFT_X + 64, top + H - 26, 82, 20,
                     Component.translatable(t.isLeader() ? "zombicity.team.disband" : "zombicity.team.leave"), b -> act(TeamActionPacket.LEAVE, null, "")));
-            leave.setTooltip(Tooltip.create(Component.translatable(t.isLeader() ? "zombicity.team.disband.tip" : "zombicity.team.leave.tip")));
+            leave.setTooltip(Tooltip.create(Component.translatable((t.isLeader() ? "zombicity.team.disband.tip" : "zombicity.team.leave.tip") + (t.entered() ? "" : ".plain"))));
         }
         int y0 = top + listY(t);
         for (int i = 0; i < Math.min(rows(t), t.members().size()); i++) {
@@ -122,15 +122,16 @@ public class TeamScreen extends Screen {
         g.fill(left - 1, top - 1, left + W + 1, top + H + 1, ShopButton.GOLD);
         g.fill(left, top, left + W, top + H, BG);
         g.fillGradient(left, top, left + W, top + 30, 0xFF3A1430, BG);
-        g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD), left + W / 2, top + 6, 0xFFE8B84A);
         TeamPacket t = shown;
+        Component heading = t != null && t.entered() ? Component.translatable("zombicity.team.screen") : title;
+        g.drawCenteredString(font, heading.copy().withStyle(ChatFormatting.BOLD), left + W / 2, top + 6, 0xFFE8B84A);
         if (t == null) {
             g.drawCenteredString(font, Component.translatable("zombicity.team.loading"), left + W / 2, top + H / 2, 0xFFB89AC8);
             super.render(g, mouseX, mouseY, partialTick);
             return;
         }
         // De quien es la torre y como va
-        Component tower = t.shared() ? Component.translatable("zombicity.team.tower_shared")
+        Component tower = !t.entered() ? plainStatus(t) : t.shared() ? Component.translatable("zombicity.team.tower_shared")
                 : t.members().size() <= 1 ? Component.translatable("zombicity.team.tower_solo")
                 : t.isLeader() ? Component.translatable("zombicity.team.tower_yours") : Component.translatable("zombicity.team.tower_of", t.leader());
         g.drawCenteredString(font, tower, left + W / 2, top + 18, 0xFFB89AC8);
@@ -144,7 +145,7 @@ public class TeamScreen extends Screen {
         }
 
         int y0 = top + listY(t), rows = rows(t);
-        g.drawString(font, Component.translatable("zombicity.team.members", t.members().size(), t.shared() ? "∞" : t.max()), left + LEFT_X, y0 - 11, 0xFFFFE89A, false);
+        g.drawString(font, Component.translatable(t.entered() ? "zombicity.team.members" : "zombicity.team.plain_members", t.members().size(), t.shared() ? "∞" : t.max()), left + LEFT_X, y0 - 11, 0xFFFFE89A, false);
         g.drawString(font, Component.translatable("zombicity.team.players"), left + RIGHT_X, y0 - 11, 0xFFFFE89A, false);
         panel(g, left + LEFT_X, y0, rows);
         panel(g, left + RIGHT_X, y0, rows);
@@ -152,7 +153,7 @@ public class TeamScreen extends Screen {
         for (int i = 0; i < Math.min(rows, t.others().size()); i++) row(g, t.others().get(i + scroll), left + RIGHT_X, y0 + i * ROW, 78, false);
         if (t.others().isEmpty()) {
             int y = y0 + 8;
-            for (FormattedCharSequence line : font.split(Component.translatable(t.shared() ? "zombicity.team.shared" : "zombicity.team.nobody"), COL_W - 14)) {
+            for (FormattedCharSequence line : font.split(Component.translatable(!t.shared() ? "zombicity.team.nobody" : t.entered() ? "zombicity.team.shared" : "zombicity.team.shared.plain"), COL_W - 14)) {
                 g.drawString(font, line, left + RIGHT_X + 7, y, 0xFF9A8AA8, false);
                 y += 10;
             }
@@ -162,8 +163,16 @@ public class TeamScreen extends Screen {
 
         // Como va la torre y que significa el equipo
         int fy = top + LIST_Y + ROWS * ROW + 4;
-        drawProgress(g, t, fy);
+        if (t.entered()) drawProgress(g, t, fy);
+        else if (!t.shared()) g.drawString(font, Component.translatable("zombicity.team.plain_tip"), left + LEFT_X, fy + 4, 0xFF9A8AA8, false);
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** Tu equipo, sin decir para que es. */
+    private static Component plainStatus(TeamPacket t) {
+        return t.shared() ? Component.translatable("zombicity.team.shared.plain")
+                : t.members().size() <= 1 ? Component.translatable("zombicity.team.plain_solo")
+                : t.isLeader() ? Component.translatable("zombicity.team.plain_yours") : Component.translatable("zombicity.team.plain_of", t.leader());
     }
 
     private void drawProgress(GuiGraphics g, TeamPacket t, int y) {
@@ -202,7 +211,7 @@ public class TeamScreen extends Screen {
         String name = font.plainSubstrByWidth((m.leader() ? "★ " : "") + m.name(), room);
         g.drawString(font, name, x + 19, y + 2, !m.online() ? 0xFF8A7A8A : m.leader() ? 0xFFFFE89A : 0xFFFFFFFF, false);
         Component state = Component.translatable(!m.online() ? "zombicity.team.offline_short" : !mate && m.teamSize() > 1 ? "zombicity.team.in_team"
-                : m.inside() ? "zombicity.team.inside" : "zombicity.team.outside", m.teamSize());
+                : shown == null || !shown.entered() ? "zombicity.team.plain_online" : m.inside() ? "zombicity.team.inside" : "zombicity.team.outside", m.teamSize());
         g.pose().pushPose();
         g.pose().translate(x + 19, y + 12, 0);
         g.pose().scale(0.7F, 0.7F, 1);

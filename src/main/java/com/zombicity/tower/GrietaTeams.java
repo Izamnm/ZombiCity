@@ -190,8 +190,24 @@ public final class GrietaTeams extends SavedData {
 
     // ------------------------------------------------------------------ invitar
 
+    /** Mensajes que hablan de la torre o de La Grieta: tienen otra version para quien nunca ha entrado. */
+    private static final java.util.Set<String> SPOILERS = java.util.Set.of("shared", "invited", "busy", "busy_other", "you_joined", "you_left", "disbanded", "kicked_you");
+    private static final net.minecraft.resources.ResourceLocation ENTERED = new net.minecraft.resources.ResourceLocation(com.zombicity.ZombiCity.MODID, "root");
+
+    /** Ya entro alguna vez a La Grieta (el logro de entrar, que tambien tienen los mundos de antes). */
+    public static boolean hasEntered(ServerPlayer p) {
+        if (ModWorldGen.isGrieta(p.level())) return true;
+        var advancement = p.server.getAdvancements().getAdvancement(ENTERED);
+        return advancement != null && p.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
+    /** Un mensaje del equipo para ese jugador, sin spoilers si todavia no ha entrado a La Grieta. */
+    public static MutableComponent text(ServerPlayer to, String key, Object... args) {
+        return Component.translatable("zombicity.team." + key + (SPOILERS.contains(key) && !hasEntered(to) ? ".plain" : ""), args);
+    }
+
     private static boolean fail(ServerPlayer p, String key, Object... args) {
-        p.displayClientMessage(Component.translatable("zombicity.team." + key, args).withStyle(ChatFormatting.RED), false);
+        p.displayClientMessage(text(p, key, args).withStyle(ChatFormatting.RED), false);
         p.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6F, 1.0F);
         return false;
     }
@@ -210,7 +226,7 @@ public final class GrietaTeams extends SavedData {
         // Sin repetir el aviso a cada click
         if (old != null && old.expires() - now > INVITE_TICKS - 200) return fail(from, "wait", target.getDisplayName());
         mine.put(slot, new Invite(slot, from.getUUID(), from.getGameProfile().getName(), now + INVITE_TICKS));
-        MutableComponent msg = Component.translatable("zombicity.team.invited", from.getDisplayName(), roster(slot).size(), maxSize()).withStyle(ChatFormatting.GOLD);
+        MutableComponent msg = text(target, "invited", from.getDisplayName(), roster(slot).size(), maxSize()).withStyle(ChatFormatting.GOLD);
         String name = from.getGameProfile().getName();
         msg.append(" ").append(button("zombicity.team.accept", ChatFormatting.GREEN, "/equipo aceptar " + name));
         msg.append(" ").append(button("zombicity.team.decline", ChatFormatting.RED, "/equipo rechazar " + name));
@@ -272,7 +288,7 @@ public final class GrietaTeams extends SavedData {
         move(player, invite.slot());
         for (ServerPlayer p : online(invite.slot())) {
             p.displayClientMessage(p == player
-                    ? Component.translatable("zombicity.team.you_joined", nameOf(leaderOf(invite.slot()))).withStyle(ChatFormatting.GREEN)
+                    ? text(p, "you_joined", nameOf(leaderOf(invite.slot()))).withStyle(ChatFormatting.GREEN)
                     : Component.translatable("zombicity.team.joined", player.getDisplayName()).withStyle(ChatFormatting.GREEN), false);
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.4F);
         }
@@ -305,7 +321,7 @@ public final class GrietaTeams extends SavedData {
         if (isGuest(player.getUUID())) {
             if (busy(player)) return fail(player, "busy");
             sendHome(player.getUUID());
-            player.displayClientMessage(Component.translatable("zombicity.team.you_left").withStyle(ChatFormatting.YELLOW), false);
+            player.displayClientMessage(text(player, "you_left").withStyle(ChatFormatting.YELLOW), false);
             for (ServerPlayer p : online(slot)) p.displayClientMessage(Component.translatable("zombicity.team.left", player.getDisplayName()).withStyle(ChatFormatting.YELLOW), false);
             syncAll();
             return true;
@@ -314,7 +330,7 @@ public final class GrietaTeams extends SavedData {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null && busy(p)) return fail(player, "busy");
         }
-        for (ServerPlayer p : online(slot)) p.displayClientMessage(Component.translatable("zombicity.team.disbanded").withStyle(ChatFormatting.YELLOW), false);
+        for (ServerPlayer p : online(slot)) p.displayClientMessage(text(p, "disbanded").withStyle(ChatFormatting.YELLOW), false);
         for (UUID id : roster) if (isGuest(id)) sendHome(id);
         syncAll();
         return true;
@@ -330,7 +346,7 @@ public final class GrietaTeams extends SavedData {
         if (p != null && busy(p)) return fail(leader, "busy_other", p.getDisplayName());
         String name = nameOf(target);
         sendHome(target);
-        if (p != null) p.displayClientMessage(Component.translatable("zombicity.team.kicked_you", leader.getDisplayName()).withStyle(ChatFormatting.RED), false);
+        if (p != null) p.displayClientMessage(text(p, "kicked_you", leader.getDisplayName()).withStyle(ChatFormatting.RED), false);
         for (ServerPlayer o : online(slot)) o.displayClientMessage(Component.translatable("zombicity.team.kicked", name).withStyle(ChatFormatting.YELLOW), false);
         syncAll();
         return true;
@@ -401,34 +417,34 @@ public final class GrietaTeams extends SavedData {
 
     /** Manda a un jugador lo que muestra la pantalla de equipo. */
     public void sync(ServerPlayer player) {
-        boolean shared = shared();
+        boolean shared = shared(), entered = hasEntered(player);
         int slot = slotOf(player);
         GrietaProgress team = progress(slot);
         UUID leader = shared ? null : leaderOf(slot);
         List<ModNetwork.TeamPacket.Member> members = new ArrayList<>();
         List<ModNetwork.TeamPacket.Member> others = new ArrayList<>();
         if (shared) {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) members.add(member(p.getUUID(), p, false, 1, false));
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) members.add(member(p.getUUID(), p, false, entered, 1, false));
         } else {
-            for (UUID id : roster(slot)) members.add(member(id, server.getPlayerList().getPlayer(id), id.equals(leader), 1, false));
+            for (UUID id : roster(slot)) members.add(member(id, server.getPlayerList().getPlayer(id), id.equals(leader), entered, 1, false));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 int s = slotOf(p);
                 if (s == slot) continue;
                 Map<Integer, Invite> theirs = invites.get(p.getUUID());
                 Invite sent = theirs == null ? null : theirs.get(slot);
-                others.add(member(p.getUUID(), p, false, roster(s).size(), sent != null && sent.expires() > server.getTickCount()));
+                others.add(member(p.getUUID(), p, false, entered, roster(s).size(), sent != null && sent.expires() > server.getTickCount()));
             }
         }
         List<ModNetwork.TeamPacket.Pending> pending = new ArrayList<>();
         for (Invite i : invitesFor(player.getUUID())) {
             pending.add(new ModNetwork.TeamPacket.Pending(i.fromName(), roster(i.slot()).size(), (int) Math.max(0, i.expires() - server.getTickCount())));
         }
-        ModNetwork.sendTeam(player, new ModNetwork.TeamPacket(shared, maxSize(), leader == null ? "" : nameOf(leader), player.getUUID().equals(leader),
-                team.maxCleared, team.corruption, team.floor, members, others, pending));
+        ModNetwork.sendTeam(player, new ModNetwork.TeamPacket(entered, shared, maxSize(), leader == null ? "" : nameOf(leader), player.getUUID().equals(leader),
+                entered ? team.maxCleared : 0, entered ? team.corruption : 0, entered ? team.floor : 0, members, others, pending));
     }
 
-    private ModNetwork.TeamPacket.Member member(UUID id, @Nullable ServerPlayer p, boolean leader, int teamSize, boolean invited) {
-        return new ModNetwork.TeamPacket.Member(id, nameOf(id), p != null, leader, p != null && ModWorldGen.isGrieta(p.level()), teamSize, invited);
+    private ModNetwork.TeamPacket.Member member(UUID id, @Nullable ServerPlayer p, boolean leader, boolean entered, int teamSize, boolean invited) {
+        return new ModNetwork.TeamPacket.Member(id, nameOf(id), p != null, leader, entered && p != null && ModWorldGen.isGrieta(p.level()), teamSize, invited);
     }
 
     public void syncAll() {

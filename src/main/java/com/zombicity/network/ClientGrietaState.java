@@ -169,6 +169,12 @@ public final class ClientGrietaState {
     @javax.annotation.Nullable
     public static ModNetwork.TeamPacket team() { return team; }
 
+    /** Ya entro alguna vez a La Grieta: hasta entonces la interfaz no cuenta nada de ella. */
+    public static boolean entered() {
+        ModNetwork.TeamPacket t = team;
+        return t != null && t.entered();
+    }
+
     static void setTeam(ModNetwork.TeamPacket value) {
         team = value;
         teamAt = System.currentTimeMillis() / 50L;

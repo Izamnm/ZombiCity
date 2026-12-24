@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ZombiCity.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -77,7 +77,8 @@ public final class ModNetwork {
     }
 
     /** Lo que muestra la pantalla de equipo: tu equipo, los demas jugadores del mundo y tus invitaciones. */
-    public record TeamPacket(boolean shared, int max, String leader, boolean isLeader, int maxCleared, int corruption, int floor,
+    /** {@code entered}: ya entro alguna vez a La Grieta. Si no, la pantalla solo habla de "equipo" (sin spoilers). */
+    public record TeamPacket(boolean entered, boolean shared, int max, String leader, boolean isLeader, int maxCleared, int corruption, int floor,
                              java.util.List<Member> members, java.util.List<Member> others, java.util.List<Pending> invites) {
         /** {@code teamSize}: cuantos son en el equipo de ese jugador (solo importa en {@code others}). */
         public record Member(java.util.UUID id, String name, boolean online, boolean leader, boolean inside, int teamSize, boolean invited) {
@@ -110,6 +111,7 @@ public final class ModNetwork {
         }
 
         static void encode(TeamPacket msg, FriendlyByteBuf buf) {
+            buf.writeBoolean(msg.entered);
             buf.writeBoolean(msg.shared);
             buf.writeVarInt(msg.max);
             buf.writeUtf(msg.leader, 64);
@@ -123,7 +125,7 @@ public final class ModNetwork {
         }
 
         static TeamPacket decode(FriendlyByteBuf buf) {
-            return new TeamPacket(buf.readBoolean(), buf.readVarInt(), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+            return new TeamPacket(buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     buf.readList(Member::decode), buf.readList(Member::decode), buf.readList(Pending::decode));
         }
 

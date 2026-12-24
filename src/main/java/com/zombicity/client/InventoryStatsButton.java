@@ -11,7 +11,7 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Botoncitos en el inventario (al lado del libro de recetas): tus stats, la rama de habilidades y tu equipo. */
+/** Botoncitos en el inventario (al lado del libro de recetas): tus stats, tu equipo y (cuando ya entraste a La Grieta) la rama de habilidades. */
 @Mod.EventBusSubscriber(modid = ZombiCity.MODID, value = Dist.CLIENT)
 public final class InventoryStatsButton {
     private static final int OFFSET_X = 126, OFFSET_Y = 61, SKILLS_X = 142, TEAM_X = 158, W = 15;
@@ -27,11 +27,17 @@ public final class InventoryStatsButton {
         SkillButton skills = new SkillButton(inv.getGuiLeft() + SKILLS_X, inv.getGuiTop() + OFFSET_Y,
                 b -> Minecraft.getInstance().setScreen(new com.zombicity.client.skill.SkillsScreen(inv)));
         skills.setTooltip(Tooltip.create(Component.translatable("zombicity.skill.open")));
+        skills.visible = com.zombicity.network.ClientGrietaState.entered();
         event.addListener(skills);
-        TeamButton team = new TeamButton(inv.getGuiLeft() + TEAM_X, inv.getGuiTop() + OFFSET_Y,
+        TeamButton team = new TeamButton(inv.getGuiLeft() + teamX(), inv.getGuiTop() + OFFSET_Y,
                 b -> Minecraft.getInstance().setScreen(new TeamScreen(inv)));
         team.setTooltip(Tooltip.create(Component.translatable("zombicity.team.open")));
         event.addListener(team);
+    }
+
+    /** Sin el boton de habilidades, el del equipo ocupa su lugar. */
+    private static int teamX() {
+        return com.zombicity.network.ClientGrietaState.entered() ? TEAM_X : SKILLS_X;
     }
 
     /** El libro de recetas mueve el inventario: el boton lo sigue. */
@@ -40,8 +46,11 @@ public final class InventoryStatsButton {
         if (!(event.getScreen() instanceof InventoryScreen inv)) return;
         for (var child : inv.children()) {
             if (child instanceof Button b) b.setPosition(inv.getGuiLeft() + OFFSET_X, inv.getGuiTop() + OFFSET_Y);
-            if (child instanceof SkillButton b) b.setPosition(inv.getGuiLeft() + SKILLS_X, inv.getGuiTop() + OFFSET_Y);
-            if (child instanceof TeamButton b) b.setPosition(inv.getGuiLeft() + TEAM_X, inv.getGuiTop() + OFFSET_Y);
+            if (child instanceof SkillButton b) {
+                b.setPosition(inv.getGuiLeft() + SKILLS_X, inv.getGuiTop() + OFFSET_Y);
+                b.visible = com.zombicity.network.ClientGrietaState.entered();
+            }
+            if (child instanceof TeamButton b) b.setPosition(inv.getGuiLeft() + teamX(), inv.getGuiTop() + OFFSET_Y);
         }
     }
 

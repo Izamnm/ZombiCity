@@ -247,6 +247,7 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 - **Solo**: cada jugador tiene **su propia torre**, con su progreso, sus atajos y su Grieta Corrupta.
 - **En equipo** (hasta 4): los invitados suben la torre del **líder**. La torre de cada invitado se queda como la dejó.
 - **Botón en el inventario** (el de las dos personitas, junto a stats y habilidades): se ve quién sube contigo y los demás jugadores del mundo, con un botón **Invitar**. Al invitado le llega un aviso en el chat y un punto amarillo en su botón; la invitación dura 2 minutos.
+- **Sin spoilers**: hasta que un jugador entra por primera vez a La Grieta, el botón, la pantalla y los mensajes solo dicen "Equipo". No mencionan La Grieta, ni la torre, ni los pisos, ni quién está dentro. Al entrar ya sale todo. El botón de la rama de habilidades tampoco aparece hasta entonces, y la tecla V no dice nada.
 - También con comandos: `/equipo invitar|aceptar|rechazar|salir|expulsar`.
 - Cualquiera del equipo puede invitar, pero solo el líder puede expulsar. Si el líder sale, el equipo se deshace y cada quien vuelve a su torre. No se puede cambiar de equipo a media pelea.
 - **Lo que ayudas a despejar también cuenta en tu torre**, si era el siguiente piso que te tocaba. Los jefes solo cuentan si peleaste contra ellos.

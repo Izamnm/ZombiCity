@@ -158,6 +158,8 @@ public final class PlayerSkills {
         if (player.isSpectator() || !player.isAlive()) return false;
         Skill skill = equipped(player);
         if (skill == null) {
+            // (sin spoilers: antes de entrar a La Grieta la tecla no hace ni dice nada)
+            if (!com.zombicity.tower.GrietaTeams.hasEntered(player)) return false;
             player.displayClientMessage(Component.translatable("zombicity.skill.none").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
