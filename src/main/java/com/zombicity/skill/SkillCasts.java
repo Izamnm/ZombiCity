@@ -57,21 +57,21 @@ public final class SkillCasts {
 
     // ------------------------------------------------------------------ ayudantes
 
-    static List<LivingEntity> foes(ServerLevel level, Player player, Vec3 center, double radius) {
+    public static List<LivingEntity> foes(ServerLevel level, Player player, Vec3 center, double radius) {
         return level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
                 e -> RiftSwordItem.isFoe(e, player) && e.distanceToSqr(center) <= radius * radius);
     }
 
-    static void hit(LivingEntity target, DamageSource source, float amount) {
+    public static void hit(LivingEntity target, DamageSource source, float amount) {
         target.invulnerableTime = 0;
         target.hurt(source, amount);
     }
 
-    static DustParticleOptions dust(int color, float size) {
+    public static DustParticleOptions dust(int color, float size) {
         return new DustParticleOptions(new Vector3f(((color >> 16) & 255) / 255F, ((color >> 8) & 255) / 255F, (color & 255) / 255F), size);
     }
 
-    private static void knock(LivingEntity target, Vec3 from, double strength, double up) {
+    public static void knock(LivingEntity target, Vec3 from, double strength, double up) {
         if (target instanceof GrietaBoss) return;
         Vec3 push = target.position().subtract(from).multiply(1, 0, 1);
         if (push.lengthSqr() < 1.0E-4) push = new Vec3(0, 0, 1);

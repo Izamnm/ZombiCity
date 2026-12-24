@@ -130,6 +130,12 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<com.zombicity.entity.ShadowSoldier>> SHADOW_SOLDIER = ENTITIES.register("shadow_soldier",
             () -> EntityType.Builder.<com.zombicity.entity.ShadowSoldier>of(com.zombicity.entity.ShadowSoldier::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).fireImmune().noSave().clientTrackingRange(8).build("shadow_soldier"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.CrescentSlash>> CRESCENT_SLASH = ENTITIES.register("crescent_slash",
+            () -> EntityType.Builder.<com.zombicity.entity.CrescentSlash>of(com.zombicity.entity.CrescentSlash::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).noSave().clientTrackingRange(8).updateInterval(20).build("crescent_slash"));
+    public static final RegistryObject<EntityType<com.zombicity.entity.SpectralBlade>> SPECTRAL_BLADE = ENTITIES.register("spectral_blade",
+            () -> EntityType.Builder.<com.zombicity.entity.SpectralBlade>of(com.zombicity.entity.SpectralBlade::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).noSave().clientTrackingRange(8).updateInterval(1).build("spectral_blade"));
 
     public static final RegistryObject<EntityType<com.zombicity.entity.ThiefZombie>> THIEF_ZOMBIE = ENTITIES.register("thief_zombie",
             () -> EntityType.Builder.<com.zombicity.entity.ThiefZombie>of(com.zombicity.entity.ThiefZombie::new, MobCategory.MONSTER)

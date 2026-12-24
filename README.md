@@ -167,7 +167,7 @@ Los poderes **nunca lastiman a jugadores**, ni al explorador, ni a los withers a
 - Probabilidad base según el nivel de la tienda: 22 % (I), 30 % (II), 38 % (III), 46 % (IV). La tienda de **armas** la duplica.
 - **Dificultad:** en difícil salen 25 % menos y cuestan 25 % más; en fácil salen 20 % más y cuestan 15 % menos.
 - **Suerte** (poción de suerte, atributo Suerte del mejor jugador del equipo): cada punto suma 20 % de probabilidad y hace más probables las raras.
-- Qué espada sale según el nivel: I casi siempre el Colmillo (nunca rubí ni wither); II vampírica e ígnea; III y IV rubí y wither.
+- Qué espada sale según el nivel: I casi siempre el Colmillo (nunca rubí ni wither); II vampírica e ígnea (y a veces la Katana Carmesí); III y IV rubí, wither, Filo del Vacío y Hoja Soberana.
 
 ## Paso 4: jefes, final y Nueva partida+ (v0.9)
 
@@ -227,7 +227,9 @@ El **Zombi Bruto (tanque)** ahora usa la skin nueva del uniforme azul #10.
 
 ### Morir en La Grieta
 - Pierdes **la mitad de tus Pedazos de Grieta** (lo demás se queda, keepInventory sigue).
-- Si tu equipo sigue adentro, queda tu **alma** 30 s: si un compañero la toca, **vuelves a la torre con ellos y recuperas los pedazos**.
+- Queda tu **alma** 3 minutos (si caíste al vacío o moriste fuera de la torre, aparece en el piso de tu equipo):
+  - si un **compañero** la toca, **vuelves a la torre con ellos y recuperas los pedazos**;
+  - si la tocas **tú** (al volver a entrar), recuperas tus pedazos.
 
 ### Los Pedazos de Grieta ahora son puntos
 Ya no ocupan espacio: al pasar sobre un pedazo tirado **desaparece y se suma a tu contador** (como la experiencia),
@@ -238,6 +240,50 @@ Si tenías pedazos en el inventario de antes (o te los das con /give), se convie
 ### Más
 - **Música y sonidos de ambiente** propios en La Grieta.
 - **Logros** (pestaña ZombiCity): entrar, primera espada, pisos 25/50/75, cada jefe, victoria, Nueva partida+, forja III y rescatar a un compañero.
+
+## Rama de habilidades, runas y espadas nuevas (v0.10)
+
+### Rama de habilidades (runas legendarias, tecla **V**)
+Al entrar por primera vez a La Grieta tus runas legendarias **despiertan**. En el inventario hay un botón nuevo (runa morada)
+que abre la **Rama de habilidades**: aprendes y mejoras con Pedazos de Grieta, cada runa se desbloquea al llegar a cierto piso,
+puedes mejorarlas **todas** (nivel 1 → 10) pero solo tener **una equipada**, y la usas con **V** (se cambia en Controles).
+Cambiar de runa equipada deja 5 s de espera. Los poderes nunca lastiman a jugadores ni a tus sombras.
+
+| Runa | Piso | Aprender | Qué hace | Nivel 5 | Nivel 10 | Espera (nv 1 → 10) |
+|---|---|---|---|---|---|---|
+| **Paso de Sombra** | 0 | 40 | Te teletransporta hacia donde miras (no atraviesa paredes) | Velocidad II al llegar | Corta a todos en el camino y al llegar (tajo 3D) | 6 s → 3.3 s |
+| **Lluvia de Dagas** | 5 | 80 | Abanico de dagas de sombra (3D) que hacen sangrar | Atraviesan 1 enemigo | Atraviesan a todos y marchitan | 8 s → 5.3 s |
+| **Sigilo** | 10 | 100 | Invisible; los monstruos te pierden; el primer golpe hace daño extra y rompe el sigilo | + Velocidad | Golpe sorpresa ×3 | 30 s → 21 s |
+| **Sed de Sangre** | 15 | 120 | Lentitud III y Debilidad II a todos alrededor | Brillan | Marchitan | 20 s → 12.8 s |
+| **Mutilación** | 20 | 150 | Giras cortando a todo lo cercano 2 veces | 3 giros | 4 giros, el último doble y empuja | 12 s → 7.5 s |
+| **Autoridad del Gobernante** | 25 | 200 | Levantas a los enemigos de enfrente y los azotas contra el piso | Todos a tu alrededor | Los jalas primero y ×1.5 de daño | 18 s → 11.7 s |
+| **Intercambio de Sombras** | 35 | 220 | 1ª vez marca el lugar; 2ª vez regresas ahí | Te cura | Explota al regresar | 30 s → 19.2 s |
+| **Rugido del Dragón** | 50 | 260 | Rugido: daño, empuje y aturde (onda 3D) | Prende fuego | ×1.5 de daño y más alcance | 25 s → 16 s |
+| **¡Levántate!** | 60 | 300 | Invocas 2 soldados de sombra aliados (3D, brillan) | 3 soldados | + un caballero de sombra con netherita | 45 s → 31.5 s |
+| **Dominio del Monarca** | 75 | 400 | Cúpula de sombras (3D): tu equipo gana Fuerza y Resistencia, los enemigos se debilitan y frenan | Fuerza II | Regeneras y los enemigos reciben daño cada segundo | 90 s → 63 s |
+
+### Runas nuevas (tienda arcana)
+| Runa | Precio | Qué hace |
+|---|---|---|
+| **Runa del Rayo** | 50 | Rayos sobre hasta 5 enemigos a 14 bloques: 12 de daño y lentitud (no se gasta si no hay nadie) |
+| **Runa de Picos de Tierra** | 45 | Una línea de picos de piedra (3D) sale hacia donde miras: 9 de daño y los lanza |
+| **Runa del Vórtice** | 65 | Un remolino (3D) 4 s donde miras: jala a todos, los daña y al final implota |
+| **Runa de la Barrera** | 40 | Esfera (3D) 8 s: Resistencia IV, empuja a los monstruos y rompe sus flechas y proyectiles |
+| **Runa del Meteoro** | 85 | Un meteoro de magma (3D) cae del cielo donde miras: 20 de daño en área, fuego y ondas |
+
+### Espadas nuevas (y todas las legendarias con mucha durabilidad)
+| Espada | Daño | Usos | Poder | Precio |
+|---|---|---|---|---|
+| **Katana Carmesí** (mango rojo) | 8 (rápida) | 6000 | Click derecho: **Tajo Carmesí**, media luna roja (3D) que vuela recta y atraviesa a todos. Remata: +50 % de daño a enemigos con menos de media vida. Nv III: 3 tajos grandes que hacen sangrar. Cada 2.5 s | 650 |
+| **Filo del Vacío** (azul violeta) | 11 | 9000 | Cada golpe frena. Click derecho: **Corte Dimensional**, una X gigante (3D) que corta todo lo de enfrente, lo deja flotando y deja una grieta 2 s que frena. Nv III: más alcance. Cada 5 s | 1000 |
+| **Hoja Soberana** (gema dorada) | 10 | 8000 | Cada enemigo que matas te da Absorción. Click derecho: **6 espadas espectrales** (3D) giran a tu alrededor y salen a perseguir enemigos. Nv III: 9 espadas. Cada 6 s | 1300 |
+
+Usos de las demás: Colmillo 2500, Vampírica 5000, Ígnea 5000, Rubí 6500, Wither 7000, Filo de la Sombra 12000 (la de netherita tiene 2031).
+
+### Otros cambios
+- **Puño con Fuerza al máximo = espada de netherita:** con la mano vacía, la Fuerza sube tu puño hasta 8 de daño y velocidad 1.6. Con espada, la Fuerza multiplica el daño de la espada (×2.5 al máximo).
+- **Saqueo (Looting)** aumenta el corazón de zombi: 1 % + 1 % por nivel (4 % con Saqueo III).
+- La tienda arcana ahora acomoda sus 17 runas en dos filas de 9.
 
 ## Pociones de La Grieta (v0.9.2)
 Se usan **al instante con click derecho** (sin animación de beber). Se apilan de a 16.

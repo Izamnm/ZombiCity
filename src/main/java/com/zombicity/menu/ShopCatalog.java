@@ -87,13 +87,15 @@ public final class ShopCatalog {
             if (tiers == null || tiers.isEmpty()) return List.of();
             entries = tiers.get(Math.max(0, Math.min(tiers.size() - 1, tier)));
         }
-        // Se acomodan en filas de 7 (columnas 1 a 7), centradas
+        // Se acomodan en filas de 7 (columnas 1 a 7), centradas; si son mas de 14 (las runas), en filas de 9:
+        // la fila de abajo es del estante de pociones y de la espada especial
         List<Offer> offers = new ArrayList<>();
-        int rows = (entries.size() + 6) / 7;
+        int per = entries.size() > 14 ? 9 : 7;
+        int rows = (entries.size() + per - 1) / per;
         for (int i = 0; i < entries.size(); i++) {
-            int row = i / 7;
-            int inRow = row < rows - 1 ? 7 : entries.size() - row * 7;
-            int col = (9 - inRow) / 2 + i % 7;
+            int row = i / per;
+            int inRow = row < rows - 1 ? per : entries.size() - row * per;
+            int col = (9 - inRow) / 2 + i % per;
             int rowOffset = rows == 1 ? 1 : 0;
             offers.add(new Offer((row + rowOffset) * 9 + col, entries.get(i).stack(), Math.round(entries.get(i).price() * PRICE_SCALE), entries.get(i).limit()));
         }
@@ -236,7 +238,9 @@ public final class ShopCatalog {
                 rune(ModItems.RUNE_HEAL, 15), rune(ModItems.RUNE_REGEN, 15), rune(ModItems.RUNE_ABSORPTION, 20),
                 rune(ModItems.RUNE_SPEED, 10), rune(ModItems.RUNE_FIRE_1, 20), rune(ModItems.RUNE_FIRE_2, 40),
                 rune(ModItems.RUNE_FIRE_3, 70), rune(ModItems.RUNE_ICE_1, 20), rune(ModItems.RUNE_ICE_2, 40),
-                rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_WOLVES, 45), rune(ModItems.RUNE_FATE, 100));
+                rune(ModItems.RUNE_ICE_3, 70), rune(ModItems.RUNE_WOLVES, 45), rune(ModItems.RUNE_FATE, 100),
+                rune(ModItems.RUNE_LIGHTNING, 50), rune(ModItems.RUNE_EARTH, 45), rune(ModItems.RUNE_VORTEX, 65),
+                rune(ModItems.RUNE_BARRIER, 40), rune(ModItems.RUNE_METEOR, 85));
         CATALOG.put(ShopType.ARCANE, tiers(runes));
 
         // Alquimista: las pociones de La Grieta (click derecho, al instante). Las fuertes desde el piso 50

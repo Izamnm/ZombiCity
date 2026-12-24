@@ -76,6 +76,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.ALLY_SKULL.get(), net.minecraft.client.renderer.entity.WitherSkullRenderer::new);
         event.registerEntityRenderer(ModEntities.SKILL_FX.get(), com.zombicity.client.skill.SkillFxRenderer::new);
         event.registerEntityRenderer(ModEntities.SHADOW_DAGGER.get(), com.zombicity.client.skill.ShadowDaggerRenderer::new);
+        event.registerEntityRenderer(ModEntities.CRESCENT_SLASH.get(), com.zombicity.client.sword.CrescentSlashRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPECTRAL_BLADE.get(), com.zombicity.client.sword.SpectralBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.SHADOW_SOLDIER.get(), ctx -> {
             GrietaZombieRenderer<com.zombicity.entity.ShadowSoldier> r = new GrietaZombieRenderer<>(ctx, "shadow_soldier") {
                 @Override

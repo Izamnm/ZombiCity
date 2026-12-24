@@ -14,7 +14,7 @@ public class VampireSwordItem extends RiftSwordItem {
     public static final float HEAL = 6.0F;
 
     public VampireSwordItem(Properties props) {
-        super(1400, 7, 1.7F, 3, props);
+        super(5000, 7, 1.7F, 3, props);
     }
 
     @Override

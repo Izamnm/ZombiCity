@@ -158,7 +158,12 @@ public class SkillsScreen extends Screen {
         g.drawString(font, String.valueOf(ClientGrietaState.shards()), left + GRID_X + 18, by + 4, 0xFFFF6B6B, true);
         g.drawString(font, Component.translatable("zombicity.skill.best", ClientGrietaState.bestFloor() >= 999 ? "∞" : ClientGrietaState.bestFloor()),
                 left + GRID_X + 60, by + 4, 0xFFB89AC8, false);
-        g.drawString(font, Component.translatable("zombicity.skill.one_at_a_time"), left + GRID_X, by + 20, 0xFF8A6A7A, false);
+        // (partido en lineas para que no se meta debajo del panel de la derecha)
+        int ly = by + 20;
+        for (FormattedCharSequence line : font.split(Component.translatable("zombicity.skill.one_at_a_time"), DETAIL_X - GRID_X - 8)) {
+            g.drawString(font, line, left + GRID_X, ly, 0xFF8A6A7A, false);
+            ly += 10;
+        }
 
         renderDetail(g);
         super.render(g, mouseX, mouseY, partialTick);

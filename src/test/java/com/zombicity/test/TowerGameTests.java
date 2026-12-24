@@ -476,9 +476,10 @@ public class TowerGameTests {
         explorer.setup(ShopType.ARCANE, true);
         level.addFreshEntity(explorer);
         ShopMenu menu = new ShopMenu(1, p.getInventory(), explorer);
-        check(h, menu.getSlot(1).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(15).getItem().is(ModItems.RUNE_FATE.get()),
+        check(h, menu.getSlot(0).getItem().is(ModItems.RUNE_HEAL.get()) && menu.getSlot(11).getItem().is(ModItems.RUNE_FATE.get())
+                        && menu.getSlot(16).getItem().is(ModItems.RUNE_METEOR.get()) && menu.getSlot(19).getItem().getItem() instanceof com.zombicity.item.potion.GrietaPotionItem,
                 "la tienda de runas muestra sus runas");
-        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 12 + 4, "vende 12 runas distintas (+ 4 pociones del estante)");
+        check(h, com.zombicity.menu.ShopCatalog.offers(ShopType.ARCANE, 0).size() == 17 + 4, "vende 17 runas distintas (+ 4 pociones del estante)");
         // Todas las tiendas, en sus 4 niveles, tienen cosas validas
         boolean catalogOk = true;
         StringBuilder sizes = new StringBuilder();
@@ -500,20 +501,20 @@ public class TowerGameTests {
         ItemStack t3sword = com.zombicity.menu.ShopCatalog.offers(ShopType.WEAPONS, 2).get(0).stack().get();
         check(h, t3sword.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) == 4,
                 "en armas III la espada viene encantada (filo IV)");
-        int healPrice = menu.offerAt(1).price();
+        int healPrice = menu.offerAt(0).price();
         check(h, healPrice == Math.round(15 * com.zombicity.menu.ShopCatalog.PRICE_SCALE), "la runa de curacion cuesta " + healPrice);
         com.zombicity.tower.ShardWallet.add(p, healPrice - 1);
-        check(h, !menu.buy(p, 1) && com.zombicity.tower.ShardWallet.get(p) == healPrice - 1,
+        check(h, !menu.buy(p, 0) && com.zombicity.tower.ShardWallet.get(p) == healPrice - 1,
                 "con " + (healPrice - 1) + " pedazos no alcanza para el de curacion");
-        int speedPrice = menu.offerAt(4).price();
+        int speedPrice = menu.offerAt(3).price();
         com.zombicity.tower.ShardWallet.add(p, 1 + speedPrice);
-        check(h, menu.buy(p, 1) && p.getInventory().countItem(ModItems.RUNE_HEAL.get()) == 1
+        check(h, menu.buy(p, 0) && p.getInventory().countItem(ModItems.RUNE_HEAL.get()) == 1
                 && com.zombicity.tower.ShardWallet.get(p) == speedPrice, "compra el de curacion y le cobran " + healPrice);
-        menu.clicked(4, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
+        menu.clicked(3, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
         check(h, p.getInventory().countItem(ModItems.RUNE_SPEED.get()) == 1 && com.zombicity.tower.ShardWallet.get(p) == 0
-                && menu.getCarried().isEmpty() && menu.getSlot(4).getItem().is(ModItems.RUNE_SPEED.get()),
+                && menu.getCarried().isEmpty() && menu.getSlot(3).getItem().is(ModItems.RUNE_SPEED.get()),
                 "click en el hueco compra el de velocidad (" + speedPrice + ") y el de la vitrina se queda");
-        check(h, !menu.buy(p, 0), "un hueco vacio no vende nada");
+        check(h, !menu.buy(p, 18), "un hueco vacio no vende nada");
         explorer.setShopOpen(false);
         com.zombicity.tower.ShardWallet.add(p, 64);
         ShopMenu closed = new ShopMenu(2, p.getInventory(), explorer);
@@ -916,14 +917,18 @@ public class TowerGameTests {
         check(h, com.zombicity.menu.SwordRoll.price(W, net.minecraft.world.Difficulty.HARD) > com.zombicity.menu.SwordRoll.price(W, N)
                 && com.zombicity.menu.SwordRoll.price(W, N) >= 1000, "las espadas son caras, y en dificil mas");
         net.minecraft.util.RandomSource rnd = net.minecraft.util.RandomSource.create(99);
-        int[] low = new int[5], lucky = new int[5], plain = new int[5];
+        int n = com.zombicity.menu.SwordRoll.Sword.values().length;
+        int[] low = new int[n], lucky = new int[n], plain = new int[n];
         for (int i = 0; i < 4000; i++) {
             low[com.zombicity.menu.SwordRoll.pick(rnd, 0, 0).ordinal()]++;
             plain[com.zombicity.menu.SwordRoll.pick(rnd, 3, 0).ordinal()]++;
             lucky[com.zombicity.menu.SwordRoll.pick(rnd, 3, 4).ordinal()]++;
         }
         check(h, low[R.ordinal()] == 0 && low[W.ordinal()] == 0 && low[0] > 2000, "en las primeras tiendas sale el Colmillo, nunca rubi ni wither");
-        check(h, lucky[W.ordinal()] > plain[W.ordinal()] * 1.3, "con suerte salen mas las raras (" + plain[W.ordinal()] + " -> " + lucky[W.ordinal()] + ")");
+        var SOV = com.zombicity.menu.SwordRoll.Sword.SOVEREIGN;
+        check(h, lucky[SOV.ordinal()] > plain[SOV.ordinal()] * 1.3, "con suerte salen mas las raras (" + plain[SOV.ordinal()] + " -> " + lucky[SOV.ordinal()] + ")");
+        check(h, low[com.zombicity.menu.SwordRoll.Sword.VOID.ordinal()] == 0 && low[SOV.ordinal()] == 0 && plain[SOV.ordinal()] > 100,
+                "el Filo del Vacio y la Hoja Soberana no salen en las primeras tiendas, si arriba (" + plain[SOV.ordinal()] + ")");
         boolean free = true;
         for (ShopType type : ShopType.values())
             for (int tier = 0; tier < com.zombicity.menu.ShopCatalog.TIERS; tier++)
@@ -1129,6 +1134,128 @@ public class TowerGameTests {
             AABB area = new AABB(base).inflate(40);
             level.getEntitiesOfClass(Entity.class, area, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
             saved.forEach((pos, st) -> level.setBlock(pos, st, 2));
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ runas nuevas y espadas nuevas
+
+    /** Piso de piedra con aire encima (la zona de pruebas esta bajo tierra); devuelve lo que habia para dejarlo igual. */
+    private static java.util.Map<BlockPos, BlockState> arena(ServerLevel level, BlockPos base) {
+        java.util.Map<BlockPos, BlockState> saved = new java.util.HashMap<>();
+        for (int x = -6; x <= 24; x++)
+            for (int z = -6; z <= 30; z++)
+                for (int y = -1; y <= 6; y++) {
+                    BlockPos pos = base.offset(x, y, z);
+                    saved.put(pos, level.getBlockState(pos));
+                    level.setBlock(pos, (y < 0 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+                }
+        return saved;
+    }
+
+    private static void cleanArena(ServerLevel level, BlockPos base, java.util.Map<BlockPos, BlockState> saved) {
+        level.getEntitiesOfClass(Entity.class, new AABB(base).inflate(45), e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
+        saved.forEach((pos, st) -> level.setBlock(pos, st, 2));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "r_arsenal")
+    public static void newRunesAndSwords(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(1, 2, 1));
+        var saved = arena(level, base);
+        ServerPlayer p = realPlayer(h, "arsenal");
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        p.getInventory().clearContent();
+        java.util.function.BiFunction<Double, Double, Zombie> zombieAt = (dx, dz) -> {
+            Zombie z = EntityType.ZOMBIE.create(level);
+            z.moveTo(p.getX() + dx, p.getY(), p.getZ() + dz, 180.0F, 0);
+            z.setNoAi(true);
+            z.setSilent(true);
+            level.addFreshEntity(z);
+            return z;
+        };
+        java.util.function.Function<net.minecraft.world.item.Item, Boolean> cast = it -> ((com.zombicity.magic.RuneItem) it).cast(level, p);
+
+        // --- Rayo
+        check(h, !cast.apply(ModItems.RUNE_LIGHTNING.get()), "el Rayo sin enemigos cerca no se gasta");
+        Zombie a = zombieAt.apply(0.0, 5.0);
+        check(h, cast.apply(ModItems.RUNE_LIGHTNING.get()), "el Rayo con enemigos se usa");
+        com.zombicity.skill.ServerTasks.flush(level.getServer());
+        check(h, a.getHealth() <= a.getMaxHealth() - 10.0F || !a.isAlive(), "le cae un rayo (" + a.getHealth() + ")");
+        a.discard();
+
+        // --- Picos de Tierra (el segundo pico sale a 2.8 bloques)
+        Zombie b = zombieAt.apply(0.0, 2.8);
+        b.setNoAi(false);
+        cast.apply(ModItems.RUNE_EARTH.get());
+        com.zombicity.skill.ServerTasks.flush(level.getServer());
+        check(h, b.getHealth() < b.getMaxHealth() && b.getDeltaMovement().y > 0.3D, "los Picos de Tierra lo lastiman y lo lanzan");
+        check(h, !level.getEntitiesOfClass(com.zombicity.entity.SkillFx.class, p.getBoundingBox().inflate(14), f -> f.getKind() == com.zombicity.entity.SkillFx.SPIKE).isEmpty(),
+                "salen los picos de piedra");
+        b.discard();
+
+        // --- Meteoro: cae donde miras
+        Vec3 aim = com.zombicity.magic.RuneSpells.aimPoint(level, p, 24);
+        Zombie c = zombieAt.apply(aim.x - p.getX() + 1.0, aim.z - p.getZ());
+        cast.apply(ModItems.RUNE_METEOR.get());
+        check(h, c.getHealth() == c.getMaxHealth(), "el meteoro tarda en caer");
+        com.zombicity.skill.ServerTasks.flush(level.getServer());
+        check(h, (c.getHealth() < c.getMaxHealth() - 8.0F || !c.isAlive()) && c.isOnFire(), "el meteoro explota y quema (" + c.getHealth() + ")");
+        c.discard();
+
+        // --- Barrera
+        cast.apply(ModItems.RUNE_BARRIER.get());
+        var res = p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+        check(h, res != null && res.getAmplifier() == 3, "la Barrera da 80% menos de dano");
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, p.getX() + 1.5, p.getY() + 1.0, p.getZ());
+        level.addFreshEntity(arrow);
+
+        // --- Vortice: jala hacia el centro
+        Vec3 vc = com.zombicity.magic.RuneSpells.aimPoint(level, p, 14);
+        Zombie d = zombieAt.apply(vc.x - p.getX() + 4.0, vc.z - p.getZ());
+        d.setNoAi(false);
+        double d0 = d.distanceToSqr(vc);
+        cast.apply(ModItems.RUNE_VORTEX.get());
+
+        // --- Espadas
+        for (var sw : com.zombicity.menu.SwordRoll.Sword.values()) {
+            check(h, new ItemStack(sw.item.get()).getMaxDamage() >= 2500, sw + " tiene mucha durabilidad (" + new ItemStack(sw.item.get()).getMaxDamage() + ")");
+        }
+        check(h, new ItemStack(ModItems.SOVEREIGN_BLADE.get()).getMaxDamage() > 3 * 2031, "la Hoja Soberana dura casi 4 veces una de netherita");
+        // Katana: lanza el tajo y remata
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_KATANA.get()));
+        p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(h, level.getEntitiesOfClass(com.zombicity.entity.CrescentSlash.class, p.getBoundingBox().inflate(4)).size() == 1, "la Katana lanza el Tajo Carmesi");
+        Zombie full = zombieAt.apply(-3.0, 0.0), weak = zombieAt.apply(-3.0, 2.0);
+        weak.setHealth(8.0F);
+        full.hurt(level.damageSources().playerAttack(p), 4.0F);
+        float hitFull = full.getMaxHealth() - full.getHealth();
+        weak.hurt(level.damageSources().playerAttack(p), 4.0F);
+        float hitWeak = 8.0F - weak.getHealth();
+        check(h, hitWeak > hitFull * 1.4F, "la Katana remata a los heridos (" + hitFull + " -> " + hitWeak + ")");
+        full.discard();
+        weak.discard();
+        // Hoja Soberana: espadas espectrales y absorcion al matar
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.SOVEREIGN_BLADE.get()));
+        p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(h, level.getEntitiesOfClass(com.zombicity.entity.SpectralBlade.class, p.getBoundingBox().inflate(4)).size() == 6, "la Hoja Soberana invoca 6 espadas espectrales");
+        Zombie victim = zombieAt.apply(-3.0, -2.0);
+        victim.hurt(level.damageSources().playerAttack(p), 1000.0F);
+        check(h, p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION), "matar con la Hoja Soberana da Absorcion");
+        // Filo del Vacio: corte en X hacia adelante, deja flotando
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.VOID_EDGE.get()));
+        Zombie front = zombieAt.apply(0.0, 3.0), back = zombieAt.apply(0.0, -3.0);
+        p.getMainHandItem().use(level, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(h, front.getHealth() < front.getMaxHealth() && front.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)
+                && back.getHealth() == back.getMaxHealth(), "el Corte Dimensional corta solo lo de enfrente y lo deja flotando");
+        check(h, !level.getEntitiesOfClass(com.zombicity.entity.SkillFx.class, p.getBoundingBox().inflate(6), f -> f.getKind() == com.zombicity.entity.SkillFx.CROSS).isEmpty(),
+                "deja la X y la grieta");
+
+        h.runAfterDelay(30, () -> {
+            check(h, arrow.isRemoved(), "la Barrera rompe las flechas que entran");
+            check(h, d.distanceToSqr(vc) < d0 - 1.0D, "el Vortice jala hacia el centro (" + Math.sqrt(d0) + " -> " + Math.sqrt(d.distanceToSqr(vc)) + ")");
+            killAndRemove(p);
+            cleanArena(level, base, saved);
             h.succeed();
         });
     }

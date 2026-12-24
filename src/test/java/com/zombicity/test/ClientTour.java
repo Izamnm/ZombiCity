@@ -28,11 +28,43 @@ public final class ClientTour {
 
     private ClientTour() {}
 
+    private static boolean created;
+    private static int idle;
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Boolean.getBoolean("zombicity.tour")) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            // si el mundo "tour" no existe, se crea (creativo, con comandos)
+            // (con --quickPlaySingleplayer de un mundo que no existe se queda en el menu principal o en uno de error)
+            idle++;
+            if (!created && idle > 60 && mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen)
+                    && !(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen)
+                    && !(mc.screen instanceof net.minecraft.client.gui.screens.GenericDirtMessageScreen)
+                    && !mc.getLevelSource().levelExists("tour")) {
+                ZombiCity.LOGGER.info("[TOUR] creando el mundo tour desde {}", mc.screen.getClass().getName());
+                created = true;
+                var settings = new net.minecraft.world.level.LevelSettings("tour", net.minecraft.world.level.GameType.CREATIVE, false,
+                        net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(), net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel("tour", settings, new net.minecraft.world.level.levelgen.WorldOptions(20241224L, true, false),
+                        net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);
+            }
+            // aviso de "ajustes experimentales" al abrir un mundo con dimensiones nuevas: se acepta
+            if (mc.screen != null && idle % 20 == 0) {
+                for (var c : mc.screen.children()) {
+                    if (c instanceof net.minecraft.client.gui.components.Button btn) {
+                        String t = btn.getMessage().getString().toLowerCase(java.util.Locale.ROOT);
+                        if (t.contains("proceed") || t.contains("continuar") || t.contains("know what")) {
+                            ZombiCity.LOGGER.info("[TOUR] aceptando aviso: {}", t);
+                            btn.onPress();
+                            break;
+                        }
+                    }
+                }
+            }
+            return;
+        }
         if (steps == null) {
             try {
                 steps = new ArrayDeque<>(Files.readAllLines(Path.of("tour.txt")));
@@ -135,6 +167,26 @@ public final class ClientTour {
                     if (server != null) server.execute(() -> {
                         com.zombicity.tower.GrietaProgress.get(server).maxCleared = max;
                         com.zombicity.tower.RiftWarps.ensure(server.getLevel(com.zombicity.world.ModWorldGen.LA_GRIETA));
+                    });
+                }
+                case "skills" -> mc.setScreen(new com.zombicity.client.skill.SkillsScreen(null));
+                case "skill" -> com.zombicity.client.skill.SkillKeys.press();
+                case "learn" -> {
+                    // learn ID N: sube la habilidad N niveles (en creativo no cuesta)
+                    String[] a = arg.split(" ");
+                    for (int i = 0; i < Integer.parseInt(a[1]); i++)
+                        com.zombicity.network.ModNetwork.sendSkillAction(com.zombicity.network.ModNetwork.SkillActionPacket.UPGRADE, Integer.parseInt(a[0]));
+                }
+                case "equip" -> {
+                    // equipa la habilidad (despues "ready" quita la espera, solo para el recorrido)
+                    com.zombicity.network.ModNetwork.sendSkillAction(com.zombicity.network.ModNetwork.SkillActionPacket.EQUIP, Integer.parseInt(arg));
+                }
+                case "ready" -> {
+                    var server = mc.getSingleplayerServer();
+                    var id = mc.player.getUUID();
+                    if (server != null) server.execute(() -> {
+                        var sp = server.getPlayerList().getPlayer(id);
+                        if (sp != null) { com.zombicity.skill.PlayerSkills.clearCooldown(sp); com.zombicity.skill.PlayerSkills.sync(sp); }
                     });
                 }
                 case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));

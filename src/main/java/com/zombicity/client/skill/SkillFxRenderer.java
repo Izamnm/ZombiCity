@@ -31,9 +31,14 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
     private static final ResourceLocation DOME = new ResourceLocation(ZombiCity.MODID, "textures/entity/fx/dome.png");
     private static final ResourceLocation GLOW = new ResourceLocation(ZombiCity.MODID, "textures/entity/fx/circle_glow.png");
 
+    private static final ResourceLocation WHITE = new ResourceLocation(ZombiCity.MODID, "textures/entity/fx/white.png");
+    private static final ResourceLocation ORB = new ResourceLocation(ZombiCity.MODID, "textures/entity/fx/orb.png");
+    private final net.minecraft.client.renderer.block.BlockRenderDispatcher blocks;
+
     public SkillFxRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         shadowRadius = 0;
+        blocks = ctx.getBlockRenderDispatcher();
     }
 
     @Override
@@ -47,6 +52,11 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
             case SkillFx.SLASH -> slash(fx, t, life, pose, buffers, r, g, b);
             case SkillFx.DOME -> dome(fx, t, life, pose, buffers, r, g, b);
             case SkillFx.PILLAR -> pillar(fx, t, life, pose, buffers, r, g, b);
+            case SkillFx.VORTEX -> vortex(fx, t, life, pose, buffers, r, g, b);
+            case SkillFx.SPHERE -> sphere(fx, t, pt, life, pose, buffers, r, g, b);
+            case SkillFx.SPIKE -> spike(fx, t, life, pose, buffers);
+            case SkillFx.METEOR -> meteor(fx, t, life, pose, buffers, r, g, b);
+            case SkillFx.CROSS -> cross(fx, t, life, pose, buffers, r, g, b);
             default -> {}
         }
         super.render(fx, yaw, pt, pose, buffers, light);
@@ -186,6 +196,203 @@ public class SkillFxRenderer extends EntityRenderer<SkillFx> {
                 put(vc, m, n, Mth.cos(q0) * rr, h, Mth.sin(q0) * rr, u0, 0, cr, cg, cb, 0);
                 put(vc, m, n, Mth.cos(q1) * rr, h, Mth.sin(q1) * rr, u1, 0, cr, cg, cb, 0);
                 put(vc, m, n, Mth.cos(q1) * rr, 0, Mth.sin(q1) * rr, u1, 1, cr, cg, cb, aa);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ esfera (lat/long)
+
+    private static void ball(VertexConsumer vc, Matrix4f m, Matrix3f n, float rad, int lon, int lat, float uScroll,
+                             float r, float g, float b, float a) {
+        for (int j = 0; j < lat; j++) {
+            float p0 = -Mth.HALF_PI + Mth.PI * j / lat, p1 = -Mth.HALF_PI + Mth.PI * (j + 1) / lat;
+            float y0 = Mth.sin(p0) * rad, y1 = Mth.sin(p1) * rad, r0 = Mth.cos(p0) * rad, r1 = Mth.cos(p1) * rad;
+            for (int i = 0; i < lon; i++) {
+                float q0 = Mth.TWO_PI * i / lon, q1 = Mth.TWO_PI * (i + 1) / lon;
+                float u0 = i * 0.5F + uScroll, u1 = (i + 1) * 0.5F + uScroll, v0 = j * 0.5F, v1 = (j + 1) * 0.5F;
+                put(vc, m, n, Mth.cos(q0) * r0, y0, Mth.sin(q0) * r0, u0, v0, r, g, b, a);
+                put(vc, m, n, Mth.cos(q0) * r1, y1, Mth.sin(q0) * r1, u0, v1, r, g, b, a);
+                put(vc, m, n, Mth.cos(q1) * r1, y1, Mth.sin(q1) * r1, u1, v1, r, g, b, a);
+                put(vc, m, n, Mth.cos(q1) * r0, y0, Mth.sin(q1) * r0, u1, v0, r, g, b, a);
+            }
+        }
+    }
+
+    private static void ring(VertexConsumer vc, Matrix4f m, Matrix3f n, float inner, float outer, int seg, float spin,
+                             float r, float g, float b, float a) {
+        for (int i = 0; i < seg; i++) {
+            float a0 = Mth.TWO_PI * i / seg + spin, a1 = Mth.TWO_PI * (i + 1) / seg + spin;
+            float u0 = (float) i / seg, u1 = (float) (i + 1) / seg;
+            put(vc, m, n, Mth.cos(a0) * inner, 0, Mth.sin(a0) * inner, u0, 1, r, g, b, a);
+            put(vc, m, n, Mth.cos(a0) * outer, 0, Mth.sin(a0) * outer, u0, 0, r, g, b, a);
+            put(vc, m, n, Mth.cos(a1) * outer, 0, Mth.sin(a1) * outer, u1, 0, r, g, b, a);
+            put(vc, m, n, Mth.cos(a1) * inner, 0, Mth.sin(a1) * inner, u1, 1, r, g, b, a);
+        }
+    }
+
+    // ------------------------------------------------------------------ vortice: hoyo negro con disco que gira
+
+    private void vortex(SkillFx fx, float t, float life, PoseStack pose, MultiBufferSource buffers, float r, float g, float b) {
+        float in = Mth.clamp(t / 8.0F, 0.0F, 1.0F), out = Mth.clamp((life - t) / 6.0F, 0.0F, 1.0F);
+        float a = Math.min(in, out);
+        if (a <= 0) return;
+        float rad = fx.getRadius();
+        // nucleo negro
+        pose.pushPose();
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        ball(buffers.getBuffer(RenderType.entityTranslucent(WHITE)), m, n, 0.85F * in, 16, 10, 0, 0.02F, 0.0F, 0.05F, 0.97F * a);
+        ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB)), m, n, 1.05F * in, 16, 10, t * 0.02F, r, g, b, 0.35F * a);
+        // discos de acrecion inclinados
+        for (int k = 0; k < 2; k++) {
+            pose.pushPose();
+            pose.mulPose(Axis.XP.rotationDegrees(k == 0 ? 14.0F : -22.0F));
+            pose.mulPose(Axis.ZP.rotationDegrees(k == 0 ? 8.0F : -6.0F));
+            Matrix4f mm = pose.last().pose();
+            Matrix3f nn = pose.last().normal();
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(SLASH));
+            float spin = -t * (k == 0 ? 0.35F : 0.5F);
+            ring(vc, mm, nn, 1.1F, rad * 0.75F * in, 32, spin, r, g, b, 0.85F * a);
+            ring(vc, mm, nn, 1.0F, rad * 0.45F * in, 32, spin * 1.4F, 1, 0.85F, 1, 0.7F * a);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ burbuja de la Barrera (sigue al jugador)
+
+    private void sphere(SkillFx fx, float t, float pt, float life, PoseStack pose, MultiBufferSource buffers, float r, float g, float b) {
+        float in = Mth.clamp(t / 5.0F, 0.0F, 1.0F), out = Mth.clamp((life - t) / 10.0F, 0.0F, 1.0F);
+        float a = Math.min(in, out);
+        if (a <= 0) return;
+        pose.pushPose();
+        var target = fx.level().getEntity(fx.getFollow());
+        if (target != null) {
+            double fx0 = Mth.lerp(pt, fx.xo, fx.getX()), fy0 = Mth.lerp(pt, fx.yo, fx.getY()), fz0 = Mth.lerp(pt, fx.zo, fx.getZ());
+            double tx = Mth.lerp(pt, target.xo, target.getX()), ty = Mth.lerp(pt, target.yo, target.getY()), tz = Mth.lerp(pt, target.zo, target.getZ());
+            pose.translate(tx - fx0, ty - fy0, tz - fz0);
+        }
+        pose.translate(0, 0.95F, 0);
+        float pulse = 1.0F + 0.04F * Mth.sin(t * 0.5F);
+        // parpadea los ultimos 2 segundos
+        float blink = life - t < 40 && ((int) t / 3) % 2 == 0 ? 0.4F : 1.0F;
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(DOME)), m, n, fx.getRadius() * pulse * in, 24, 14, t * 0.01F,
+                r, g, b, 0.45F * a * blink);
+        ball(buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB)), m, n, fx.getRadius() * 0.98F * in, 16, 10, 0,
+                r, g, b, 0.12F * a * blink);
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ pico de piedra que sale del piso
+
+    private void spike(SkillFx fx, float t, float life, PoseStack pose, MultiBufferSource buffers) {
+        float rise = Mth.clamp(t / 3.0F, 0.0F, 1.0F);
+        float sink = Mth.clamp((life - t) / 6.0F, 0.0F, 1.0F);
+        float h = Math.min(rise, sink);
+        if (h <= 0) return;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(fx.getYRot()));
+        pose.translate(0, -3.2F * (1.0F - h), 0);
+        pose.scale(1.4F, 1.0F, 1.4F);
+        pose.translate(-0.5F, 0, -0.5F);
+        var base = net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION, net.minecraft.core.Direction.UP);
+        var parts = new net.minecraft.world.level.block.state.properties.DripstoneThickness[]{
+                net.minecraft.world.level.block.state.properties.DripstoneThickness.BASE,
+                net.minecraft.world.level.block.state.properties.DripstoneThickness.MIDDLE,
+                net.minecraft.world.level.block.state.properties.DripstoneThickness.FRUSTUM,
+                net.minecraft.world.level.block.state.properties.DripstoneThickness.TIP};
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(fx.level(), fx.blockPosition().above());
+        for (int i = 0; i < parts.length; i++) {
+            blocks.renderSingleBlock(base.setValue(net.minecraft.world.level.block.PointedDripstoneBlock.THICKNESS, parts[i]), pose, buffers,
+                    light, OverlayTexture.NO_OVERLAY);
+            pose.translate(0, 1, 0);
+        }
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ meteoro: bloque de magma en llamas que cae
+
+    private void meteor(SkillFx fx, float t, float life, PoseStack pose, MultiBufferSource buffers, float r, float g, float b) {
+        float k = Mth.clamp(t / life, 0.0F, 1.0F);
+        if (k >= 1.0F) return;
+        Vec3 d = fx.getDelta().scale(1.0F - k * k); // acelera al caer
+        pose.pushPose();
+        pose.translate(d.x, d.y + 0.8F, d.z);
+        // estela de fuego hacia atras
+        pose.pushPose();
+        Vec3 back = fx.getDelta().normalize();
+        float yawDeg = (float) Math.toDegrees(Mth.atan2(back.x, back.z));
+        float pitchDeg = (float) Math.toDegrees(Mth.atan2(back.y, Math.sqrt(back.x * back.x + back.z * back.z)));
+        pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
+        pose.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(BEAM));
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        float len = 7.0F, w = 1.1F;
+        for (int plane = 0; plane < 2; plane++) {
+            float ax = plane == 0 ? w : 0, ay = plane == 0 ? 0 : w;
+            put(vc, m, n, -ax, -ay, 0, 0, t * 0.2F, 1, 0.85F, 0.3F, 0.95F);
+            put(vc, m, n, ax, ay, 0, 1, t * 0.2F, 1, 0.85F, 0.3F, 0.95F);
+            put(vc, m, n, ax * 0.2F, ay * 0.2F, len, 1, t * 0.2F + 2, r, g * 0.5F, b * 0.3F, 0);
+            put(vc, m, n, -ax * 0.2F, -ay * 0.2F, len, 0, t * 0.2F + 2, r, g * 0.5F, b * 0.3F, 0);
+        }
+        pose.popPose();
+        // halo y bloque girando
+        FxDraw.cube(buffers.getBuffer(RenderType.entityTranslucentEmissive(ORB)), pose, 1.3F, 1.0F, 0.55F, 0.15F, 0.55F);
+        pose.mulPose(Axis.YP.rotationDegrees(t * 25.0F));
+        pose.mulPose(Axis.XP.rotationDegrees(t * 18.0F));
+        pose.scale(1.5F, 1.5F, 1.5F);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        blocks.renderSingleBlock(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState(), pose, buffers,
+                FxDraw.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------------------ X del Corte Dimensional (y la grieta que queda)
+
+    private void cross(SkillFx fx, float t, float life, PoseStack pose, MultiBufferSource buffers, float r, float g, float b) {
+        float draw = Mth.clamp(t / 3.0F, 0.0F, 1.0F);
+        float flash = Mth.clamp(1.0F - (t - 3.0F) / 8.0F, 0.0F, 1.0F);
+        float out = Mth.clamp((life - t) / 8.0F, 0.0F, 1.0F);
+        float len = fx.getRadius() * 2.0F;
+        pose.pushPose();
+        pose.translate(0, 1.0F, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(-fx.getYRot()));
+        VertexConsumer slash = buffers.getBuffer(RenderType.entityTranslucentEmissive(SLASH));
+        VertexConsumer rift = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+        for (int k = 0; k < 2; k++) {
+            pose.pushPose();
+            pose.mulPose(Axis.ZP.rotationDegrees(k == 0 ? 45.0F : -45.0F));
+            Matrix4f m = pose.last().pose();
+            Matrix3f n = pose.last().normal();
+            float l = len * draw;
+            // el corte brillante (se desvanece rapido)
+            lens(slash, m, n, l, 0.55F, r, g, b, 0.95F * flash * out);
+            lens(slash, m, n, l, 0.2F, 1, 1, 1, 0.9F * flash * out);
+            // la grieta oscura que queda abierta
+            lens(rift, m, n, l * 0.92F, 0.12F + 0.03F * Mth.sin(t * 0.8F), 0.06F, 0.0F, 0.12F, 0.95F * out);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    /** Lente (huso) en el plano XY de largo 2*len y ancho maximo 2*w, por las dos caras. */
+    private static void lens(VertexConsumer vc, Matrix4f m, Matrix3f n, float len, float w, float r, float g, float b, float a) {
+        if (a <= 0.01F || len <= 0.01F) return;
+        int seg = 12;
+        for (int i = 0; i < seg; i++) {
+            float x0 = -len + 2 * len * i / seg, x1 = -len + 2 * len * (i + 1) / seg;
+            float w0 = w * (1 - (x0 / len) * (x0 / len)), w1 = w * (1 - (x1 / len) * (x1 / len));
+            float u0 = Math.abs(x0) / len, u1 = Math.abs(x1) / len;
+            for (int side = 0; side < 2; side++) {
+                float z = side == 0 ? 0.01F : -0.01F;
+                put(vc, m, n, x0, -w0, z, u0, 1, r, g, b, a);
+                put(vc, m, n, x1, -w1, z, u1, 1, r, g, b, a);
+                put(vc, m, n, x1, w1, z, u1, 0, r, g, b, a);
+                put(vc, m, n, x0, w0, z, u0, 0, r, g, b, a);
             }
         }
     }

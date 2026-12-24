@@ -35,9 +35,13 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BLAZE_OBSIDIAN_SWORD.get());
                 output.accept(ModItems.RUBY_SWORD.get());
                 output.accept(ModItems.WITHER_SWORD.get());
+                output.accept(ModItems.CRIMSON_KATANA.get());
+                output.accept(ModItems.VOID_EDGE.get());
+                output.accept(ModItems.SOVEREIGN_BLADE.get());
                 for (var rune : java.util.List.of(ModItems.RUNE_HEAL, ModItems.RUNE_REGEN, ModItems.RUNE_ABSORPTION,
                         ModItems.RUNE_SPEED, ModItems.RUNE_FIRE_1, ModItems.RUNE_FIRE_2, ModItems.RUNE_FIRE_3,
-                        ModItems.RUNE_ICE_1, ModItems.RUNE_ICE_2, ModItems.RUNE_ICE_3, ModItems.RUNE_WOLVES, ModItems.RUNE_FATE)) {
+                        ModItems.RUNE_ICE_1, ModItems.RUNE_ICE_2, ModItems.RUNE_ICE_3, ModItems.RUNE_WOLVES, ModItems.RUNE_FATE,
+                        ModItems.RUNE_LIGHTNING, ModItems.RUNE_EARTH, ModItems.RUNE_VORTEX, ModItems.RUNE_BARRIER, ModItems.RUNE_METEOR)) {
                     output.accept(rune.get());
                 }
                 output.accept(ModItems.SNOWY_ZOMBIE_SPAWN_EGG.get());

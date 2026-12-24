@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * Puede llevar una accion por tick en el servidor (la cupula del Dominio la usa para dar sus efectos).
  */
 public class SkillFx extends Entity {
-    public static final int TRAIL = 0, SLASH = 1, DOME = 2, PILLAR = 3, CROSS = 4;
+    public static final int TRAIL = 0, SLASH = 1, DOME = 2, PILLAR = 3, CROSS = 4, VORTEX = 5, SPHERE = 6, SPIKE = 7, METEOR = 8;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.FLOAT);
@@ -27,6 +27,7 @@ public class SkillFx extends Entity {
     private static final EntityDataAccessor<Float> DX = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DY = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DZ = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> FOLLOW = SynchedEntityData.defineId(SkillFx.class, EntityDataSerializers.INT);
     private Consumer<SkillFx> onTick;
 
     public SkillFx(EntityType<? extends SkillFx> type, Level level) {
@@ -62,6 +63,22 @@ public class SkillFx extends Entity {
         return fx;
     }
 
+    /** Se dibuja pegado a esa entidad (la burbuja de la Barrera sigue al jugador sin retraso). */
+    public SkillFx follow(Entity e) {
+        entityData.set(FOLLOW, e.getId());
+        return this;
+    }
+
+    public int getFollow() { return entityData.get(FOLLOW); }
+
+    /** Desplazamiento guardado (inicio de la caida del meteoro, por ejemplo). */
+    public SkillFx delta(Vec3 d) {
+        entityData.set(DX, (float) d.x);
+        entityData.set(DY, (float) d.y);
+        entityData.set(DZ, (float) d.z);
+        return this;
+    }
+
     public SkillFx onServerTick(Consumer<SkillFx> action) {
         this.onTick = action;
         return this;
@@ -87,6 +104,7 @@ public class SkillFx extends Entity {
         entityData.define(DX, 0.0F);
         entityData.define(DY, 0.0F);
         entityData.define(DZ, 0.0F);
+        entityData.define(FOLLOW, -1);
     }
 
     @Override

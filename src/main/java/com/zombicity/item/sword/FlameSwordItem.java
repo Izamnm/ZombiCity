@@ -15,7 +15,7 @@ public class FlameSwordItem extends RiftSwordItem {
     public static final int COOLDOWN = 80;
 
     public FlameSwordItem(Properties props) {
-        super(1561, 8, 1.6F, 3, props);
+        super(5000, 8, 1.6F, 3, props);
     }
 
     @Override

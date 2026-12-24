@@ -18,7 +18,7 @@ public class WitherSwordItem extends RiftSwordItem {
     public static final int ALLIES = 2;
 
     public WitherSwordItem(Properties props) {
-        super(2031, 9, 1.4F, 3, props);
+        super(7000, 9, 1.4F, 3, props);
     }
 
     @Override

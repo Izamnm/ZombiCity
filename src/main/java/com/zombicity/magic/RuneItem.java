@@ -31,7 +31,8 @@ public class RuneItem extends Item {
         HEAL, REGEN, ABSORPTION, SPEED,
         FIRE_1, FIRE_2, FIRE_3,
         ICE_1, ICE_2, ICE_3,
-        FATE, WOLVES
+        FATE, WOLVES,
+        LIGHTNING, EARTH, VORTEX, BARRIER, METEOR
     }
 
     private final Kind kind;
@@ -91,6 +92,21 @@ public class RuneItem extends Item {
                 }
                 level.playSound(null, player.blockPosition(), SoundEvents.WOLF_HOWL, SoundSource.PLAYERS, 1.0F, 1.2F);
                 level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0F, 0.8F);
+            }
+            case LIGHTNING -> {
+                return RuneSpells.lightning(level, player);
+            }
+            case EARTH -> {
+                return RuneSpells.earth(level, player);
+            }
+            case VORTEX -> {
+                return RuneSpells.vortex(level, player);
+            }
+            case BARRIER -> {
+                return RuneSpells.barrier(level, player);
+            }
+            case METEOR -> {
+                return RuneSpells.meteor(level, player);
             }
         }
         return true;

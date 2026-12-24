@@ -28,7 +28,10 @@ public final class SwordRoll {
         VAMPIRE(ModItems.VAMPIRE_SWORD, 480),
         BLAZE(ModItems.BLAZE_OBSIDIAN_SWORD, 520),
         RUBY(ModItems.RUBY_SWORD, 800),
-        WITHER(ModItems.WITHER_SWORD, 1100);
+        WITHER(ModItems.WITHER_SWORD, 1100),
+        CRIMSON(ModItems.CRIMSON_KATANA, 650),
+        VOID(ModItems.VOID_EDGE, 1000),
+        SOVEREIGN(ModItems.SOVEREIGN_BLADE, 1300);
 
         public final Supplier<Item> item;
         public final int basePrice;
@@ -49,10 +52,11 @@ public final class SwordRoll {
 
     /** Peso de cada espada (en el orden de {@link Sword}) segun el nivel de la tienda. */
     private static final int[][] WEIGHTS = {
-            {70, 18, 12, 0, 0},   // I   (pisos 5-25)
-            {25, 32, 32, 9, 2},   // II  (30-50)
-            {8, 24, 24, 28, 16},  // III (55-75)
-            {0, 16, 16, 34, 34},  // IV  (80-100)
+            // oxidado, vampiro, ignea, rubi, wither, katana, vacio, soberana
+            {70, 18, 12, 0, 0, 4, 0, 0},     // I   (pisos 5-25)
+            {25, 28, 28, 8, 2, 14, 4, 0},    // II  (30-50)
+            {8, 20, 20, 22, 14, 14, 12, 6},  // III (55-75)
+            {0, 12, 12, 26, 26, 12, 18, 16}, // IV  (80-100)
     };
     /** Probabilidad base de que el explorador traiga espada, segun el nivel. */
     private static final float[] BASE_CHANCE = {0.22F, 0.30F, 0.38F, 0.46F};
@@ -103,7 +107,8 @@ public final class SwordRoll {
         int[] base = WEIGHTS[Mth.clamp(tier, 0, 3)];
         float boost = 1.0F + 0.35F * Mth.clamp(luck, 0.0F, 5.0F);
         float[] w = new float[base.length];
-        for (int i = 0; i < base.length; i++) w[i] = base[i] * (float) Math.pow(boost, i);
+        // (escalado para que la ultima reciba el mismo empujon que antes con 5 espadas, aunque ahora haya mas)
+        for (int i = 0; i < base.length; i++) w[i] = base[i] * (float) Math.pow(boost, i * 4.0D / (base.length - 1));
         return w;
     }
 

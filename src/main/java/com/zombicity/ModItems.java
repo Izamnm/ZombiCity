@@ -59,7 +59,7 @@ public final class ModItems {
     // ---- Espadas de La Grieta (solo en las tiendas, ver SwordRoll) ----
     /** Colmillo Oxidado: la primera. Solo pega mas fuerte. */
     public static final RegistryObject<Item> RUSTY_FANG = ITEMS.register("rusty_fang",
-            () -> new RiftSwordItem(600, 7, 1.6F, 2, new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new RiftSwordItem(2500, 7, 1.6F, 2, new Item.Properties().rarity(Rarity.UNCOMMON)));
     /** Filo de Obsidiana Ignea: onda de llamas con click derecho. */
     public static final RegistryObject<Item> BLAZE_OBSIDIAN_SWORD = ITEMS.register("blaze_obsidian_sword",
             () -> new FlameSwordItem(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
@@ -72,6 +72,15 @@ public final class ModItems {
     /** Espada del Wither: invoca 2 withers aliados. */
     public static final RegistryObject<Item> WITHER_SWORD = ITEMS.register("wither_sword",
             () -> new WitherSwordItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
+    public static final RegistryObject<Item> CRIMSON_KATANA = ITEMS.register("crimson_katana",
+            () -> new com.zombicity.item.sword.CrimsonKatanaItem(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+
+    public static final RegistryObject<Item> VOID_EDGE = ITEMS.register("void_edge",
+            () -> new com.zombicity.item.sword.VoidEdgeItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
+    public static final RegistryObject<Item> SOVEREIGN_BLADE = ITEMS.register("sovereign_blade",
+            () -> new com.zombicity.item.sword.SovereignBladeItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 
     // ---- Runas (un solo uso) ----
     public static final RegistryObject<Item> RUNE_HEAL = rune("rune_heal", RuneItem.Kind.HEAL, Rarity.UNCOMMON);
@@ -86,6 +95,11 @@ public final class ModItems {
     public static final RegistryObject<Item> RUNE_ICE_3 = rune("rune_ice_3", RuneItem.Kind.ICE_3, Rarity.EPIC);
     public static final RegistryObject<Item> RUNE_FATE = rune("rune_fate", RuneItem.Kind.FATE, Rarity.EPIC);
     public static final RegistryObject<Item> RUNE_WOLVES = rune("rune_wolves", RuneItem.Kind.WOLVES, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_LIGHTNING = rune("rune_lightning", RuneItem.Kind.LIGHTNING, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_EARTH = rune("rune_earth", RuneItem.Kind.EARTH, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_VORTEX = rune("rune_vortex", RuneItem.Kind.VORTEX, Rarity.EPIC);
+    public static final RegistryObject<Item> RUNE_BARRIER = rune("rune_barrier", RuneItem.Kind.BARRIER, Rarity.RARE);
+    public static final RegistryObject<Item> RUNE_METEOR = rune("rune_meteor", RuneItem.Kind.METEOR, Rarity.EPIC);
     /** Solo para dibujar el proyectil de hielo (no se consigue). */
     // Pociones de La Grieta (click derecho, al instante)
     public static final RegistryObject<Item> POTION_HEAL_SMALL = ITEMS.register("potion_heal_small",

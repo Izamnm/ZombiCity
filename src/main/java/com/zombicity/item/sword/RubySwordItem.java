@@ -23,7 +23,7 @@ public class RubySwordItem extends RiftSwordItem {
     private static final DustParticleOptions RUBY = new DustParticleOptions(new Vector3f(0.95F, 0.05F, 0.15F), 1.2F);
 
     public RubySwordItem(Properties props) {
-        super(1800, 9, 1.5F, 3, props);
+        super(6500, 9, 1.5F, 3, props);
     }
 
     @Override
