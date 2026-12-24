@@ -192,7 +192,7 @@ public final class GrietaTeams extends SavedData {
 
     /** Mensajes que hablan de la torre o de La Grieta: tienen otra version para quien nunca ha entrado. */
     private static final java.util.Set<String> SPOILERS = java.util.Set.of("shared", "invited", "busy", "busy_other", "you_joined", "you_left", "disbanded", "kicked_you");
-    private static final net.minecraft.resources.ResourceLocation ENTERED = new net.minecraft.resources.ResourceLocation(com.zombicity.ZombiCity.MODID, "root");
+    public static final net.minecraft.resources.ResourceLocation ENTERED = new net.minecraft.resources.ResourceLocation(com.zombicity.ZombiCity.MODID, "root");
 
     /** Ya entro alguna vez a La Grieta (el logro de entrar, que tambien tienen los mundos de antes). */
     public static boolean hasEntered(ServerPlayer p) {

@@ -413,6 +413,10 @@ public class TeamGameTests {
         a.hasChangedDimension();
         check(h, GrietaTeams.hasEntered(a) && key(GrietaTeams.text(a, "you_joined")).equals("zombicity.team.you_joined"), "al entrar ya sale todo");
         check(h, !GrietaTeams.hasEntered(b), "que entre un companero no le cuenta nada al otro");
+        var news = com.zombicity.event.AdvancementNews.audience(a);
+        check(h, news.contains(a) && !news.contains(b), "los logros del mod solo se anuncian a quienes ya entraron");
+        check(h, a.server.getAdvancements().getAllAdvancements().stream().filter(x -> x.getId().getNamespace().equals(ZombiCity.MODID) && x.getDisplay() != null)
+                .noneMatch(x -> x.getDisplay().shouldAnnounceChat()), "ningun logro del mod se anuncia a todo el servidor");
         com.zombicity.world.GrietaTravel.exit(a);
         a.hasChangedDimension();
         check(h, !com.zombicity.world.ModWorldGen.isGrieta(a.level()) && GrietaTeams.hasEntered(a), "al salir se sigue acordando");
